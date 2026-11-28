@@ -30,6 +30,16 @@ export function AguardandoVoce({
       help={
         <HelpTip title="Aguardando você">
           <p>{ajuda}</p>
+          {/* rodada 12: o que fazer em cada quadro saiu da tela e mora aqui */}
+          {pendencias.length > 0 && (
+            <ul className="list-disc space-y-1 pl-4">
+              {pendencias.map((p) => (
+                <li key={p.chave}>
+                  <b>{p.titulo}</b>: {p.acao}.
+                </li>
+              ))}
+            </ul>
+          )}
           <p>Clique no nome para abrir direto o registro e agir. O número abre a lista completa.</p>
         </HelpTip>
       }
@@ -55,14 +65,11 @@ export function AguardandoVoce({
             <li key={p.chave} className="min-w-0 rounded-md border border-border/70 p-3">
               <Link
                 href={p.href}
-                className="group flex items-start justify-between gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="group flex items-center justify-between gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
                 aria-label={`${p.titulo}: ${p.quantidade}. Ver a lista`}
               >
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-foreground group-hover:text-primary">
-                    {p.titulo}
-                  </span>
-                  <span className="block text-xs text-muted-foreground">{p.acao}</span>
+                <span className="min-w-0 text-sm font-semibold text-foreground group-hover:text-primary" title={p.acao}>
+                  {p.titulo}
                 </span>
                 <span className="flex shrink-0 items-center gap-1 text-2xl font-semibold tabular-nums text-foreground">
                   {p.quantidade}
@@ -88,7 +95,7 @@ export function AguardandoVoce({
                   ))}
                   {p.quantidade > p.itens.length && (
                     <li className="px-2 text-xs text-muted-foreground">
-                      e mais {p.quantidade - p.itens.length}: o número acima abre a lista
+                      e mais {p.quantidade - p.itens.length}
                     </li>
                   )}
                 </ul>

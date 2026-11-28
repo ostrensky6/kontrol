@@ -150,9 +150,9 @@ export default async function ComprasPage({
         {/* toda compra nasce de um pedido aprovado (decisão de 11/11/2026): não há mais "Nova compra" avulsa */}
         <PageHeader
           title="Compras com fornecedor"
-          description="As compras fechadas, cada uma ligada ao pedido de onde nasceu."
           help={
             <HelpTip title="Compras com fornecedor">
+              <p>As compras fechadas, cada uma ligada ao pedido de onde nasceu.</p>
               <p>
                 Toda compra nasce de um <b>pedido</b>: ela é criada quando o pedido chega a “Aprovado para compra” e
                 é aprovada junto com ele. Para pedir algo, use <b>Novo pedido</b> em Compras → Pedidos.

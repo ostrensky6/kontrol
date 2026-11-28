@@ -6,6 +6,7 @@ import {
   cicloPara,
   dataEmBrasilia,
   explicarCicloHoje,
+  resumoCicloHoje,
   faltaJustificativaUrgencia,
   motivoCicloTravado,
   avisoCicloParaQuemConduz,
@@ -98,5 +99,13 @@ describe("trava do ciclo seguinte (0176)", () => {
     expect(datasDoCiclo(aprovacoes, "2026-11-11T13:00:00+00:00").aprovadoEm).toBe("2026-11-11T13:00:00+00:00");
     // ainda sem aprovação do coordenador: nada define o ciclo
     expect(datasDoCiclo(aprovacoes.slice(1))).toEqual({ solicitadoEm: "2026-11-05T12:00:00Z", aprovadoEm: null });
+  });
+});
+
+describe("resumoCicloHoje (rodada 12: etiqueta curta no topo do pedido)", () => {
+  it("diz o ciclo em poucas palavras; a frase inteira fica no ?", () => {
+    expect(resumoCicloHoje("2026-11-05", false)).toBe("Ciclo de novembro/2026 se aprovado até ter. 10/11");
+    expect(resumoCicloHoje("2026-11-12", false)).toBe("Ciclo de dezembro/2026");
+    expect(resumoCicloHoje("2026-11-12", true)).toBe("Urgente · ciclo de novembro/2026");
   });
 });

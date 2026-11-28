@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   aprovarAnaliseAdministrativa,
@@ -56,6 +56,12 @@ function Botao({
 }) {
   const router = useRouter();
   const [state, formAction] = useActionState<FormState, FormData>(action, { ok: false });
+  // rodada 12: o campo do motivo só aparece depois do clique em Devolver ou
+  // Reprovar; antes, a tela mostra só os botões das decisões
+  // aberto a partir de um resultado: depois de um envio certo o campo fecha sozinho;
+  // depois de um erro continua aberto, com a mensagem, para corrigir
+  const [abertoEm, setAbertoEm] = useState<FormState | null>(null);
+  const aberto = abertoEm !== null && (abertoEm === state || !state.ok);
   useEffect(() => {
     if (state.ok) router.refresh();
   }, [state, router]);
@@ -69,18 +75,50 @@ function Botao({
         ? "h-9 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground shadow-none hover:bg-muted hover:text-foreground disabled:opacity-50"
         : "h-9 rounded-md bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-500 disabled:opacity-50";
 
+  if (comentarioPlaceholder && !aberto) {
+    return (
+      <div className="flex flex-col gap-1">
+        <button
+          type="button"
+          className={`inline-flex items-center justify-center ${cls}`}
+          disabled={disabled}
+          title={disabledReason}
+          aria-expanded={false}
+          onClick={() => setAbertoEm(state)}
+        >
+          {label}
+        </button>
+        {disabled && disabledReason && <p className="max-w-80 text-xs text-muted-foreground">{disabledReason}</p>}
+        {state.message && (
+          <p className={`max-w-80 text-xs ${state.ok ? "text-brand-700 dark:text-brand-300" : "text-danger-strong"}`}>
+            {state.message}
+          </p>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-1">
-      <form action={formAction} {...formularioSemPerda(state)} className="flex flex-wrap items-center gap-2">
+    <div className={comentarioPlaceholder ? "flex basis-full flex-col gap-1" : "flex flex-col gap-1"}>
+      <form
+        action={formAction}
+        {...formularioSemPerda(state)}
+        className={
+          comentarioPlaceholder
+            ? "flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 p-2"
+            : "flex flex-wrap items-center gap-2"
+        }
+      >
         <input type="hidden" name="pedido_interno_id" value={pedidoId} />
         {observacao && <input type="hidden" name="observacao" value={observacao} />}
         {comentarioPlaceholder && (
           <input
             name="observacao"
             required
+            autoFocus
             aria-label={comentarioPlaceholder}
             placeholder={comentarioPlaceholder}
-            className="h-9 w-56 rounded-md border border-input bg-card px-2 text-sm"
+            className="h-9 min-w-0 flex-1 rounded-md border border-input bg-card px-2 text-sm sm:max-w-80"
           />
         )}
         {children}
@@ -94,6 +132,15 @@ function Botao({
         >
           {label}
         </SubmitButton>
+        {comentarioPlaceholder && (
+          <button
+            type="button"
+            onClick={() => setAbertoEm(null)}
+            className="h-9 rounded-md px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            Voltar
+          </button>
+        )}
       </form>
       {disabled && disabledReason && <p className="max-w-80 text-xs text-muted-foreground">{disabledReason}</p>}
       {state.message && (

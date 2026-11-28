@@ -171,7 +171,8 @@ test("no celular cada item vira um cartão com as mesmas informações, e a pág
   expect(ordem.every((valor, i) => valor >= 0 && (i === 0 || ordem[i - 1] <= valor))).toBe(true);
   const primeiro = cartoes.first();
   await expect(primeiro).toContainText(/^(Estoque|Validade|Compras|Aviso)/);
-  await expect(primeiro).toContainText("Prazo:");
+  // rodada 12: o cartão só diz "Prazo:" quando há prazo; nunca "Prazo: —"
+  await expect(cartoes.filter({ hasText: "Prazo: —" })).toHaveCount(0);
   // o nome do item aparece inteiro, sem corte
   const nome = primeiro.locator("p").first();
   expect(await nome.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

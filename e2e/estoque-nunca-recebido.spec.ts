@@ -66,7 +66,12 @@ test("insumo cadastrado pelo pedido aparece no Estoque como Nunca recebido, não
   // o insumo está no quadro cinza "Nunca recebidos", e só nele
   const painel = page.getByRole("region", { name: "Alertas do estoque" });
   const quadro = painel.getByRole("region", { name: "Nunca recebidos" });
-  await expect(quadro).toContainText("Cadastrados, ainda sem nenhuma chegada. Não contam como sem estoque.");
+  // rodada 12: a explicação do quadro fica no "?" ao lado do nome
+  await quadro.getByRole("button", { name: "Ajuda: Nunca recebidos" }).click();
+  await expect(page.getByRole("dialog", { name: "Nunca recebidos" })).toContainText(
+    "Cadastrados, ainda sem nenhuma chegada. Não contam como sem estoque.",
+  );
+  await page.keyboard.press("Escape");
   const verTodos = quadro.getByRole("button", { name: /Ver todos/ });
   if (await verTodos.count()) await verTodos.click();
   await expect(quadro.getByRole("link", { name: insumo })).toBeVisible();

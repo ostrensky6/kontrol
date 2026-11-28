@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { AguardandoVoce } from "@/components/dashboard/AguardandoVoce";
@@ -94,7 +94,6 @@ export default async function ComprasVisaoGeralPage({
                 </ul>
               </HelpTip>
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">O que espera você e o andamento dos pedidos, do pedido ao recebimento.</p>
           </div>
           {podeCriarPedido && (
             <Link
@@ -117,16 +116,23 @@ export default async function ComprasVisaoGeralPage({
         {podeVerPedidos && <AndamentoPedidos porEtapa={porEtapa} aReceber={podeVerRecebimento ? aReceber : null} />}
 
         {podeVerEstoque && (
-          <p className="text-sm text-muted-foreground" data-testid="compras-para-estoque">
-            O que chega pelo Recebimento entra no Estoque.{" "}
-            <Link href="/estoque" className="font-medium text-primary underline-offset-4 hover:underline">
+          // rodada 12: só os dois caminhos para o Estoque; a frase que os explicava está no "?" da página
+          <nav aria-label="Seguir para o Estoque" className="flex flex-wrap gap-2" data-testid="compras-para-estoque">
+            <Link
+              href="/estoque"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:border-primary/50 hover:text-primary"
+            >
               Ver o saldo e os lotes
+              <ArrowRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             </Link>
-            {" · "}
-            <Link href="/estoque/situacao" className="font-medium text-primary underline-offset-4 hover:underline">
+            <Link
+              href="/estoque/situacao"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:border-primary/50 hover:text-primary"
+            >
               Ver o que precisa repor
+              <ArrowRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             </Link>
-          </p>
+          </nav>
         )}
       </main>
     </div>

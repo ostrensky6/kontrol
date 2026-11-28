@@ -454,7 +454,7 @@ export function QuadroAprovacoes({ linhas, fontes = [] }: { linhas: LinhaQuadro[
           <Legenda situacao="reprovado" texto="reprovado" />
           <Legenda situacao="aguardando" texto="aguardando" />
           <Legenda situacao="futura" texto="ainda não chegou" />
-          <span>Clique na bolinha para ver quem decidiu e o motivo.</span>
+          {/* rodada 12: "clique na bolinha" está no "?" do título da página */}
         </p>
       </div>
       <DataTable

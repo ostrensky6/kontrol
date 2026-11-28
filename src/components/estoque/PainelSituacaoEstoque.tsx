@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ChevronDown } from "lucide-react";
+import { HelpTip } from "@/components/common/HelpTip";
 
 import { Select } from "@/components/ui/select";
 import {
@@ -235,17 +237,29 @@ export function PainelSituacaoEstoque({
       )}
 
       {mostrar === "quadros" && emOrdem.length > 0 ? (
-        <section aria-labelledby="em-ordem-titulo" className="rounded-lg border border-border bg-card px-4 py-3 shadow-sm">
-          <h3 id="em-ordem-titulo" className="text-xs font-semibold text-muted-foreground">
-            Sem alerta agora
-          </h3>
-          <ul className="mt-2 flex flex-wrap gap-2 text-xs">
-            {emOrdem.map((alerta) => (
-              <li key={alerta.chave} className="rounded-full bg-success-soft px-2 py-0.5 font-medium text-success-strong">
-                ✓ {alerta.titulo}
-              </li>
-            ))}
-          </ul>
+        // rodada 12: o que está em ordem cabe numa linha; a lista abre ao clicar
+        <section aria-labelledby="em-ordem-titulo" className="rounded-lg border border-border bg-card shadow-sm">
+          <details className="group">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-success-soft text-xs font-semibold text-success-strong" aria-hidden="true">
+                ✓
+              </span>
+              <h3 id="em-ordem-titulo" className="font-medium text-foreground">
+                Sem alerta agora
+              </h3>
+              <span className="text-muted-foreground">
+                {emOrdem.length} {emOrdem.length === 1 ? "verificação" : "verificações"} em ordem
+              </span>
+              <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <ul className="flex flex-wrap gap-2 border-t border-border/70 px-4 py-3 text-xs">
+              {emOrdem.map((alerta) => (
+                <li key={alerta.chave} className="rounded-full bg-success-soft px-2 py-0.5 font-medium text-success-strong">
+                  ✓ {alerta.titulo}
+                </li>
+              ))}
+            </ul>
+          </details>
         </section>
       ) : null}
 
@@ -389,12 +403,10 @@ export function PainelSituacaoEstoque({
       )}
 
       {mostrar === "quadros" && (
-        <p className="text-center text-sm text-muted-foreground">
-          A lista completa dos insumos, com busca e edição, fica em{" "}
+        <p className="text-right text-sm">
           <Link href="/cadastros/insumos" className="font-medium text-primary hover:underline">
-            Cadastros → Insumos
+            Todos os insumos, com busca e edição →
           </Link>
-          .
         </p>
       )}
     </section>
@@ -408,12 +420,17 @@ function QuadroAlerta({ alerta }: { alerta: Alerta }) {
   const tituloId = `alerta-${alerta.chave}`;
   return (
     <section aria-labelledby={tituloId} className={cn("flex min-w-0 flex-col rounded-lg border border-l-4 border-border bg-card shadow-sm", tom.borda)}>
-      <div className="flex items-start justify-between gap-3 px-4 pt-3">
-        <div className="min-w-0">
+      <div className="flex items-center justify-between gap-3 px-4 pt-3">
+        {/* rodada 12: o que o alerta quer dizer vai para o "?" ao lado do nome */}
+        <div className="flex min-w-0 items-center gap-0.5">
           <h3 id={tituloId} className="text-sm font-semibold">
             {alerta.titulo}
           </h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">{alerta.descricao}</p>
+          {alerta.descricao && (
+            <HelpTip title={alerta.titulo} className="-my-2 h-7 w-7">
+              <p>{alerta.descricao}</p>
+            </HelpTip>
+          )}
         </div>
         <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-sm font-bold tabular-nums", tom.selo)} title={tom.rotulo}>
           {formatInteger(alerta.itens.length)}

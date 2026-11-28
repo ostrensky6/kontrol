@@ -43,7 +43,7 @@ export function AndamentoPedidos({
           <p className="text-sm text-muted-foreground">
             {emAndamento === 0
               ? "Nenhum pedido em andamento."
-              : `${emAndamento} ${emAndamento === 1 ? "pedido em andamento" : "pedidos em andamento"}, da solicitação ao pagamento.`}
+              : `${emAndamento} ${emAndamento === 1 ? "pedido em andamento" : "pedidos em andamento"}`}
           </p>
         </div>
         <Link href="/pedido" className="text-sm font-medium text-primary hover:underline">
