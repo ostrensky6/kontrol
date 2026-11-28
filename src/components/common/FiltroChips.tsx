@@ -107,15 +107,16 @@ export function FiltroCartoes<T extends string>({
             type="button"
             aria-pressed={ativo}
             onClick={() => aoMudar(opcao.valor)}
+            // rodada 12: a descrição saiu do cartão (fica ao passar o mouse); o cartão mostra nome e contagem
+            title={opcao.descricao}
             className={cn(
-              // no celular a descrição some: o cartão fica baixo, só nome e contagem
-              "flex min-h-11 flex-col justify-center gap-1 rounded-lg border px-3 py-2 text-left transition-colors sm:min-h-[4.5rem] sm:justify-between sm:py-3",
+              "relative flex min-h-11 flex-col justify-center rounded-lg border px-3 py-2 text-left transition-colors sm:min-h-12",
               ativo
                 ? "border-primary bg-primary/5 ring-1 ring-primary"
                 : "border-border bg-card hover:border-primary/50 hover:bg-primary/5",
             )}
           >
-            <span className="flex items-start justify-between gap-2">
+            <span className="flex items-center justify-between gap-2">
               <span className={cn("text-sm font-medium leading-5", ativo ? "text-primary" : "text-foreground")}>
                 {opcao.rotulo}
               </span>
@@ -136,9 +137,7 @@ export function FiltroCartoes<T extends string>({
                 </span>
               )}
             </span>
-            {opcao.descricao && (
-              <span className="hidden text-xs leading-4 text-muted-foreground sm:block">{opcao.descricao}</span>
-            )}
+            {opcao.descricao && <span className="sr-only">{`: ${opcao.descricao}`}</span>}
           </button>
         );
       })}

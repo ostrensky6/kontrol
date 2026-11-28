@@ -267,9 +267,9 @@ export default async function EstoquePage({
         <AvisoLeitura falhas={leitura.falhas} />
         <PageHeader
           title="Saldo e lotes"
-          description="Saldo por insumo e lotes, com entrada e baixa."
           help={
             <HelpTip title="Saldo e lotes">
+              <p>Saldo por insumo e lotes, com entrada e baixa.</p>
               <p>
                 Escolha o que ver: saldo por insumo ou lotes. O uso segue <b>FEFO</b>: o lote que vence primeiro
                 sai primeiro.

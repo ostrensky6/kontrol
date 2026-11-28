@@ -104,9 +104,14 @@ export function TabelaAtencaoHoje({
               <p className="mt-1.5 break-words text-sm font-medium text-foreground">{linha.item}</p>
               {linha.detalhe && <p className="break-words text-xs text-muted-foreground">{linha.detalhe}</p>}
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">
-                  Prazo: <span className="tabular-nums text-foreground">{linha.prazo}</span>
-                </span>
+                {/* rodada 12: sem prazo, não escreve "Prazo: —" */}
+                {linha.prazo && linha.prazo !== "—" ? (
+                  <span className="text-xs text-muted-foreground">
+                    Prazo: <span className="tabular-nums text-foreground">{linha.prazo}</span>
+                  </span>
+                ) : (
+                  <span aria-hidden="true" />
+                )}
                 <Acao linha={linha} />
               </div>
             </li>

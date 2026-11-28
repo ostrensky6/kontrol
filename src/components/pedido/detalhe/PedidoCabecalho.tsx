@@ -4,6 +4,7 @@ import {
   ehUrgente,
   explicarCicloHoje,
   prazoDoCiclo,
+  resumoCicloHoje,
   rotuloCiclo,
   rotuloData,
   rotuloPrazo,
@@ -15,6 +16,8 @@ import { formatDate, formatDateTime } from "@/lib/formatters";
 import { URGENCIA_LABEL, type PedidoDetalhe } from "@/lib/pedido/detalhe";
 import type { AreaPedido } from "@/lib/pedido/areas";
 import { FORMA_ETIQUETA } from "@/components/common/Etiqueta";
+import { HelpTip } from "@/components/common/HelpTip";
+import { CalendarClock } from "lucide-react";
 
 type Props = {
   pedido: PedidoDetalhe;
@@ -49,6 +52,18 @@ export function PedidoCabecalho({
   podeGerir,
   podeDefinirUrgencia,
 }: Props) {
+  const urgente = ehUrgente(pedido.urgencia);
+  const antesDoCiclo = ["rascunho", "em_validacao", "ajuste_solicitante", "ajuste_compras", "validado", "aguardando_area", "aguardando_financeiro", "aguardando_cotacao", "aguardando_projeto"].includes(pedido.status);
+  const hoje = dataEmBrasilia(new Date());
+  // rodada 12: no topo fica a etiqueta curta; a frase inteira vai para o "?" (e para o leitor de tela)
+  const ciclo = pedido.ciclo_pagamento
+    ? {
+        curto: `Ciclo de ${rotuloCiclo(pedido.ciclo_pagamento)}${urgente ? " (urgente)" : ""}${cicloTravadoAte ? ` · segue em ${rotuloData(cicloTravadoAte)}` : ""}`,
+        completo: `${datasCiclo.solicitadoEm ? `Solicitado em ${rotuloData(dataEmBrasilia(new Date(datasCiclo.solicitadoEm)))} · ` : ""}${datasCiclo.aprovadoEm ? `Aprovado pela coordenação em ${rotuloData(dataEmBrasilia(new Date(datasCiclo.aprovadoEm)))} (esta data define o ciclo) · ` : ""}Ciclo de compras: ${rotuloCiclo(pedido.ciclo_pagamento)}${urgente ? " (urgente)" : ""} · prazo ${rotuloPrazo(prazoDoCiclo(pedido.ciclo_pagamento))}.${cicloTravadoAte ? ` Segue para compras a partir de ${rotuloData(cicloTravadoAte)}.` : ""}`,
+      }
+    : antesDoCiclo
+      ? { curto: resumoCicloHoje(hoje, urgente), completo: explicarCicloHoje(hoje, urgente) }
+      : null;
   return (
     <div className="mt-2 flex flex-wrap items-start justify-between gap-x-4 gap-y-3 rounded-lg border border-border bg-card p-4 shadow-sm sm:flex-nowrap">
       {/* no celular os dados ocupam a largura toda e as ações descem para a linha
@@ -78,6 +93,20 @@ export function PedidoCabecalho({
           {pedido.modalidade_compra && (
             <Fato rotulo="Modalidade">{modalidadeLabel[pedido.modalidade_compra] ?? pedido.modalidade_compra}</Fato>
           )}
+          {ciclo && (
+            <li
+              className="inline-flex items-center gap-1 rounded-md border border-info-strong/20 bg-info-soft py-0.5 pl-2 text-xs text-info-strong"
+              data-testid="ciclo-pagamento"
+            >
+              <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="font-medium" aria-hidden="true">{ciclo.curto}</span>
+              <span className="sr-only">{ciclo.completo}</span>
+              <HelpTip title="Ciclo de compras" className="-my-1 h-6 w-6">
+                <p>{ciclo.completo}</p>
+                <p>O que a coordenação aprova até o dia 10 entra no ciclo do mês; depois, no ciclo seguinte. Urgência fura o ciclo.</p>
+              </HelpTip>
+            </li>
+          )}
         </ul>
         {pedido.justificativa && (
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{pedido.justificativa}</p>
@@ -92,13 +121,6 @@ export function PedidoCabecalho({
             <span aria-hidden="true">! </span>{avisoControlado}
           </p>
         )}
-        <p className="mt-2 inline-flex max-w-3xl items-start gap-1.5 rounded-md bg-info-soft px-2.5 py-1.5 text-xs text-foreground empty:hidden" data-testid="ciclo-pagamento">
-          {pedido.ciclo_pagamento
-            ? `${datasCiclo.solicitadoEm ? `Solicitado em ${rotuloData(dataEmBrasilia(new Date(datasCiclo.solicitadoEm)))} · ` : ""}${datasCiclo.aprovadoEm ? `Aprovado pela coordenação em ${rotuloData(dataEmBrasilia(new Date(datasCiclo.aprovadoEm)))} (esta data define o ciclo) · ` : ""}Ciclo de compras: ${rotuloCiclo(pedido.ciclo_pagamento)}${ehUrgente(pedido.urgencia) ? " (urgente)" : ""} · prazo ${rotuloPrazo(prazoDoCiclo(pedido.ciclo_pagamento))}.${cicloTravadoAte ? ` Segue para compras a partir de ${rotuloData(cicloTravadoAte)}.` : ""}`
-            : ["rascunho", "em_validacao", "ajuste_solicitante", "ajuste_compras", "validado", "aguardando_area", "aguardando_financeiro", "aguardando_cotacao", "aguardando_projeto"].includes(pedido.status)
-              ? explicarCicloHoje(dataEmBrasilia(new Date()), ehUrgente(pedido.urgencia))
-              : null}
-        </p>
       </div>
       <div className="flex min-w-0 basis-full flex-row flex-wrap items-center gap-2 sm:shrink-0 sm:basis-auto sm:flex-col sm:items-end">
         <span className="basis-full text-xs text-muted-foreground sm:basis-auto">Atualizado {formatDateTime(pedido.atualizado_em)}</span>

@@ -39,7 +39,6 @@ export default async function CustoDoEstoquePage() {
             { label: "Custo do estoque" },
           ]}
           title="Custo do estoque"
-          description="Insumos em que o custo do cadastro e o dos lotes liberados não batem."
           meta={
             error ? (
               <span className="text-sm text-muted-foreground">sem dado</span>

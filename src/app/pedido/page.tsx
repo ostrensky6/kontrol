@@ -285,7 +285,6 @@ export default async function PedidoPage({
                 </p>
               </HelpTip>
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">O que foi pedido e em que etapa cada pedido está.</p>
           </div>
           <NovoPedidoDialog projetos={((projetos ?? []) as ProjetoOption[])} areas={areas} abrirAoCarregar={abrirNovo} />
         </div>

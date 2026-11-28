@@ -39,9 +39,9 @@ export default async function CadastrosIndex() {
         <ImportacaoCadastrosProvider>
           <PageHeader
             title="Cadastros"
-            description="Os dados que o resto do app usa: materiais, pessoas e áreas, comercial e custos."
             help={
               <HelpTip title="Cadastros">
+                <p>Os dados que o resto do app usa: materiais, pessoas e áreas, comercial e custos.</p>
                 <p>
                   Escolha um cadastro abaixo ou um grupo na barra de cima. A busca (Ctrl+K) abre qualquer cadastro
                   pelo nome.

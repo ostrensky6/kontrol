@@ -94,6 +94,9 @@ test("devolver no financeiro deixa corrigir e o reenvio volta ao financeiro, sem
   await page.getByRole("button", { name: "Aprovar pelo laboratório ou campo" }).click();
   await expect(status(page, "Aguardando financeiro")).toBeVisible();
 
+  // rodada 12: o motivo só aparece depois do clique em Devolver
+  await expect(page.getByLabel("O que corrigir (obrigatório)")).toHaveCount(0);
+  await page.getByRole("button", { name: "Devolver ao solicitante" }).click();
   await page.getByLabel("O que corrigir (obrigatório)").fill("Falta o CNPJ do fornecedor no orçamento.");
   await page.getByRole("button", { name: "Devolver ao solicitante" }).click();
   await expect(status(page, "Devolvido ao solicitante")).toBeVisible();

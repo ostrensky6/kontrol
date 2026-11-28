@@ -65,9 +65,11 @@ export function PedidosPorEtapa({
                 <button
                   type="button"
                   aria-pressed={ativa}
+                  // rodada 12: o que acontece na etapa fica ao passar o mouse, não escrito no cartão
+                  title={etapa.descricao}
                   onClick={() => mudar(ativa ? "andamento" : etapa.id)}
                   className={cn(
-                    "flex h-full w-full flex-col rounded-lg border px-3 py-2 text-left transition sm:py-3",
+                    "relative flex h-full w-full flex-col rounded-lg border px-3 py-2 text-left transition sm:py-2.5",
                     ativa
                       ? "border-primary bg-primary/10 ring-1 ring-primary"
                       : "border-border bg-card hover:border-primary/50 hover:bg-primary/5",
@@ -90,7 +92,7 @@ export function PedidosPorEtapa({
                     </span>
                   </span>
                   <span className="mt-1 text-sm font-semibold leading-5 text-foreground">{etapa.rotulo}</span>
-                  <span className="mt-0.5 hidden text-xs leading-4 text-muted-foreground sm:block">{etapa.descricao}</span>
+                  <span className="sr-only">{`: ${etapa.descricao}`}</span>
                 </button>
               </li>
             );
@@ -110,7 +112,8 @@ export function PedidosPorEtapa({
             { valor: "todos", rotulo: "Todos", contagem: contarEncerrados("todos") },
           ]}
         />
-        <p className="text-sm text-muted-foreground" aria-live="polite">
+        {/* rodada 12: a contagem já aparece em "N registros" e na etapa marcada; fica só para o leitor de tela */}
+        <p className="sr-only" aria-live="polite">
           Mostrando {visiveis.length} {visiveis.length === 1 ? "pedido" : "pedidos"} · {rotuloFiltro}
         </p>
       </div>

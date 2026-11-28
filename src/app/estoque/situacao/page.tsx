@@ -61,9 +61,9 @@ export default async function SituacaoDoEstoquePage({
       <main className="app-page-container space-y-4">
         <PageHeader
           title="Situação do estoque"
-          description="O que pede atenção agora: saldo, compra, validade e lotes."
           help={
             <HelpTip title="Situação do estoque">
+              <p>O que pede atenção agora: saldo, compra, validade e lotes.</p>
               <p>
                 Três visões: <b>Por insumo</b> (quadros de alerta e o tratamento insumo a insumo), <b>Por lote</b>{" "}
                 (validade e ações de cada lote) e <b>Gráficos</b>. Clique no nome para abrir a ficha do insumo ou a

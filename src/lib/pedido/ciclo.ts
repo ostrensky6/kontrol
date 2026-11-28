@@ -81,6 +81,19 @@ export function explicarCicloHoje(hoje: string, urgente: boolean): string {
   return `O prazo de ${rotuloCiclo(iso(ano, mes, 1))} (${rotuloPrazo(prazo)}) já passou: o pedido entra no ciclo de ${rotuloCiclo(ciclo)}, salvo urgência definida pelo administrativo.`;
 }
 
+/**
+ * O mesmo de explicarCicloHoje em poucas palavras, para a etiqueta do topo do
+ * pedido (rodada 12): a frase inteira fica no "?" ao lado.
+ */
+export function resumoCicloHoje(hoje: string, urgente: boolean): string {
+  const ciclo = cicloPara(hoje, urgente);
+  if (urgente) return `Urgente · ciclo de ${rotuloCiclo(ciclo)}`;
+  const { ano, mes } = partes(hoje);
+  const prazo = prazoDoCiclo(iso(ano, mes, 1));
+  if (ciclo.slice(0, 7) === hoje.slice(0, 7)) return `Ciclo de ${rotuloCiclo(ciclo)} se aprovado até ${rotuloPrazo(prazo)}`;
+  return `Ciclo de ${rotuloCiclo(ciclo)}`;
+}
+
 /** O que falta na urgência; null quando não é urgente ou está justificada. */
 export function faltaJustificativaUrgencia(urgencia: string | null | undefined, justificativa: string | null | undefined): string | null {
   if (!ehUrgente(urgencia)) return null;

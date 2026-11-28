@@ -43,8 +43,9 @@ describe("PedidoInternoAcoes: entrega antes do pagamento (0170)", () => {
   it("trava o pagamento com a explicação e oferece a exceção com acordo", () => {
     const html = render({ pendenciaPagamento: pendencia });
     expect(html).toMatch(/<button disabled="" title="Pagamento só depois do recebimento[^"]*">Aguardar pagamento\/NF<\/button>/);
-    expect(html).toContain("Registrar exceção (pagar antes)");
-    expect(html).toContain("Acordo: com quem, o quê e por quê");
+    // rodada 12: o campo do acordo só abre depois do clique no botão
+    expect(html).toContain('aria-expanded="false">Registrar exceção (pagar antes)</button>');
+    expect(html).not.toContain("Acordo: com quem, o quê e por quê");
   });
 
   it("libera o pagamento sem pendência e confirma serviço prestado", () => {
@@ -86,25 +87,26 @@ describe("PedidoInternoAcoes: item novo sem cadastro trava a formalização", ()
 
 /** Antonio, 27/11/2026: devolver (amarelo) deixa corrigir; reprovar (vermelho) encerra e avisa o solicitante. */
 describe("PedidoInternoAcoes: reprovar ao lado de devolver (0186)", () => {
-  it("quem valida o pedido vê Aprovar, Devolver e Reprovar, cada um com o motivo", () => {
+  it("quem valida o pedido vê Aprovar, Devolver e Reprovar; o motivo abre depois do clique", () => {
     const html = render({ status: "em_validacao" });
     expect(html).toContain("<button>Aprovar pedido</button>");
-    expect(html).toContain("<button>Devolver ao solicitante</button>");
-    expect(html).toContain("<button>Reprovar</button>");
-    expect(html).toContain('placeholder="Motivo da reprovação"');
+    expect(html).toContain('aria-expanded="false">Devolver ao solicitante</button>');
+    expect(html).toContain('aria-expanded="false">Reprovar</button>');
+    // rodada 12: sem campo de motivo à vista antes da decisão
+    expect(html).not.toContain('placeholder="Motivo da reprovação"');
   });
 
   it("quem não pode validar não vê Reprovar", () => {
     const html = render({ status: "em_validacao", motivoSemValidacao: "Só o coordenador do projeto aprova." });
-    expect(html).not.toContain("<button>Reprovar</button>");
+    expect(html).not.toContain('>Reprovar</button>');
   });
 
   it("o administrativo reprova antes de autorizar a compra", () => {
-    expect(render({ status: "analise_administrativa" })).toContain("<button>Reprovar</button>");
-    expect(render({ status: "analise_administrativa", podeGerir: false })).not.toContain("<button>Reprovar</button>");
+    expect(render({ status: "analise_administrativa" })).toContain('>Reprovar</button>');
+    expect(render({ status: "analise_administrativa", podeGerir: false })).not.toContain('>Reprovar</button>');
   });
 
   it("depois de autorizada a compra não há mais Reprovar (fica Cancelar)", () => {
-    expect(render({ status: "aprovado_compra" })).not.toContain("<button>Reprovar</button>");
+    expect(render({ status: "aprovado_compra" })).not.toContain('>Reprovar</button>');
   });
 });
