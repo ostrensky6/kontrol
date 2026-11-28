@@ -122,7 +122,8 @@ export function PedidoItens({
           <TableBody>
             {linhas.map((item) => (
               <TableRow key={item.id}>
-                <TableCell className="max-w-sm">
+                {/* rodada 13: no celular a tabela rola para o lado em vez de espremer o nome palavra por palavra */}
+                <TableCell className="min-w-48 max-w-sm">
                   <p className="font-medium">{item.especificacao}</p>
                   <p className="text-xs text-muted-foreground">
                     {itemTipoLabel(item.tipo)}

@@ -436,7 +436,7 @@ function QuadroAlerta({ alerta }: { alerta: Alerta }) {
           {formatInteger(alerta.itens.length)}
         </span>
       </div>
-      <ul className="mt-2 flex-1 divide-y divide-border text-sm">
+      <ul className="mt-2 flex-1 divide-y divide-border pb-1 text-sm">
         {mostrados.map((item) => (
           <li key={item.chave} className="px-4 py-1.5">
             <Link href={item.href} className="block truncate font-medium hover:text-primary hover:underline">
@@ -448,6 +448,8 @@ function QuadroAlerta({ alerta }: { alerta: Alerta }) {
           </li>
         ))}
       </ul>
+      {/* rodada 13: sem "ver todos" nem ação, o rodapé não aparece (era uma faixa vazia) */}
+      {(alerta.itens.length > ITENS_POR_ALERTA || alerta.acao) && (
       <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2 text-xs">
         {alerta.itens.length > ITENS_POR_ALERTA ? (
           <button type="button" onClick={() => setAberto((v) => !v)} aria-expanded={aberto} className="font-medium text-primary hover:underline">
@@ -462,6 +464,7 @@ function QuadroAlerta({ alerta }: { alerta: Alerta }) {
           </Link>
         ) : null}
       </div>
+      )}
     </section>
   );
 }

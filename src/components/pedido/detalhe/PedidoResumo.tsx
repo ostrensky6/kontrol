@@ -46,21 +46,33 @@ export function PedidoResumo({
         </div>
       </div>
       <dl className="mt-3 grid gap-x-5 gap-y-1.5 text-xs sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-        <Referencia label="Compra">
-          {compraFormal ? (
+        {/* rodada 13: só aparece o que já foi preenchido; antes eram seis linhas de "—" no início do pedido */}
+        {compraFormal && (
+          <Referencia label="Compra">
             <Link href={`/compras/${compraFormal.id}`} className="text-primary hover:underline">
               #{compraFormal.id} · {statusInfo(compraFormal.status).label}
             </Link>
-          ) : "—"}
-        </Referencia>
-        <Referencia label="Modalidade">{pedido.modalidade_compra ? modalidadeLabel[pedido.modalidade_compra] ?? pedido.modalidade_compra : "—"}</Referencia>
-        <Referencia label="Instituição">{pedido.instituicao_destino ?? "—"}</Referencia>
-        <Referencia label="Protocolo">{pedido.protocolo_externo ?? "—"}</Referencia>
-        <Referencia label="Fonte">{pedido.fonte_recurso ?? "—"}</Referencia>
-        <Referencia label="Rubrica">{pedido.rubrica ?? "—"}</Referencia>
-        <Referencia label="Doc. cotação">{temDocumentoCotacao ? "registrado" : "pendente"}</Referencia>
-        <Referencia label="Doc. fiscal">{temDocumentoFiscal ? "registrado" : "pendente"}</Referencia>
+          </Referencia>
+        )}
+        {pedido.modalidade_compra && (
+          <Referencia label="Modalidade">{modalidadeLabel[pedido.modalidade_compra] ?? pedido.modalidade_compra}</Referencia>
+        )}
+        {pedido.instituicao_destino && <Referencia label="Instituição">{pedido.instituicao_destino}</Referencia>}
+        {pedido.protocolo_externo && <Referencia label="Protocolo">{pedido.protocolo_externo}</Referencia>}
+        {pedido.fonte_recurso && <Referencia label="Fonte">{pedido.fonte_recurso}</Referencia>}
+        {pedido.rubrica && <Referencia label="Rubrica">{pedido.rubrica}</Referencia>}
+        <Referencia label="Doc. cotação"><Situacao feito={temDocumentoCotacao} /></Referencia>
+        <Referencia label="Doc. fiscal"><Situacao feito={temDocumentoFiscal} /></Referencia>
       </dl>
     </aside>
+  );
+}
+
+/** Documento registrado (verde, com visto) ou ainda pendente (cinza). */
+function Situacao({ feito }: { feito: boolean }) {
+  return feito ? (
+    <span className="text-success-strong">✓ registrado</span>
+  ) : (
+    <span className="font-normal text-muted-foreground">pendente</span>
   );
 }
