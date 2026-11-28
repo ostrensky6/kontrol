@@ -194,38 +194,41 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
       <main className="app-page-container">
         <AvisoLeitura falhas={leitura.falhas} />
         <Breadcrumbs items={[{ label: "Compras", href: "/compras" }, { label: `Compra #${pedido.id}` }]} />
-        <div className="mt-2 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight">Compra #{pedido.id}</h1>
-            <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
-              {STATUS[pedido.status] ?? pedido.status}
-            </span>
-          </div>
-          <Link href={`/compras/${pedidoId}/imprimir`} className="rounded-md border border-input px-3 py-1.5 text-sm font-medium hover:bg-muted">
-            Imprimir / PDF
-          </Link>
-        </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {forn ? `Fornecedor: ${forn} · ` : ""}
-          {pedido.projeto ? `Projeto: ${pedido.projeto} · ` : ""}
-          Solicitante: {pedido.solicitante ?? "—"}
-          {pedido.aprovador ? ` · Aprovado por ${pedido.aprovador}` : ""}
-          {pedido.data_prevista_entrega ? ` · Previsão: ${formatDate(pedido.data_prevista_entrega)}` : ""}
-          {atrasada && (
-            <span className="ml-2 rounded-full bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger-strong">
-              Atrasada
-            </span>
-          )}
-        </p>
-        {pedido.compra_origem_id != null && (
-          <p className="mt-1 text-sm text-muted-foreground">
-            Repõe o que faltou na{" "}
-            <Link href={`/compras/${pedido.compra_origem_id}`} className="text-primary hover:underline">
-              compra #{pedido.compra_origem_id}
+        {/* rodada 13: o topo da compra segue o do pedido: um cartão com os dados em caixinhas */}
+        <div className="mt-2 rounded-lg border border-border bg-card p-4 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-semibold tracking-tight">Compra #{pedido.id}</h1>
+              <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
+                {STATUS[pedido.status] ?? pedido.status}
+              </span>
+              {atrasada && (
+                <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger-strong">
+                  Atrasada
+                </span>
+              )}
+            </div>
+            <Link href={`/compras/${pedidoId}/imprimir`} className="rounded-md border border-input px-3 py-1.5 text-sm font-medium hover:bg-muted">
+              Imprimir / PDF
             </Link>
-            .
-          </p>
-        )}
+          </div>
+          <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label="Dados da compra" data-testid="compra-fatos">
+            {forn && <FatoCompra rotulo="Fornecedor">{forn}</FatoCompra>}
+            {pedido.projeto && <FatoCompra rotulo="Projeto">{pedido.projeto}</FatoCompra>}
+            <FatoCompra rotulo="Solicitante">{pedido.solicitante ?? "—"}</FatoCompra>
+            {pedido.aprovador && <FatoCompra rotulo="Aprovado por">{pedido.aprovador}</FatoCompra>}
+            {pedido.data_prevista_entrega && <FatoCompra rotulo="Previsão">{formatDate(pedido.data_prevista_entrega)}</FatoCompra>}
+          </ul>
+          {pedido.compra_origem_id != null && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Repõe o que faltou na{" "}
+              <Link href={`/compras/${pedido.compra_origem_id}`} className="text-primary hover:underline">
+                compra #{pedido.compra_origem_id}
+              </Link>
+              .
+            </p>
+          )}
+        </div>
 
         <section aria-labelledby="prazo-recebimento" className="mt-4 rounded-lg border border-border bg-card px-4 py-3 text-sm">
           <div className="flex items-center gap-0.5">
@@ -377,7 +380,7 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
                     .sort((a, b) => Date.parse(b.recebido_em) - Date.parse(a.recebido_em));
                   return (
                     <TableRow key={it.id}>
-                      <TableCell className="max-w-xs" title={ins?.especificacao ?? ""}>
+                      <TableCell className="min-w-36 max-w-xs" title={ins?.especificacao ?? ""}>
                         <span className="block truncate">{ins?.especificacao}</span>
                         {ins?.codigo_fabricante ? (
                           <span className="block text-xs text-muted-foreground">
@@ -392,8 +395,8 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
                           </Link>
                         ) : "—"}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{rotuloQuantidadeItem(it, ins?.unidade)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{brl(it.custo_unitario_estimado)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-right tabular-nums">{rotuloQuantidadeItem(it, ins?.unidade)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-right tabular-nums">{brl(it.custo_unitario_estimado)}</TableCell>
                       <TableCell className="text-center">
                         {Number(it.quantidade_recebida ?? 0) > 0 || recebimentos.length > 0 ? (
                           <span className="inline-flex flex-col items-center gap-0.5">
@@ -548,5 +551,15 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
         </section>
       </main>
     </div>
+  );
+}
+
+/** Um dado da compra numa caixinha, como no topo do pedido. */
+function FatoCompra({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+  return (
+    <li className="inline-flex items-center rounded-md border border-border bg-muted/40 px-2 py-1 text-xs text-foreground">
+      <span className="mr-1 text-muted-foreground">{rotulo}:</span>
+      <span className="font-medium">{children}</span>
+    </li>
   );
 }

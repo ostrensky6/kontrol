@@ -52,7 +52,10 @@ export function ApagarPedido({
           aria-label={`Apagar ${numero}`}
           title={compacto ? `Apagar ${numero}` : undefined}
           className={cn(
-            "toque inline-flex items-center gap-1 rounded-md border border-danger-strong/30 px-2 py-1 text-xs font-medium text-danger-strong hover:bg-danger-soft",
+            // rodada 13: na lista o ícone fica discreto e só vira vermelho no foco ou ao passar o mouse
+            compacto
+              ? "toque inline-flex items-center gap-1 rounded-md border border-transparent px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-danger-strong/30 hover:bg-danger-soft hover:text-danger-strong focus-visible:text-danger-strong"
+              : "toque inline-flex items-center gap-1 rounded-md border border-danger-strong/30 px-2 py-1 text-xs font-medium text-danger-strong hover:bg-danger-soft",
             className,
           )}
         >

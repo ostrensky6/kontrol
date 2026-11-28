@@ -11,6 +11,9 @@ import {
 } from "@/lib/actions/compras";
 import type { FormState } from "@/lib/actions/cadastros";
 import { ConfirmSubmitButton } from "@/components/common/ConfirmSubmitButton";
+import { EscolhaCartoes } from "@/components/common/EscolhaCartoes";
+import { HelpTip } from "@/components/common/HelpTip";
+import { CircleCheck, RotateCcw, type LucideIcon, X } from "lucide-react";
 import { SubmitButton } from "@/components/common/SubmitButton";
 import { formularioSemPerda } from "@/lib/formulario-sem-perda";
 
@@ -80,6 +83,12 @@ function Botao({
   );
 }
 
+const ICONE_DESTINO: Record<string, LucideIcon> = {
+  nova_compra: RotateCcw,
+  desistencia: X,
+  atendido_outra_forma: CircleCheck,
+};
+
 const DESTINOS = [
   {
     valor: "nova_compra",
@@ -112,23 +121,29 @@ export function EncerrarComPendencia({ pedidoId }: { pedidoId: number }) {
     if (state.ok) router.refresh();
   }, [state, router]);
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex w-full max-w-3xl flex-col gap-1">
       <form action={formAction} {...formularioSemPerda(state)} className="flex flex-col gap-2">
         <input type="hidden" name="pedido_id" value={pedidoId} />
-        <fieldset className="rounded-md border border-border px-3 py-2">
-          <legend className="px-1 text-xs text-muted-foreground">O que fazer com o que faltou?</legend>
-          <div className="flex flex-col gap-1.5 text-sm">
-            {DESTINOS.map((d) => (
-              <label key={d.valor} className="flex items-start gap-2">
-                <input type="radio" name="destino" value={d.valor} required className="mt-1" />
-                <span>
-                  <span className="font-medium">{d.rotulo}</span>
-                  <span className="block text-xs text-muted-foreground">{d.descricao}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        {/* rodada 13: os três destinos em cartões com ícone; o que cada um faz fica no ? */}
+        <EscolhaCartoes
+          name="destino"
+          legenda="O que fazer com o que faltou?"
+          variante="cartao"
+          colunas={3}
+          obrigatorio
+          opcoes={DESTINOS.map((d) => ({ valor: d.valor, rotulo: d.rotulo, icone: ICONE_DESTINO[d.valor] }))}
+          ajuda={
+            <HelpTip title="O que fazer com o que faltou?">
+              <ul className="space-y-1.5">
+                {DESTINOS.map((d) => (
+                  <li key={d.valor}>
+                    <b>{d.rotulo}</b>: {d.descricao}
+                  </li>
+                ))}
+              </ul>
+            </HelpTip>
+          }
+        />
         <div className="flex flex-wrap items-end gap-2">
           <div>
             <label htmlFor={`motivo-encerrar-${pedidoId}`} className="block text-xs text-muted-foreground">
@@ -179,7 +194,8 @@ function BotaoCancelarCompra({ pedidoId }: { pedidoId: number }) {
 }
 
 const CLASSE_BOTAO_ENVIO =
-  "rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50";
+  // rodada 13: o envio usa o azul da ação principal; o roxo era a única cor fora da paleta
+  "rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50";
 
 /**
  * Registra o envio da compra ao fornecedor a partir do painel "Compra" do
@@ -268,7 +284,12 @@ export function PedidoAcoes({
         <Botao pedidoId={pedidoId} action={marcarEnviado} label="Marcar enviado" cls={CLASSE_BOTAO_ENVIO} />
       )}
       {temRecebimento ? (
-        podeAprovar && <EncerrarComPendencia pedidoId={pedidoId} />
+        // rodada 13: o que fazer com o que faltou ocupa a linha de baixo, separado de "Marcar enviado"
+        podeAprovar && (
+          <div className="basis-full">
+            <EncerrarComPendencia pedidoId={pedidoId} />
+          </div>
+        )
       ) : podeCancelar && <BotaoCancelarCompra pedidoId={pedidoId} />}
     </div>
   );
