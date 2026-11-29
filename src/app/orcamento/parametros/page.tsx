@@ -223,13 +223,7 @@ export default async function ParametrosEconomicosPage() {
         <AvisoLeitura falhas={leitura.falhas} />
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <Link
-              href="/orcamento"
-              className="text-xs text-muted-foreground hover:underline"
-            >
-              Orçamentos
-            </Link>
-            <div className="mt-1 flex items-center gap-1">
+            <div className="flex items-center gap-1">
               <h1 className="text-xl font-semibold tracking-tight">Parâmetros econômicos</h1>
               <HelpTip title="Parâmetros econômicos">
                 <p>Mostra os percentuais que formam os preços e o <b>impacto</b> de cada um, para conferir antes de recalcular ou emitir propostas. Cada salvamento gera uma nova versão.</p>

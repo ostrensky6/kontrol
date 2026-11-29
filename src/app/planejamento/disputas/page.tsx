@@ -70,7 +70,6 @@ export default async function DisputasReservaPage() {
     <main className="app-page-container">
       <AvisoLeitura falhas={leitura.falhas} />
       <PageHeader
-        breadcrumbs={[{ label: "Planejamento", href: "/planejamento" }, { label: "Disputas de reserva" }]}
         title="Disputas de reserva"
         help={
           <HelpTip title="Como funciona">

@@ -86,7 +86,6 @@ export default async function PrazosCompraPage() {
   return (
     <main className="app-page-container">
       <PageHeader
-        breadcrumbs={[{ label: "Pedidos", href: "/pedido" }, { label: "Prazos de compra" }]}
         title="Prazos de compra"
         help={
           <HelpTip title="Como o prazo é medido">

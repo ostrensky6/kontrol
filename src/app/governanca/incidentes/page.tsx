@@ -46,7 +46,6 @@ export default async function IncidentesPage() {
     <main className="app-page-container">
       <AvisoLeitura falhas={leitura.falhas} />
       <PageHeader
-        breadcrumbs={[{ label: "Governança", href: "/governanca" }, { label: "Incidentes" }]}
         title="Incidentes"
         help={
           <HelpTip title="Como funciona">

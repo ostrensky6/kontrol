@@ -93,7 +93,7 @@ export function CommandPalette({ groups }: { groups: NavGroup[] }) {
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <Dialog.Content
-          className="fixed inset-x-0 top-[12vh] z-50 mx-auto w-[92%] max-w-2xl overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-2xl outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0"
+          className="fixed inset-x-0 top-[12vh] z-50 mx-auto w-[92%] max-w-2xl overflow-hidden rounded-xl border border-popover-border/80 bg-popover text-popover-foreground shadow-2xl outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0"
         >
           <Dialog.Title className="sr-only">Buscar e navegar</Dialog.Title>
           <Dialog.Description className="sr-only">

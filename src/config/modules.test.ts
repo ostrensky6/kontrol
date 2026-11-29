@@ -194,14 +194,14 @@ describe("hrefAtivoNaBarra", () => {
 describe("revisão de 11/11: barra lateral e lugares", () => {
   const admin = { papel: "admin", permissoes: { admin: true, permissoes: {} } };
 
-  it("barra lateral na ordem pedida em 19/11: Cadastros em 2º, Estoque antes de Compras, Projetos antes de Análises e custeio", async () => {
+  it("barra lateral na ordem de 19/11 com Projetos logo abaixo de Início (29/11): Cadastros em 3º, Estoque antes de Compras", async () => {
     const { getSidebarGroups } = await import("./modules");
     expect(getSidebarGroups(admin).map((g) => g.title)).toEqual([
       "Início",
+      "Projetos",
       "Cadastros",
       "Estoque",
       "Compras",
-      "Projetos",
       "Análises e custeio",
       "Orçamentos",
       "Governança",

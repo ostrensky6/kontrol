@@ -62,20 +62,27 @@ export function HelpTip({
           sideOffset={6}
           collisionPadding={12}
           aria-labelledby={tituloId}
+          data-help-tip-caixa=""
           className={cn(
-            "z-50 w-[min(22rem,calc(100vw-1.5rem))] rounded-lg border border-border bg-popover p-3.5 text-sm text-popover-foreground shadow-lg outline-none",
+            // Rodada 14 (29/11/2026): contorno azulado, sombra mais funda e faixa de
+            // título, para a caixa não se confundir com o texto que fica atrás
+            "z-50 w-[min(22rem,calc(100vw-1.5rem))] rounded-lg border border-popover-border bg-popover text-sm text-popover-foreground outline-none ring-4 ring-primary/10",
+            "shadow-[0_16px_40px_-12px_rgb(15_23_42/0.4),0_3px_8px_-3px_rgb(15_23_42/0.18)] dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.8)]",
             "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
           )}
         >
-          <p id={tituloId} className="flex items-center gap-1.5 font-semibold text-foreground">
+          <p
+            id={tituloId}
+            className="flex items-center gap-1.5 rounded-t-[calc(var(--radius)-1px)] border-b border-popover-border/50 bg-primary/[0.07] px-3.5 py-2 font-semibold text-foreground dark:bg-primary/15"
+          >
             <CircleHelp className="h-4 w-4 shrink-0 text-primary" aria-hidden />
             {title}
           </p>
           {/* alinhado à esquerda: texto justificado abre vãos e atrapalha a leitura */}
-          <div className="mt-1.5 space-y-2 text-left leading-relaxed text-muted-foreground [&_b]:font-semibold [&_b]:text-foreground [&_strong]:font-semibold [&_strong]:text-foreground">
+          <div className="space-y-2 px-3.5 pb-3.5 pt-2.5 text-left leading-relaxed text-muted-foreground [&_b]:font-semibold [&_b]:text-foreground [&_strong]:font-semibold [&_strong]:text-foreground">
             {children}
           </div>
-          <PopoverPrimitive.Arrow className="fill-popover" width={12} height={6} />
+          <PopoverPrimitive.Arrow className="fill-popover-border" width={14} height={7} />
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
     </PopoverPrimitive.Root>

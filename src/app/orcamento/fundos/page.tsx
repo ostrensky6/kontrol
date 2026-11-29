@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { SubmitButton } from "@/components/common/SubmitButton";
 import { HelpExample, HelpLegend, HelpTip } from "@/components/common/HelpTip";
 import { salvarAcompanhamentoFundos } from "@/lib/actions/orcamento-fundos";
@@ -194,9 +193,7 @@ export default async function FundosPage() {
     <div className="min-h-dvh bg-transparent font-sans text-foreground">
       <main className="app-page-container">
         <AvisoLeitura falhas={leitura.falhas} />
-        <Breadcrumbs items={[{ label: "Orçamentos", href: "/orcamento" }, { label: "Fundos e taxas" }]} />
-
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="flex items-center gap-1">
               <h1 className="text-xl font-semibold tracking-tight">Fundos e taxas</h1>

@@ -38,6 +38,60 @@ export function topicoCasa(topico: AjudaTopico, termo: string) {
 }
 
 export const AJUDA_TOPICOS: AjudaTopico[] = [
+  // ─────────────────────────────── Geral ───────────────────────────────
+  {
+    id: "navegacao-geral",
+    titulo: "Início, navegação e atalhos",
+    grupo: "Início",
+    href: "/",
+    resumo: "Como circular pelo app com rapidez e produtividade.",
+    intro:
+      "Algumas ferramentas atravessam todo o app e ajudam você a trabalhar mais rápido: o menu lateral agrupado por área, a busca rápida (Ctrl K), os filtros das tabelas e o tema claro/escuro.",
+    secoes: [
+      {
+        titulo: "Recursos de navegação",
+        itens: [
+          "Menu lateral: Início, Projetos, Cadastros, Estoque, Compras, Análises e custeio, Orçamentos, Governança e Ajuda. Cada um abre a sua barra, no topo da tela; algumas telas têm ainda abas logo abaixo dela.",
+          "Projetos reúne os orçamentos, planejamentos e compras de cada projeto, e o Planejamento do que cada um vai usar.",
+          "Compras vai do pedido ao recebimento; o recebimento lança o lote no Estoque. O custo dos insumos forma o custo das análises, e só então sai o Orçamento ao cliente.",
+          "Barra do topo: à esquerda, os lugares do módulo aberto; à direita, a busca, o sino e a ajuda.",
+          "Busca rápida: Ctrl K (ou a lupa) encontra qualquer tela, como Inventário, Etiquetas ou Parâmetros de custeio.",
+          "Sino: o que está aguardando você e os avisos não lidos, de todos os módulos.",
+          "Tabelas com busca e filtros: encontre registros nas filas sem rolar tudo.",
+          "Tema claro/escuro: acompanha o sistema e pode ser alternado.",
+        ],
+      },
+      {
+        titulo: "Início",
+        itens: [
+          "'Aguardando você' vem primeiro: é o que depende da sua decisão. O mesmo quadro abre pelo sino, em qualquer tela.",
+          "Cinco números, e cada um abre a lista que o explica: Sem estoque, Vencidos ou vencendo, Repor, Compras abertas e Propostas com o cliente. Os três do estoque são os mesmos do topo de Estoque → Situação.",
+          "'Precisa de atenção hoje' é uma tabela com cinco colunas: Origem, Item, Situação, Prazo e Ação. As origens são Estoque, Validade, Compras e Avisos; os botões acima da tabela filtram por origem.",
+          "A tabela vai do mais grave para o menos grave: Urgente (sem estoque, lote vencido, entrega atrasada), Atenção (abaixo do mínimo, lote vencendo, aviso não lido) e Em andamento (compra dentro do prazo). Com a mesma gravidade, as origens se alternam.",
+          "A tabela mostra 10 linhas; 'Ver todos' abre o resto ali mesmo. Compra só solicitada aparece como 'aguardando aprovação' e nunca como atrasada. Prazo calculado pelo sistema aparece como 'estimada'.",
+          "Os gráficos aparecem para Gestor, Supervisor e Administrador, e só quando há dados.",
+        ],
+      },
+      {
+        titulo: "Listas e formulários",
+        itens: [
+          "As listas abrem primeiro; para criar, use o botão 'Novo…' no canto direito do cabeçalho. O formulário abre logo abaixo, com o cursor no primeiro campo.",
+          "Nas tabelas, clique no título de uma coluna para ordenar e use 'Compacta' para ver mais linhas. Ao rolar a tabela para o lado, a primeira coluna continua visível.",
+          "Na linha, a ação mais comum fica à vista; excluir ou cancelar fica no menu '…', sempre com confirmação.",
+          "Abas logo abaixo da barra do módulo levam às telas irmãs: por exemplo, Planos e Disputas de reserva em Planejamento.",
+        ],
+      },
+      {
+        titulo: "Ajuda na própria tela",
+        itens: [
+          "O '?' ao lado de um título abre uma caixa com contorno azul que explica aquela parte da tela em poucas linhas. Clique fora dela ou aperte Esc para fechar.",
+          "O '?' no canto direito da barra do topo resume a tela atual e leva a esta Central.",
+          "Nos cartões de filtro e de etapa, passe o mouse para ler o que cada um mostra. Telas de detalhe (um pedido, uma compra, um projeto) mostram, acima do título, o caminho de volta à lista.",
+        ],
+      },
+    ],
+    termos: ["atalho", "command palette", "busca", "tema", "navegação", "menu", "ctrl k", "ajuda"],
+  },
   // ──────────────────────── Análises e custeio ────────────────────────
   {
     id: "analises",
@@ -92,36 +146,43 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
     titulo: "Insumos por análise",
     grupo: "Análises e custeio",
     href: "/insumos",
-    resumo: "Reagentes, controles e perdas que compõem cada análise.",
+    resumo: "O que cada análise consome, com grupo de alternativas e modo de cobrança.",
     intro:
-      "Aqui você define a 'receita' de cada análise: quais reagentes e materiais ela consome, em que quantidade, quantos controles entram e qual a perda esperada. Essa composição é o que permite ao Custeio calcular o custo técnico real e ao Planejamento prever o consumo de estoque com precisão.",
+      "Aqui você confere a 'receita' de cada análise: os insumos de cada etapa e atividade, o custo unitário, a quantidade por amostra e como cada um é cobrado. Ajustar o grupo e a cobrança recalcula o Custeio, e a mesma composição alimenta a previsão de consumo do Planejamento.",
     secoes: [
       {
         titulo: "Para que serve",
         itens: [
-          "Descrever o consumo de insumos de cada análise, item a item.",
-          "Incluir controles de qualidade e a perda percentual típica do processo.",
+          "Ver, análise por análise, quais insumos ela consome e quanto por amostra.",
+          "Marcar alternativas (insumos do mesmo grupo) e dizer se o item é cobrado por amostra ou por execução.",
           "Alimentar o custo técnico (Custeio) e a previsão de consumo (Planejamento).",
         ],
       },
       {
         titulo: "Passo a passo",
         itens: [
-          "Selecione a análise e adicione cada insumo com a quantidade consumida por amostra.",
-          "Informe os controles necessários por corrida/lote de amostras.",
-          "Defina a perda percentual esperada — o sistema ajusta o consumo previsto por cima dela.",
+          "Escolha a análise nos botões do topo; a busca acha etapa, atividade ou insumo.",
+          "Na linha do insumo, ajuste 'Grupo' e 'Cobrança' e clique em 'Salvar'.",
+          "Para incluir ou remover insumos e mudar a quantidade por amostra, abra a análise em Análises e use a aba Insumos da ficha.",
+        ],
+      },
+      {
+        titulo: "Grupo e cobrança",
+        itens: [
+          "Linhas com o mesmo 'Grupo' são alternativas: o custo usa só uma, a mais cara entre as que servem (padrão de segurança). Para tirar uma da conta, marque 'Não serve' em Alternativas, na ficha da análise.",
+          "'Por amostra' multiplica o consumo pelo número de amostras. 'Por execução' cobra o item uma vez por corrida e divide entre as amostras do lote. Exemplo: controle de R$ 60 por execução e lote de 12 dá R$ 5 por amostra.",
+          "Insumo sem preço não conta como zero: a análise e o orçamento avisam até o preço ser cadastrado.",
         ],
       },
       {
         titulo: "Boas práticas",
         itens: [
           "Mantenha as quantidades por amostra, não por lote, para o cálculo escalar corretamente.",
-          "Revise a perda percentual com base no histórico real — isso evita falta ou sobra de estoque.",
           "Vincule sempre ao insumo cadastrado, para que estoque e custo conversem entre si.",
         ],
       },
     ],
-    termos: ["reagente", "consumo", "perda", "controle", "receita"],
+    termos: ["reagente", "consumo", "receita", "grupo", "alternativa", "cobrança", "por amostra", "por execução", "controle"],
   },
   {
     id: "custeio",
@@ -194,14 +255,14 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Compras com fornecedor: as compras fechadas, cada uma ligada ao pedido de onde nasceu. Toda compra nasce de um pedido aprovado; para pedir algo, use 'Novo pedido'. A linha abre o pedido, já no quadro 'Compra'.",
           "Recebimento: registrar o que chegou, numa lista só. A coluna Origem diz se a linha vem de um pedido ou de uma compra sem pedido (como a nova compra de uma pendência). A chegada cria o lote no Estoque.",
           "Prazos de compra: quanto tempo cada compra levou, do pedido à chegada.",
-          "O Estoque é um módulo próprio na barra lateral, logo abaixo de Compras. O Planejamento fica em Projetos, porque o plano vem antes da compra.",
+          "O Estoque é um módulo próprio na barra lateral, logo acima de Compras. O Planejamento fica em Projetos, o segundo item do menu, porque o plano vem antes da compra.",
           "Notificações não ficam nesta barra: os avisos vêm de todos os módulos e abrem pelo sino, no topo de qualquer tela.",
         ],
       },
       {
         titulo: "Aguardando você e andamento dos pedidos",
         itens: [
-          "O quadro 'Aguardando você' mostra o que depende de você em Compras: pedidos para aprovar (coordenador do projeto ou coordenação do laboratório), autorizar, cotar ou pagar e compras para aprovar ou com chegada a registrar. Clique no nome para abrir o registro; o número abre a lista.",
+          "O quadro 'Aguardando você' mostra o que depende de você em Compras: pedidos para aprovar (laboratório ou campo, financeiro ou coordenador do projeto), a cotação dos seus pedidos, compras para fechar ou pagar e chegadas a registrar. Clique no nome para abrir o registro; o número abre a lista. O '?' do quadro diz o que fazer em cada caixa.",
           "O quadro 'Andamento dos pedidos' tem uma caixa por etapa (solicitação, aprovação, administrativo, cotação, fechamento de compra, pagamento) com a contagem de pedidos. Cada caixa abre os pedidos daquela etapa. A caixa 'A receber' conta os itens comprados que ainda não chegaram.",
           "As seis etapas são as mesmas na lista de Pedidos e na página de cada pedido.",
           "O que espera você no Estoque (lotes em quarentena, códigos lidos sem cadastro, manutenção vencida) aparece em Estoque → Saldo e lotes; planos em rascunho e disputas de reserva, em Projetos → Planejamento. Tudo junto continua no Início e no sino.",
@@ -210,7 +271,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
       {
         titulo: "Onde foi parar o estoque disponível",
         itens: [
-          "A tabela 'Estoque disponível', que ficava nesta visão geral, é a mesma de Estoque → Saldo e lotes. Ela mora só lá agora, com a coluna 'Validade mais próxima'.",
+          "A tabela 'Estoque disponível', que ficava nesta visão geral, é a mesma de Estoque → Saldo e lotes. Ela mora só lá agora, com a coluna 'Validade mais próxima'. No fim da visão geral, os botões 'Ver o saldo e os lotes' e 'Ver o que precisa repor' levam ao Estoque.",
           "Um link antigo para a tabela filtrada (por exemplo, só o que precisa repor) abre Saldo e lotes já com o filtro.",
           "O que precisa repor, com o botão de gerar os pedidos de reposição, fica em Estoque → Situação do estoque.",
         ],
@@ -240,12 +301,13 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         itens: [
           "Estoque → Situação é o painel único de alertas: cada quadro lista os insumos ou lotes que pedem atenção e por quê. Urgente pede ação agora, Atenção pede acompanhamento de perto, Acompanhar e Cadastro podem esperar.",
           "Cadastros mostra só a contagem (por exemplo, '3 urgentes · 5 de atenção') e leva ao painel. O Início mostra os números Sem estoque, Vencidos ou vencendo e Repor, os mesmos do topo da Situação, e traz as linhas do painel na tabela 'Precisa de atenção hoje'. Tudo sai das mesmas regras; quando a leitura falha, aparece 'sem dado'.",
+          "O que não pede ação fica numa linha só, 'Sem alerta agora', que abre com um clique. A explicação de cada quadro de alerta fica no '?' dele.",
           "O painel usa o mesmo saldo da tela de Estoque. Ele mostra o que está registrado no sistema, que pode diferir do que está na prateleira até alguém conferir no Inventário.",
           "Sem estoque é o insumo que já foi recebido e está com o disponível zerado, com ou sem mínimo definido (a linha avisa quando falta o mínimo). Sem mínimo definido lista só o que tem saldo e ainda não tem mínimo. Saldo não conferido significa que não há dado de saldo nesta leitura; Saldo indisponível indica falha de leitura.",
           "Nunca recebido é o insumo cadastrado que ainda não teve nenhuma chegada, como o item novo cadastrado pelo pedido. Ele não conta como Sem estoque, não entra em 'Precisa de atenção' e fica fora da Saúde do estoque. Aparece no quadro cinza 'Nunca recebidos' e no filtro 'Nunca recebido' da lista por insumo e de Saldo e lotes. Se tiver mínimo definido, aparece em Repor. Com a primeira chegada, passa a seguir as regras de todo insumo.",
           "Repor é uma sugestão para análise: considera consumo (saída desfeita por leitura não conta), pedidos abertos e prazo cadastrado. 'Gerar pedidos de reposição', no topo do painel, cria um pedido em rascunho com esses insumos; o botão existe só nessa tela.",
           "O quadro 'A caminho', no fim do painel, lista as compras feitas e não recebidas, para conferir antes de pedir de novo. Ele aparece para quem tem acesso a Compras.",
-          "Filtre os alertas por categoria de compra ou categoria curta. O gráfico de movimentos conta registros dos últimos 12 meses e fica indisponível se a leitura estiver incompleta.",
+          "Filtre os alertas por categoria de compra (Crítico, Operacional, Eventual) ou por Natureza/Rubrica. O gráfico de movimentos conta registros dos últimos 12 meses e fica indisponível se a leitura estiver incompleta.",
         ],
       },
       {
@@ -333,7 +395,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         itens: [
           "Saldo e lotes mostra cada insumo com Disponível, Reservado, A caminho, Mínimo, com as mesmas regras e palavras da Situação do estoque e da ficha do insumo. Os filtros acima da tabela separam o que precisa de atenção.",
           "Em mãos, cobertura, prazo de compra, lotes e consumo de cada insumo ficam na ficha dele. Na ficha, 'Pedir reposição' abre um pedido em rascunho só daquele insumo, quando a previsão sugere comprar.",
-          "Custo do estoque (botão no topo do Estoque) é o relatório dos insumos em que o custo do cadastro e o dos lotes liberados divergem.",
+          "Custo do estoque (aba na barra do Estoque) é o relatório dos insumos em que o custo do cadastro e o dos lotes liberados divergem.",
         ],
       },
       {
@@ -345,6 +407,42 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
       },
     ],
     termos: ["ficha do insumo", "ficha", "como está o insumo", "a caminho", "saldo", "lote", "validade", "fefo", "calibração", "manutenção", "equipamento", "consumo mensal", "estimativa", "confiança", "reposição", "repor", "mínimo", "ponto de reposição", "rastreio", "entrada", "saída", "dar baixa", "baixa avulsa", "perda", "quebra", "descarte", "vencido", "número do lote", "planilha", "excel", "importar"],
+  },
+  {
+    id: "projetos",
+    titulo: "Projetos",
+    grupo: "Projetos",
+    href: "/projetos",
+    resumo: "Cada projeto com o coordenador, os orçamentos, os planos, os pedidos e as compras.",
+    intro:
+      "Projetos é o segundo item do menu, logo abaixo de Início. A lista mostra cada projeto com o coordenador e o que está em andamento; a página do projeto junta, num lugar só, os orçamentos, os planejamentos, os pedidos e as compras dele.",
+    secoes: [
+      {
+        titulo: "Para que serve",
+        itens: [
+          "Ver de uma vez quem coordena cada projeto e quantos pedidos e compras estão em andamento.",
+          "Acompanhar o que foi orçado (aprovado) e o que já está comprometido em compras.",
+          "Chegar ao Planejamento do que o projeto vai usar, na aba ao lado.",
+        ],
+      },
+      {
+        titulo: "Como usar",
+        itens: [
+          "Clique no nome do projeto para abrir a página dele: no topo, Orçado (aprovado), Comprometido em compras, Planejamentos e Orçamentos; abaixo, as listas de cada um, com 'Ver todos'.",
+          "'Cadastrar / editar projetos', no topo da lista, abre o cadastro de projetos (Cadastros → Comercial → Projetos). Na página do projeto, 'Editar cadastro' abre o mesmo cadastro já no projeto.",
+          "Em 'Quem atua neste projeto', o Administrador liga ou desliga cada pessoa. Coordenador e Gestor só alteram o projeto e aprovam os pedidos dele se estiverem ligados ou forem o coordenador cadastrado.",
+        ],
+      },
+      {
+        titulo: "Projeto sem coordenador (trava)",
+        itens: [
+          "O coordenador do projeto dá a última aprovação dos pedidos. Sem coordenador, os pedidos do projeto não seguem para aprovação.",
+          "A lista e a página do projeto avisam em amarelo; 'Indicar coordenador' abre o cadastro no campo certo. Se a pessoa ainda não tem usuário, use 'Cadastrar nova pessoa' logo abaixo do campo (só o Administrador).",
+          "Pedido sem projeto é aprovado pela Supervisão.",
+        ],
+      },
+    ],
+    termos: ["projeto", "coordenador", "coordenação", "orçado", "comprometido", "quem atua", "vínculo", "sem coordenador"],
   },
   {
     id: "planejamento",
@@ -401,108 +499,81 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
     href: "/pedido",
     resumo: "Do pedido ao pagamento, num acompanhamento só.",
     intro:
-      "Pedidos é onde a equipe registra o que precisa comprar (materiais, serviços ou equipamentos) e acompanha cada pedido até o pagamento. Cada pedido tem número próprio e passa por seis etapas. A tela sempre mostra com quem ele está, o que falta e o motivo de qualquer bloqueio.",
+      "Pedidos é onde a equipe registra o que precisa comprar (materiais, serviços ou equipamentos) e acompanha cada pedido até o pagamento. Cada pedido tem número próprio, passa por três aprovações e por seis etapas, e a tela sempre mostra com quem ele está, o que falta e o motivo de qualquer bloqueio.",
     secoes: [
       {
         titulo: "Para que serve",
         itens: [
           "Registrar a necessidade de materiais, serviços e equipamentos e acompanhar até o pagamento.",
-          "Organizar a fila de pedidos com numeração sequencial única (Nº 0001, 0002…), que nunca se repete.",
-          "Conduzir cada pedido pelas seis etapas: solicitação, aprovação, administrativo, cotação, fechamento de compra e pagamento.",
-          "Na lista, os cartões das etapas mostram quantos pedidos há em cada uma; clique num cartão para ver só os pedidos dela. 'Em andamento', 'Concluídos', 'Cancelados' e 'Todos' trocam o conjunto.",
+          "Organizar a fila com numeração sequencial única (Nº 0001, 0002…), que nunca se repete.",
+          "Conduzir cada pedido pelas seis etapas: Solicitação, Aprovação, Administrativo, Cotação, Fechamento de compra e Pagamento.",
+          "Na lista, os cartões das etapas mostram quantos pedidos há em cada uma; clique num cartão para ver só os pedidos dela (passe o mouse para ler o que acontece na etapa). 'Em andamento', 'Concluídos', 'Cancelados' e 'Todos' trocam o conjunto.",
           "Os pedidos em andamento aparecem sempre todos. Dos concluídos e cancelados a lista traz os 300 mais recentes; quando há mais, ela avisa e 'Mostrar todos' traz o resto.",
           "Cada linha mostra a barra das etapas (verde = cumprida, amarelo = atual), o status por escrito e o próximo passo, com quem está.",
         ],
       },
       {
-        titulo: "Ordem das aprovações (desde 27/11/2026; cotação desde 28/11/2026)",
+        titulo: "Passo a passo",
         itens: [
-          "Quem pede monta o pedido com os itens, a justificativa, o laboratório ou o campo e o orçamento prévio (e o termo de referência, quando houver). Os 3 orçamentos de fornecedores não vão no pedido: ficam para a cotação.",
-          "1º) A coordenação do laboratório (Genética, LQA, LHM, LAPOA) ou do campo aprova. 2º) O financeiro (função Administrativo) escolhe a fonte de pagamento (Ineo, Funpar, ATGC, CNPq ou outra cadastrada) e aprova. 3º) Quem pediu faz a cotação: registra 3 orçamentos de fornecedores diferentes, cada um com o documento, e usa 'Enviar cotação ao coordenador do projeto'. Sem escolha, fica o de menor valor. 4º) O coordenador do projeto (sem projeto, a Supervisão) vê os 3 orçamentos e dá a última aprovação; pode trocar o escolhido, com justificativa. Aí a compra fica liberada.",
-          "Na ausência de quem pediu, o Administrador ou quem tem 'Conduzir a compra inteira' faz a cotação.",
-          "Em cada uma das três aprovações: Aprovar (verde) passa para a próxima; Devolver (amarelo) volta para quem pediu corrigir, sem recomeçar; Reprovar (vermelho) encerra o pedido e avisa quem pediu.",
-          "Devolvido e corrigido sem mudar itens, valor, justificativa e projeto, o pedido volta direto para quem devolveu. Se algo mudou, passa de novo pelas três aprovações.",
-          "Fontes de pagamento ficam em Cadastros > Fontes de pagamento. Ineo sai no modelo Solicitação de Compras; Funpar, no Termo de Referência.",
-          "Pedidos que já estavam no meio do caminho em 27/11 terminam na ordem antiga, descrita abaixo.",
+          "Quem pede clica em 'Novo pedido', preenche título, projeto (ou 'sem projeto'), laboratório ou campo, tipo de material, objetivo e justificativa, adiciona os itens e anexa o orçamento prévio (e o termo de referência, quando houver). 'Enviar para aprovação' manda para a primeira aprovação.",
+          "A coordenação do laboratório (Genética, LQA, LHM, LAPOA) ou do campo aprova com 'Aprovar pelo laboratório ou campo'.",
+          "O financeiro (função Administrativo) escolhe a fonte de pagamento (Ineo, Funpar, ATGC, CNPq ou outra cadastrada) e aprova com 'Aprovar com esta fonte'. A rubrica é opcional.",
+          "Quem pediu faz a cotação: no quadro 'Cotação: 3 orçamentos', registra 3 orçamentos de fornecedores diferentes, cada um com o documento, e usa 'Enviar cotação ao coordenador do projeto'. Sem escolha, fica o de menor valor.",
+          "O coordenador do projeto (sem projeto, a Supervisão) vê os 3 orçamentos e dá a última aprovação; pode trocar o escolhido, com justificativa. Essa aprovação cria a compra e a deixa liberada.",
+          "Quem conduz a compra usa, no quadro 'Compra' do pedido, 'Fechar com fornecedor' ou 'Encaminhar à instituição'. Quando o material chega, 'Registrar chegada'; serviço pede 'Confirmar entrega (serviço prestado)'.",
+          "O pagamento vem depois da entrega: quem paga anexa a nota fiscal e conclui a compra.",
+        ],
+      },
+      {
+        titulo: "Aprovar, devolver ou reprovar",
+        itens: [
+          "Em cada uma das três aprovações há três botões: Aprovar (verde) passa para a próxima; 'Devolver ao solicitante' (amarelo) volta para quem pediu corrigir, sem recomeçar; Reprovar (vermelho) encerra o pedido e avisa quem pediu. O campo do motivo abre depois do clique e é obrigatório para devolver.",
+          "Devolvido e corrigido sem mudar itens, valor, justificativa e projeto, o pedido volta direto para quem devolveu. Se algo mudou, passa de novo pelas três aprovações. O pedido avisa antes, por escrito, o que vai acontecer.",
+          "O pedido enviado aparece para quem aprova em 'Aguardando você' (Início, sino do topo e visão geral de Compras e de Pedidos), em Notificações e por e-mail.",
+          "Na página do pedido, logo abaixo do cabeçalho, ficam a trilha das seis etapas e o quadro 'O que falta agora', com o próximo passo, com quem está e o selo 'Sua vez' quando depende de você. Os botões ficam ali mesmo; os itens para conferir vêm logo abaixo.",
+          "O quadro 'Quem aprova' mostra as três aprovações lado a lado e a situação de cada uma; o '?' explica o detalhe. Se o projeto não tem coordenador ou o laboratório não tem coordenação, o envio trava e o quadro diz o que falta.",
+          "O 'Quadro de aprovações', na lista de Pedidos, mostra um pedido por linha com as três bolinhas (laboratório ou campo, financeiro e projeto). Clique na bolinha para ver quem decidiu e o motivo; quem decide aprova, devolve ou reprova ali mesmo.",
+          "Na ausência de quem aprova, o Administrador ou quem tem 'Conduzir a compra inteira' decide no lugar, e isso fica registrado. Na ausência de quem pediu, eles também fazem a cotação.",
+          "Quem pediu não dá a aprovação final do próprio pedido, a não ser que coordene o projeto ou tenha 'Conduzir a compra inteira'.",
         ],
       },
       {
         titulo: "Regras e exceções em resumo",
         itens: [
-          "Ciclo de compras: o que a coordenação aprova até o dia 10 entra no ciclo do mês. Dia 10 no sábado ou no domingo vale até a segunda. Depois do prazo, o pedido fica para o ciclo seguinte e só segue no dia 1. Feriado ainda não entra na conta.",
-          "Urgência Alta ou Crítica fura o ciclo, com justificativa por escrito. Quem define a urgência é o administrativo (permissão 'Definir urgência do pedido'), não quem pede.",
-          "Quem aprova: laboratório ou campo, depois o financeiro, depois o coordenador do projeto (sem projeto, a Supervisão). Na ausência, o Administrador ou quem tem 'Conduzir a compra inteira', com registro.",
-          "Todo pedido precisa de 3 orçamentos de fornecedores diferentes, registrados por quem pede na cotação, depois da aprovação financeira. Não há dispensa por tipo de despesa.",
-          "Pedido devolvido e reenviado: a aprovação continua valendo só se itens, valor, justificativa e projeto não mudaram.",
-          "Pagamento: produto depois da entrega, serviço depois da prestação, diária antes da viagem. Outra exceção só com acordo registrado no pedido.",
+          "Ciclo de compras: vale a data da última aprovação (a do coordenador do projeto). Aprovado até o dia 10, entra no ciclo do mês; depois, no ciclo seguinte. Dia 10 no sábado ou no domingo vale até a segunda. Feriado ainda não entra na conta. A etiqueta do ciclo fica no topo do pedido; o '?' ao lado dá a frase inteira.",
+          "Pedido do ciclo seguinte fica em 'Aprovado para compra' e a compra só fecha a partir do dia 1 do mês do ciclo. Urgência Alta ou Crítica, com justificativa, fura o ciclo; quem tem 'Conduzir a compra inteira' também segue antes, e a passagem fica na linha do tempo.",
+          "Quem pede não define a urgência: o pedido nasce Normal. Quem tem a permissão 'Definir urgência do pedido' (a função Administrativo e o Administrador) muda pelo botão 'Definir urgência', no topo do pedido, com justificativa. A mudança fica na linha do tempo.",
+          "Pedido gerado pelo Kontrol por falta de estoque (reposição de insumo crítico ou falta para iniciar um planejamento) nasce urgente, com o motivo escrito; o administrativo pode baixar a urgência.",
+          "Todo pedido precisa de 3 orçamentos de fornecedores diferentes, registrados por quem pede na cotação, depois da aprovação financeira. Não há dispensa por tipo de despesa (inclusive FUNPAR e Petrobras).",
+          "Se o escolhido não é o de menor valor, a justificativa é obrigatória (prazo, qualidade, exclusividade). Quem escolheu, quando e por quê ficam registrados, e o fornecedor escolhido vai para a compra.",
+          "Pagamento: produto depois da entrega, serviço depois da prestação, diária antes da viagem. Outra exceção só com acordo registrado no pedido ('Registrar exceção (pagar antes)').",
           "Produto controlado (clorofórmio, acetona) só pela FUNPAR, em projeto com recurso na fundação.",
           "\"A caminho\" conta só o que foi comprado ou autorizado. Pedido que ainda espera aprovação aparece à parte e não garante entrega.",
         ],
       },
       {
-        titulo: "Onde o coordenador aprova",
+        titulo: "Criar e editar o pedido",
         itens: [
-          "O pedido enviado aparece para quem aprova em 'Aguardando você', no Início e no sino do topo, e no quadro 'Aguardando você' da visão geral de Compras e de Pedidos. O coordenador também recebe um aviso em Notificações e por e-mail.",
-          "Clique no nome do pedido para abrir. Logo abaixo do cabeçalho ficam a trilha das seis etapas e o quadro 'O que falta agora', com o próximo passo, com quem está e o que vem depois.",
-          "Quando o passo depende de você, o quadro mostra 'Sua vez' e os botões ficam ali mesmo: 'Aprovar pedido', 'Devolver ao solicitante' ou 'Reprovar', os dois últimos com o motivo. Os itens para conferir ficam logo abaixo.",
-          "Devolver (amarelo) deixa o solicitante corrigir e reenviar, sem recomeçar. Reprovar (vermelho) encerra o pedido: ele aparece como 'Reprovado' e o solicitante recebe o aviso com o motivo.",
-          "O 'Quadro de aprovações', em Pedidos, mostra um pedido por linha com as três aprovações (laboratório, financeiro e projeto). Clique na bolinha para ver quem decidiu e o motivo; quem decide aprova, devolve ou reprova ali mesmo.",
-          "'Apagar' (na lista e no topo do pedido) tira o pedido do Kontrol em qualquer etapa, com os itens, documentos, orçamentos e a compra ligada; quem pediu recebe um aviso. Só não apaga quando já chegou material no estoque: aí use 'Cancelar', que guarda o histórico.",
-          "Quem não é o responsável vê 'Aguardando aprovação' e o nome de quem aprova. O Administrador pode aprovar na ausência do coordenador, e isso fica registrado.",
-          "Coordenador que ainda não tem usuário: em Cadastros, no projeto ou em Laboratórios e áreas, use 'Cadastrar nova pessoa' logo abaixo do campo. A pessoa é criada com uma senha provisória e já vem escolhida no campo. Só o Administrador cadastra.",
-          "Pessoa pré-aprovada que ainda não entrou: ela aparece no fim da lista do campo, como '(pré-aprovado)'. Ao escolher, o Kontrol abre o cadastro com nome e e-mail preenchidos; confirmado, a conta é criada e a pessoa fica no campo. Se o projeto tem o nome escrito em 'Responsável técnico', o formulário oferece um botão para indicar ou cadastrar essa pessoa.",
-          "Para trocar o nome ou a função de quem está pré-aprovado antes de entrar: Governança > Usuários, ⋯ na linha da pessoa, Editar.",
-        ],
-      },
-      {
-        titulo: "Criando e consultando",
-        itens: [
-          "Clique em 'Novo pedido' e preencha título, projeto, tipo de material ou despesa, objetivo e justificativa. Fonte e rubrica são definidas pelo administrativo; o formulário não pede.",
           "Os itens entram no próprio formulário: preencha um item e use 'Adicionar item'; ele vai para a lista, onde dá para editar ou remover. Para enviar, o pedido precisa de ao menos um item com especificação, quantidade e unidade.",
-          "Item que o laboratório nunca comprou: se não estiver em 'Insumo existente', escreva em 'Especificação'. Ele entra como 'Item novo'; quem pede não precisa cadastrar nada. Quem conduz a compra cadastra o insumo pelo próprio pedido, antes da aprovação financeira (nos pedidos da ordem antiga, antes de formalizar).",
-          "O orçamento prévio e o termo de referência são de quem pede e entram no próprio 'Novo pedido', com os mesmos campos de 'Registrar documento': tipo, título, arquivo, link ou referência externa e observação (onde vai, por exemplo, o valor estimado). Tudo é opcional; dá para registrar só o link, sem arquivo, e 'Adicionar outro documento' abre mais um. Arquivo: PDF, imagem, DOCX, XLSX ou XML, até 3,5 MB somando todos. Enquanto o pedido está em rascunho ou devolvido para ajuste, dá para registrá-los também em 'Documentos'; da Aprovação em diante, esses dois tipos não entram mais.",
-          "'Enviar para aprovação' grava o pedido com os itens e os documentos e já o envia a quem aprova, sem passar por rascunho. 'Guardar rascunho' guarda para terminar depois, no próprio pedido.",
-          "Fechar o formulário com algo preenchido pede confirmação antes de descartar. Se o pedido for gravado e o envio não sair (projeto sem coordenador, por exemplo), ele fica como rascunho e abre com o aviso do que falta.",
-          "Ciclo de compras: o que a coordenação aprova até o dia 10 entra no ciclo do mês; depois disso, no ciclo seguinte. Vale a data da última aprovação da coordenação (a do coordenador do projeto e, em material de laboratório, a da coordenação do laboratório). Se o dia 10 cair no sábado ou no domingo, o prazo vai para a segunda. Feriado ainda não entra na conta. O pedido mostra a data da solicitação, a da aprovação e o ciclo.",
-          "Pedido do ciclo seguinte fica travado em 'Validado': o administrativo só formaliza a partir do dia 1 do mês do ciclo. O pedido mostra a data, só aparece em 'Aguardando você' do administrativo a partir desse dia, e no dia 1 o responsável do administrativo recebe um aviso. Se o administrativo definir o pedido como urgente, com justificativa, ele fura a trava. Quem tem 'Conduzir a compra inteira' (a função Compra e o Administrador) também segue antes e vê o pedido em 'Aguardando você' desde já; a passagem fica na linha do tempo.",
-          "Urgência Alta ou Crítica fura o ciclo do dia 10 e exige justificativa por escrito (por que não pode esperar o próximo ciclo).",
-          "Quem pede não define a urgência: o pedido nasce Normal. Quem tem a permissão 'Definir urgência do pedido' (a função Administrativo e o Administrador) muda pelo botão 'Definir urgência', no topo do pedido, até ele ser concluído ou cancelado. A mudança fica na linha do tempo, com quem, quando e o motivo. Se o pedido não pode esperar o ciclo, diga o porquê na justificativa técnica.",
-          "Pedido gerado pelo Kontrol por falta de estoque (reposição de insumo crítico ou falta para iniciar um planejamento) nasce urgente, com o motivo escrito; o administrativo pode baixar a urgência.",
-          "Pedido sem projeto é aprovado pela Supervisão. Material de consumo de laboratório pede também o laboratório (Genética, LAPOA, LHM, LQA, Campo...).",
-          "Na lista, o botão 'Itens (N)' abre um resumo rápido do que está sendo solicitado, sem precisar abrir o pedido.",
-          "A coluna 'Nº' mostra o número sequencial do pedido; clique para abrir o detalhe completo.",
-        ],
-      },
-      {
-        titulo: "Editando itens e o pedido",
-        itens: [
-          "Em 'Materiais e serviços', use 'Adicionar item' para incluir cada material/serviço (especificação, modelo, volume, quantidade e orçamento prévio).",
-          "Cada item tem 'Editar' (abre um formulário preenchido) e 'Remover'.",
-          "Item novo (material ou equipamento sem insumo do cadastro) aparece marcado na lista. Até a formalização, quem mexe nos itens e tem a permissão 'Editar insumos' usa 'Cadastrar insumo': confere nome, marca, embalagem e valor, e o item fica ligado ao insumo. Se o item já existe no cadastro com outro nome, 'Ligar a este' evita o cadastro repetido. 'Formalizar em compras' fica desabilitado enquanto houver item novo e diz quantos faltam. O insumo nasce sem lote e aparece no Estoque como 'Nunca recebido', não como 'Sem estoque'; tipo técnico, mínimo e armazenamento se completam em Cadastros > Insumos.",
-          "Antes da compra, o item mostra 'Já há no estoque, mesmo tipo' quando outra marca ou apresentação do mesmo tipo técnico tem saldo. Vale conferir antes de comprar.",
           "Ao escolher um insumo existente, o pedido mostra o disponível, o reservado para planos, o que já está pedido e a caminho (com atraso, se houver) e onde o insumo está guardado. Confira antes de pedir de novo.",
-          "Itens ficam livres para alteração em rascunho/ajuste; coordenador ou superior também pode alterá-los nas demais etapas, exceto quando o pedido está cancelado ou concluído.",
-          "No topo do pedido, 'Editar' altera os dados gerais e 'Excluir' apaga o pedido inteiro (apenas coordenador+).",
+          "Item que o laboratório nunca comprou: se não estiver em 'Insumo existente', escreva em 'Especificação'. Ele entra como 'Item novo'; quem pede não precisa cadastrar nada.",
+          "O item novo precisa virar insumo antes da aprovação financeira: quem tem 'Editar insumos' usa 'Cadastrar insumo' no item (ou 'Ligar a este', se ele já existe com outro nome). Até lá, 'Aprovar com esta fonte' fica desabilitado e diz o motivo. O insumo nasce sem lote e aparece no Estoque como 'Nunca recebido'.",
+          "O orçamento prévio e o termo de referência são de quem pede e entram no próprio 'Novo pedido': tipo, título, arquivo, link ou referência externa e observação (onde vai, por exemplo, o valor estimado). Tudo é opcional; 'Adicionar outro documento' abre mais um. Arquivo: PDF, imagem, DOCX, XLSX ou XML, até 3,5 MB somando todos.",
+          "'Enviar para aprovação' grava o pedido e já o envia. 'Guardar rascunho' guarda para terminar depois. Fechar o formulário com algo preenchido pede confirmação antes de descartar.",
+          "Itens ficam livres para alteração em rascunho ou devolvido para ajuste; coordenador ou superior também os altera nas outras etapas, até o pedido ser concluído ou cancelado.",
+          "No topo do pedido, 'Editar' altera os dados gerais. 'Apagar' (no topo e na lista) tira o pedido do Kontrol em qualquer etapa, com itens, documentos, orçamentos e a compra ligada; quem pediu recebe um aviso. Exige a permissão 'Aprovar pedidos'. Se já chegou material no estoque, não apaga: use 'Cancelar', que guarda o histórico.",
+          "Na lista, 'Itens (N)' abre um resumo rápido do pedido; o número da coluna 'Nº' abre o pedido inteiro.",
         ],
       },
       {
-        titulo: "Fluxo de aprovação",
+        titulo: "Compra, chegada e pagamento",
         itens: [
-          "Envie para aprovação quando o pedido estiver completo; o que falta aparece destacado.",
-          "Pedido devolvido para ajuste: corrija e use 'Reenviar'. Se itens (item, quantidade e especificação), valor, justificativa e projeto continuarem iguais aos da aprovação, as aprovações continuam valendo e o pedido volta direto para onde parou (a coordenação do laboratório, se foi ela que devolveu). Se algum deles mudou, passa de novo pelo coordenador: a aprovação antiga não vale para um objeto diferente. O pedido avisa antes, por escrito, o que vai acontecer.",
-          "O quadro 'Quem aprova' mostra, por escrito, quem aprova e em que situação está cada etapa. Se o projeto não tiver coordenador cadastrado (ou o laboratório não tiver coordenação), o envio trava com a explicação.",
-          "Só o coordenador do projeto aprova; sem projeto, a Supervisão. Na ausência, o Administrador aprova como substituto e fica registrado.",
-          "Material de consumo de laboratório passa depois pela coordenação do laboratório, que aprova ou devolve com motivo. Só então o pedido segue para compras. O substituto cadastrado também decide.",
-          "Depois de aprovado pelo coordenador (e pelo laboratório, quando for o caso), formalize em Compras para abrir a compra.",
-          "Toda compra tem 3 orçamentos de fornecedores diferentes (inclusive FUNPAR e Petrobras). Registre cada um no quadro 'Orçamentos' do pedido, com valor, prazo e o documento anexado. 'Marcar cotações recebidas' só libera com os 3.",
-          "Antes da aprovação final, escolha um orçamento. Se não for o de menor valor, escreva a justificativa (prazo, qualidade, exclusividade). Quem escolheu, quando e por quê ficam registrados, e o fornecedor escolhido vai para a compra.",
-          "Caminho único: a compra ligada ao pedido é aprovada junto com ele, quando o pedido chega a 'Aprovado para compra'. Não há segunda aprovação em Compras.",
-          "A compra é conduzida no pedido, no quadro 'Compra': fornecedor, situação, previsão de entrega, chegada, pendência e 'Imprimir / PDF'. A tela da compra fica para consulta.",
-          "'Fechar com fornecedor' já marca a compra como enviada e calcula a previsão de entrega (o prazo do orçamento escolhido ou, sem ele, o prazo do cadastro). Pela Fundação ou Universidade são dois momentos: 'Encaminhar à instituição' e, quando ela fizer o pedido, 'Instituição enviou ao fornecedor', no quadro 'Compra'.",
+          "A compra é conduzida no pedido, no quadro 'Compra': fornecedor, situação, previsão de entrega, chegada, pendência e 'Imprimir / PDF'. A tela da compra, em Compras com fornecedor, fica para consulta.",
+          "'Fechar com fornecedor' marca a compra como enviada e calcula a previsão de entrega (o prazo do orçamento escolhido ou, sem ele, o do cadastro). Pela Fundação ou Universidade são dois momentos: 'Encaminhar à instituição' e, quando ela fizer o pedido, 'Instituição enviou ao fornecedor'.",
           "Se o orçamento escolhido trouxe só o nome do fornecedor, o quadro 'Compra' avisa e deixa escolher o fornecedor do cadastro (ou cadastrar).",
-          "Pagamento só depois da entrega: materiais e equipamentos precisam ter a chegada registrada; serviço precisa de 'Confirmar entrega (serviço prestado)'. Diária é paga antes da viagem.",
-          "Pagar antes da entrega só com acordo específico: 'Registrar exceção (pagar antes)' pede o acordo por escrito (com quem, o quê e por quê) e fica registrado com quem e quando.",
-          "Acompanhe documentos, comunicações, aprovações e a linha do tempo dentro do pedido.",
+          "Faltou algo na entrega: 'Encerrar com pendência' e escolha o destino do que faltou: comprar de novo, desistir ou já atendido de outra forma.",
+          "Pagamento só depois da entrega: materiais e equipamentos precisam da chegada registrada; serviço, de 'Confirmar entrega (serviço prestado)'. Diária é paga antes da viagem. Pagar antes só com 'Registrar exceção (pagar antes)', que pede o acordo por escrito.",
+          "Documentos, comunicações, aprovações e a linha do tempo ficam dentro do pedido.",
         ],
       },
       {
@@ -511,13 +582,28 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "A ATGC não tem licença para comprar produto controlado. A compra só sai pela FUNPAR, em projeto com recurso na fundação.",
           "Essa trava é uma regra operacional do laboratório. Ela não comprova o atendimento às exigências legais do produto: isso continua com a FUNPAR e com os responsáveis.",
           "O pedido mostra a faixa 'Produto controlado' quando algum item é controlado: o insumo marcado em Cadastros > Insumos ou, sem insumo escolhido, um item com clorofórmio ou acetona no nome.",
-          "Pedido com controlado precisa de projeto. Na autorização administrativa a fonte do recurso tem que ser a FUNPAR (o campo já vem preenchido).",
+          "Pedido com controlado precisa de projeto, e a fonte de pagamento tem que ser a FUNPAR.",
           "Não pode ser compra direta: 'Fechar com fornecedor' fica bloqueado. Use 'Encaminhar à instituição', com destino FUNPAR.",
-          "Compra avulsa (em Compras, sem pedido) com item controlado não é aprovada. Faça pelo Pedido e cancele a compra avulsa.",
+        ],
+      },
+      {
+        titulo: "Pessoas que aprovam e ainda não têm usuário",
+        itens: [
+          "Coordenador que ainda não tem usuário: em Cadastros, no projeto ou em Laboratórios e áreas, use 'Cadastrar nova pessoa' logo abaixo do campo. A pessoa é criada com uma senha provisória e já vem escolhida no campo. Só o Administrador cadastra.",
+          "Pessoa pré-aprovada que ainda não entrou aparece no fim da lista do campo, como '(pré-aprovado)'. Ao escolher, o Kontrol abre o cadastro com nome e e-mail preenchidos; confirmado, a conta é criada e a pessoa fica no campo.",
+          "Para trocar o nome ou a função de quem está pré-aprovado antes de entrar: Governança > Usuários, ⋯ na linha da pessoa, Editar.",
+        ],
+      },
+      {
+        titulo: "Pedidos da ordem antiga (enviados antes de 27/11/2026)",
+        itens: [
+          "Os pedidos que já estavam no caminho em 27/11 terminam na ordem antiga: primeiro o coordenador do projeto aprova ('Aprovar pedido'); material de consumo de laboratório passa depois pela coordenação do laboratório.",
+          "Depois, o administrativo usa 'Formalizar em compras', define fonte e rubrica e autoriza. Em seguida vêm os 3 orçamentos no quadro 'Orçamentos' ('Marcar cotações recebidas' só libera com os 3), a escolha e a aprovação final ('Aprovar compra final').",
+          "Nessa ordem, o ciclo do dia 10 conta da aprovação da coordenação, e o pedido do ciclo seguinte espera em 'Validado' até o dia 1. Daí em diante (compra, chegada e pagamento) as duas ordens são iguais.",
         ],
       },
     ],
-    termos: ["solicitação", "demanda interna", "material", "serviço", "compra", "numeração", "itens", "editar", "excluir", "pagamento", "entrega", "exceção", "orçamentos", "cotações", "fornecedor", "ciclo", "dia 10", "ciclo seguinte", "trava", "urgência", "devolução", "reenviar", "ajuste", "controlado", "clorofórmio", "acetona", "funpar"],
+    termos: ["solicitação", "demanda interna", "material", "serviço", "compra", "numeração", "itens", "editar", "apagar", "excluir", "pagamento", "entrega", "exceção", "orçamentos", "cotação", "cotações", "fornecedor", "ciclo", "dia 10", "ciclo seguinte", "trava", "urgência", "devolução", "devolver", "reprovar", "reenviar", "ajuste", "controlado", "clorofórmio", "acetona", "funpar", "financeiro", "fonte de pagamento", "quem aprova", "ordem antiga"],
   },
   {
     id: "compras",
@@ -540,10 +626,10 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
       {
         titulo: "Passo a passo",
         itens: [
-          "A compra nasce no pedido (botão 'Formalizar em compras'). Em Compras → Compras com fornecedor, a linha abre o pedido, já no quadro 'Compra'. Não há compra avulsa: se faltar o pedido, crie um em 'Novo pedido'.",
+          "A compra nasce no pedido, quando o coordenador do projeto dá a última aprovação (nos pedidos da ordem antiga, pelo botão 'Formalizar em compras'). Em Compras → Compras com fornecedor, a linha abre o pedido, já no quadro 'Compra'. Não há compra avulsa: se faltar o pedido, crie um em 'Novo pedido'.",
           "No pedido, confira o fornecedor no quadro 'Compra' e use 'Fechar com fornecedor': a compra já fica como enviada, com a previsão de entrega.",
           "Ao chegar, clique em 'Registrar chegada' na linha do item, em Compras → Recebimento, no pedido ou na compra. É o mesmo registro nos três lugares: dá entrada no estoque e marca o item do pedido como recebido.",
-          "Se faltar algo, encerre com pendência no quadro 'Compra' do pedido e escolha o destino: comprar de novo, desistir ou atendido de outra forma.",
+          "Se faltar algo, use 'Encerrar com pendência' no quadro 'Compra' do pedido e escolha, nos cartões, o destino do que faltou: comprar de novo, desistir ou já atendido de outra forma. O '?' explica cada um.",
         ],
       },
       {
@@ -761,14 +847,14 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
     href: "/cadastros",
     resumo: "Bases de apoio: projetos, clientes, insumos, equipamentos e mais.",
     intro:
-      "Os Cadastros são as bases de apoio que sustentam todo o app: projetos, clientes, insumos, equipamentos, fornecedores, técnicos, locais e overhead. Como praticamente todos os outros módulos consultam esses dados, mantê-los corretos e sem duplicidade é essencial para a confiabilidade de estoque, custeio e orçamentos.",
+      "Os Cadastros são as bases de apoio que sustentam todo o app: projetos, clientes, insumos, equipamentos, fornecedores, fontes de pagamento, técnicos, laboratórios e áreas, locais e overhead. Como praticamente todos os outros módulos consultam esses dados, mantê-los corretos e sem duplicidade é essencial para a confiabilidade de estoque, custeio e orçamentos.",
     secoes: [
       {
         titulo: "O que você cadastra aqui",
         itens: [
-          "Projetos e clientes que aparecem em pedidos e orçamentos.",
+          "Projetos (com o coordenador, que dá a última aprovação dos pedidos) e clientes que aparecem em pedidos e orçamentos.",
           "Insumos e suas políticas de reposição, usados por estoque e custeio.",
-          "Equipamentos, fornecedores, técnicos, locais e custos fixos (overhead), como a incubação UFPR mensal.",
+          "Equipamentos, fornecedores, fontes de pagamento (Ineo, Funpar, ATGC, CNPq…), técnicos, laboratórios e áreas (com a coordenação que aprova primeiro), locais e custos fixos (overhead), como a incubação UFPR mensal.",
         ],
       },
       {
@@ -792,7 +878,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         itens: [
           "Na ficha do insumo, 'Lotes em estoque' mostra cada lote com seu número, validade e saldo.",
           "'Registrar chegada' cria um lote novo com o número do lote do fabricante; 'Dar baixa' retira material com motivo (consumo, perda ou quebra, vencimento).",
-          "'Planilha' (no topo de cada cadastro) baixa a lista em Excel; a importação fica em 'Todos os cadastros'.",
+          "'Planilha' (no topo de cada cadastro) baixa a lista em Excel; a importação é o botão 'Importar XLSX', no topo da visão geral de Cadastros.",
         ],
       },
       {
@@ -807,7 +893,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         titulo: "Previsão de equipamentos",
         itens: [
           "Em Estoque → Equipamentos → Previsão de compra, liste o que o laboratório pretende comprar, com prioridade (1 alta, 2 média, 3 baixa), quantidade, valor estimado, justificativa e 'Patrimônio de' (de quem o equipamento será).",
-          "Quem aprova pedidos (pedido.aprovar) cadastra e edita; todos veem.",
+          "Quem tem a permissão 'Aprovar pedidos' cadastra e edita; todos veem.",
           "Ao ligar a previsão a um pedido, ela passa a 'Pedido'. Pedido concluído vira 'Comprado'; pedido cancelado volta a 'Previsto'.",
         ],
       },
@@ -910,8 +996,8 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Laboratório: operação do dia a dia (análises, retiradas, baixas, pedidos e recebimentos). Antes se chamava Técnico.",
           "Compra: faz todas as etapas de Compras, do pedido à compra concluída, inclusive no lugar de quem aprova (caixinha “Conduzir a compra inteira”).",
           "Cadastro: mantém cadastros, insumos e projetos.",
-          "Administrativo: organização, planejamento geral, compras e financeiro (autorização administrativa, pagamento, custos, orçamentos e fundos). Não é o Administrador do sistema: não mexe em usuários, privilégios nem backups. Sem responsável indicado em Responsáveis por etapa, quem tem esta função recebe a autorização administrativa e o pagamento dos pedidos. É também quem define a urgência do pedido (permissão 'Definir urgência do pedido').",
-          "Coordenador: aprova pedidos e faz orçamentos.",
+          "Administrativo: organização, planejamento geral, compras e financeiro (aprovação financeira com a fonte de pagamento, fechamento da compra, pagamento, custos, orçamentos e fundos). Não é o Administrador do sistema: não mexe em usuários, privilégios nem backups. Sem responsável indicado em Responsáveis por etapa, quem tem esta função recebe a aprovação financeira, o fechamento da compra e o pagamento dos pedidos. É também quem define a urgência do pedido (permissão 'Definir urgência do pedido').",
+          "Coordenador: dá a última aprovação dos pedidos dos projetos que coordena e faz orçamentos. A coordenação de um laboratório ou do campo aprova primeiro os pedidos daquela área.",
           "Gestor: tudo do coordenador mais parâmetros econômicos, fundos, modelos e Auditoria.",
           "Supervisor: acima de Coordenador e Gestor; começa com as permissões do Gestor e não precisa estar ligado aos projetos.",
           "Administrador: controle total, incluindo usuários, privilégios e backups.",
@@ -960,11 +1046,15 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
       {
         titulo: "Pedido: quem é avisado em cada passagem",
         itens: [
-          "Enviado para aprovação: o coordenador do projeto (sem projeto, a Supervisão). Material de consumo de laboratório: depois, a coordenação do laboratório.",
-          "Formalizar, autorizar (fonte e rubrica), pedir os 3 orçamentos, escolher, aprovação final e fechar a compra: o responsável do administrativo. Sem responsável indicado, quem tem a função Administrativo; sem ninguém nela, o Administrador.",
-          "Entrega registrada e pagamento/nota fiscal: o responsável do pagamento. Sem responsável indicado, quem tem a função Administrativo; sem ninguém nela, o Administrador.",
-          "O solicitante é avisado quando o pedido volta para ajuste, é aprovado para compra, está a caminho, é concluído ou cancelado.",
+          "Enviado para aprovação: a coordenação do laboratório ou do campo (ou o substituto cadastrado).",
+          "Aprovado pelo laboratório ou campo: o financeiro, isto é, o responsável do administrativo, para escolher a fonte de pagamento.",
+          "Aprovado pelo financeiro: quem pediu, para fazer a cotação com os 3 orçamentos.",
+          "Cotação enviada: o coordenador do projeto (sem projeto, a Supervisão), para a última aprovação.",
+          "Aprovado para compra: o responsável do administrativo, para fechar com o fornecedor ou encaminhar à instituição.",
+          "Entrega registrada: o responsável do pagamento, para pagar e anexar a nota fiscal.",
+          "Quem pediu é avisado quando o pedido volta para corrigir, é aprovado para compra, está a caminho, é concluído, cancelado ou reprovado.",
           "Os responsáveis do administrativo e do pagamento (e os substitutos) são escolhidos pelo Administrador em Cadastros > Pessoas e áreas > Responsáveis por etapa. Sem ninguém indicado, os avisos vão para quem tem a função Administrativo; sem ninguém nela, para o Administrador.",
+          "Pedidos da ordem antiga avisam primeiro o coordenador do projeto e, depois, o administrativo em cada passo (formalizar, autorizar, orçamentos, escolha e aprovação final).",
           "'Aguardando você', no Início e no sino, mostra só o que cabe a você decidir.",
         ],
       },
@@ -1032,9 +1122,9 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "'Editar análises': criar, duplicar, inativar e alterar análises. Padrão: coordenador ou acima.",
           "'Acessar Compras' e 'Acessar Recebimento': além da tela, liberam ver preços, fornecedores e valores pagos das compras. Sem nenhuma caixinha de compras (padrão da função Cadastro), a pessoa não vê compras nem pela tela nem pelo sistema.",
           "'Editar insumos' e 'Corrigir estoque' também permitem excluir insumos e lotes. Deixe marcadas só para quem pode apagar.",
-          "Compras: cada etapa do pedido segue uma caixinha. A aprovação do coordenador é de quem coordena o projeto, e quem pediu não dá a aprovação final do próprio pedido, a não ser que coordene o projeto.",
-          "“Conduzir a compra inteira” deixa a pessoa fazer todas as etapas sem parar. Ela aprova no lugar do coordenador do projeto e da coordenação do laboratório, aprova o próprio pedido e segue para compras antes do ciclo do dia 10 abrir. Tudo fica registrado com o nome dela. A função Compra nasce com essa caixinha e o Administrador também a tem. Para tirar, desmarque em Privilégios (pela função) ou em Usuários (por pessoa).",
-          "Para testar compras sozinha, a pessoa cria um projeto de teste, se põe como coordenadora e faz o caminho inteiro. Lembre que a chegada cria lote de verdade no estoque.",
+          "Compras: cada etapa do pedido segue uma caixinha. A primeira aprovação é da coordenação do laboratório ou do campo, a segunda do financeiro e a última de quem coordena o projeto. Quem pediu não dá a aprovação final do próprio pedido, a não ser que coordene o projeto.",
+          "“Conduzir a compra inteira” deixa a pessoa fazer todas as etapas sem parar. Ela aprova no lugar do laboratório ou campo, do financeiro e do coordenador do projeto, faz a cotação na ausência de quem pediu, aprova o próprio pedido e segue para compras antes do ciclo do dia 10 abrir. Tudo fica registrado com o nome dela. A função Compra nasce com essa caixinha e o Administrador também a tem. Para tirar, desmarque em Privilégios (pela função) ou em Usuários (por pessoa).",
+          "Para testar compras sozinha, a pessoa cria um projeto de teste, se põe como coordenadora e faz o caminho inteiro. Lembre que a chegada cria lote de verdade no estoque; um pedido de teste sem chegada pode ser apagado depois.",
           "'Corrigir estoque' é a caixinha que o banco pede para estornar uma chegada; sem ela, o que chegou aparece sem o botão Estornar.",
         ],
       },
@@ -1042,67 +1132,17 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
     termos: ["privilégio", "permissão", "função", "categoria", "papel", "matriz", "caixinha", "remuneração", "salário"],
   },
 
-  // ─────────────────────────────── Geral ───────────────────────────────
-  {
-    id: "navegacao-geral",
-    titulo: "Navegação e atalhos",
-    grupo: "Geral",
-    resumo: "Como circular pelo app com rapidez e produtividade.",
-    intro:
-      "Algumas ferramentas atravessam todo o app e ajudam você a trabalhar mais rápido: o menu lateral agrupado por área, a busca rápida (Ctrl K), os filtros das tabelas e o tema claro/escuro.",
-    secoes: [
-      {
-        titulo: "Recursos de navegação",
-        itens: [
-          "Menu lateral: Início, Cadastros, Estoque, Compras, Projetos, Análises e custeio, Orçamentos, Governança e Ajuda. Cada um abre a sua barra, no topo da tela.",
-          "Projetos reúne os orçamentos, planejamentos e compras de cada projeto, e o Planejamento do que cada um vai usar.",
-          "Compras vai do pedido ao recebimento; o recebimento lança o lote no Estoque. O custo dos insumos forma o custo das análises, e só então sai o Orçamento ao cliente.",
-          "Barra do topo: à esquerda, os lugares do módulo aberto; à direita, a busca, o sino e a ajuda.",
-          "Busca rápida: Ctrl K (ou a lupa) encontra qualquer tela, como Inventário, Etiquetas ou Parâmetros de custeio.",
-          "Sino: o que está aguardando você e os avisos não lidos, de todos os módulos.",
-          "Tabelas com busca e filtros: encontre registros nas filas sem rolar tudo.",
-          "Tema claro/escuro: acompanha o sistema e pode ser alternado.",
-        ],
-      },
-      {
-        titulo: "Início",
-        itens: [
-          "'Aguardando você' vem primeiro: é o que depende da sua decisão. O mesmo quadro abre pelo sino, em qualquer tela.",
-          "Cinco números, e cada um abre a lista que o explica: Sem estoque, Vencidos ou vencendo, Repor, Compras abertas e Propostas com o cliente. Os três do estoque são os mesmos do topo de Estoque → Situação.",
-          "'Precisa de atenção hoje' é uma tabela com cinco colunas: Origem, Item, Situação, Prazo e Ação. As origens são Estoque, Validade, Compras e Avisos; os botões acima da tabela filtram por origem.",
-          "A tabela vai do mais grave para o menos grave: Urgente (sem estoque, lote vencido, entrega atrasada), Atenção (abaixo do mínimo, lote vencendo, aviso não lido) e Em andamento (compra dentro do prazo). Com a mesma gravidade, as origens se alternam.",
-          "A tabela mostra 10 linhas; 'Ver todos' abre o resto ali mesmo. Compra só solicitada aparece como 'aguardando aprovação' e nunca como atrasada. Prazo calculado pelo sistema aparece como 'estimada'.",
-          "Os gráficos aparecem para Gestor, Supervisor e Administrador, e só quando há dados.",
-        ],
-      },
-      {
-        titulo: "Listas e formulários",
-        itens: [
-          "As listas abrem primeiro; para criar, use o botão 'Novo…' no canto direito do cabeçalho. O formulário abre logo abaixo, com o cursor no primeiro campo.",
-          "Nas tabelas, clique no título de uma coluna para ordenar e use 'Compacta' para ver mais linhas. Ao rolar a tabela para o lado, a primeira coluna continua visível.",
-          "Na linha, a ação mais comum fica à vista; excluir ou cancelar fica no menu '…', sempre com confirmação.",
-          "Abas logo abaixo da barra do módulo levam às telas irmãs: por exemplo, Planos e Disputas de reserva em Planejamento.",
-        ],
-      },
-      {
-        titulo: "Ajuda na própria tela",
-        itens: [
-          "O '?' ao lado de um título explica aquela parte da tela em poucas linhas.",
-          "O '?' no canto direito da barra do topo resume a tela atual e leva a esta Central.",
-        ],
-      },
-    ],
-    termos: ["atalho", "command palette", "busca", "tema", "navegação", "menu", "ctrl k", "ajuda"],
-  },
 ];
 
+// Na ordem do menu lateral (29/11/2026): Início, Projetos, Cadastros,
+// Estoque, Compras, Análises e custeio, Orçamentos e Governança.
 export const AJUDA_GRUPOS = [
+  "Início",
   "Projetos",
-  "Compras",
+  "Cadastros",
   "Estoque",
+  "Compras",
   "Análises e custeio",
   "Orçamentos",
-  "Cadastros",
   "Governança",
-  "Geral",
 ] as const;

@@ -15,7 +15,6 @@ export default async function TiposEquipamentoPage({
       slug="equipamentos"
       query={query}
       abas={<AbasEquipamentos ativa="tipos" />}
-      breadcrumbs={[{ label: "Estoque", href: "/estoque" }, { label: "Equipamentos", href: "/estoque/equipamentos" }, { label: "Tipos e custo" }]}
     />
   );
 }
