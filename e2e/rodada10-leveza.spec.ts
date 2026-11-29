@@ -13,7 +13,9 @@ const AZUL_DA_MARCA = "rgb(1, 72, 157)";
 test.describe("rodada 10: leveza visual", () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
-  test("lugares do módulo ficam sem moldura e o aberto em azul claro, não em azul cheio", async ({ page }) => {
+  test("lugares do módulo são botões com moldura e o aberto em azul claro, não em azul cheio", async ({ page }) => {
+    // 29/11/2026: Antonio pediu moldura em toda aba do topo, para se ver que é
+    // botão e não texto; o fundo das abas fechadas continua transparente
     await page.goto("/pedido");
     const barra = page.getByRole("navigation", { name: "Navegação de Compras" });
     const aberto = barra.getByRole("link", { name: "Pedidos", exact: true });
@@ -21,13 +23,23 @@ test.describe("rodada 10: leveza visual", () => {
     await expect(aberto).toHaveAttribute("aria-current", "page");
     await expect(outro).not.toHaveAttribute("aria-current", "page");
     for (const link of [aberto, outro]) {
-      expect(await estilo(link, "border-top-width")).toBe("0px");
-      expect(await estilo(link, "box-shadow")).toBe("none");
+      expect(await estilo(link, "border-top-width")).toBe("1px");
+      expect(await estilo(link, "border-top-color")).not.toBe(await estilo(link, "background-color"));
     }
     expect(await estilo(aberto, "color")).toBe(AZUL_DA_MARCA);
     expect(await estilo(aberto, "background-color")).not.toBe(AZUL_DA_MARCA);
-    // o lugar fechado não tem fundo: é só o nome
     expect(await estilo(outro, "background-color")).toBe("rgba(0, 0, 0, 0)");
+  });
+
+  test("subabas do topo seguem a mesma aparência dos lugares do módulo", async ({ page }) => {
+    await page.goto("/estoque/equipamentos");
+    const abas = page.getByRole("navigation", { name: "Abas de Equipamentos" });
+    const aberta = abas.getByRole("link", { name: "Unidades", exact: true });
+    const outra = abas.getByRole("link", { name: "Tipos e custo", exact: true });
+    await expect(aberta).toHaveAttribute("aria-current", "page");
+    for (const link of [aberta, outra]) expect(await estilo(link, "border-top-width")).toBe("1px");
+    expect(await estilo(aberta, "color")).toBe(AZUL_DA_MARCA);
+    expect(await estilo(outra, "background-color")).toBe("rgba(0, 0, 0, 0)");
   });
 
   test("menu lateral: ícone sem caixinha e módulo aberto com a barrinha azul", async ({ page }) => {
