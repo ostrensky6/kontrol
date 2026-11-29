@@ -315,7 +315,7 @@ export default async function OrcamentoDetalhe({
           {/* div, não <header>: a regra de impressão esconde todo header (cabeçalho do app). */}
           <div>
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <h1 className="text-lg font-semibold tracking-tight">Custos laboratoriais nº {orc.id}</h1>
+              <h1 className="text-xl font-semibold tracking-tight">Custos laboratoriais nº {orc.id}</h1>
               <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">{rotuloStatusModulo(orc.status)}</span>
               <span className="text-lg font-semibold tabular-nums text-brand-800 dark:text-brand-200">{brl(custoResumo)}</span>
               <span className="text-xs text-muted-foreground">de custo</span>

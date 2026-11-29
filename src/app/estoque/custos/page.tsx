@@ -34,10 +34,6 @@ export default async function CustoDoEstoquePage() {
     <div className="min-h-dvh bg-transparent font-sans text-foreground">
       <main className="app-page-container space-y-4">
         <PageHeader
-          breadcrumbs={[
-            { label: "Estoque", href: "/estoque" },
-            { label: "Custo do estoque" },
-          ]}
           title="Custo do estoque"
           meta={
             error ? (

@@ -15,7 +15,6 @@ export default async function PrevisaoEquipamentosPage({
       slug="previsao_equipamentos"
       query={query}
       abas={<AbasEquipamentos ativa="previsao" />}
-      breadcrumbs={[{ label: "Estoque", href: "/estoque" }, { label: "Equipamentos", href: "/estoque/equipamentos" }, { label: "Previsão de compra" }]}
     />
   );
 }

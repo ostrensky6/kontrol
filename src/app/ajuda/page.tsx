@@ -1,4 +1,5 @@
 import { AjudaCentro } from "@/components/ajuda/AjudaCentro";
+import { HelpTip } from "@/components/common/HelpTip";
 import { topicoDaUrl } from "@/lib/ajuda/secao";
 
 export const metadata = {
@@ -17,9 +18,12 @@ export default async function AjudaPage({
   return (
     <div className="min-h-dvh bg-transparent font-sans text-foreground">
       <main className="app-page-container">
-        <div>
+        <div className="flex items-center gap-1">
           <h1 className="text-xl font-semibold tracking-tight">Central de Ajuda</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Busque pelo assunto ou escolha o módulo.</p>
+          <HelpTip title="Central de Ajuda">
+            <p>Busque pelo assunto ou escolha o módulo na lista. Cada tópico explica uma área do app, com o passo a passo e as regras.</p>
+            <p>O <b>?</b> ao lado dos títulos explica a parte da tela; o <b>?</b> no canto da barra do topo resume a tela aberta.</p>
+          </HelpTip>
         </div>
 
         <div className="mt-6">

@@ -82,8 +82,8 @@ export default async function InsumosPage({
           <HelpTip title="Grupo e cobrança">
             <p>Edite grupo e modo de cobrança dos insumos; as mudanças recalculam o custeio.</p>
             <p>
-              <b>Grupo</b>: linhas do mesmo grupo são alternativas; entra só uma, por padrão a mais
-              barata.
+              <b>Grupo</b>: linhas do mesmo grupo são alternativas; entra só uma, a mais cara entre
+              as que servem (padrão de segurança).
             </p>
             <p>
               <b>Cobrança</b>: “por amostra” multiplica o consumo pelo número de amostras; “por

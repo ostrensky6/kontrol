@@ -252,13 +252,13 @@ describe("inventário do app: tudo o que estava na seção 2 continua alcançáv
     });
   }
 
-  it("a barra lateral segue a ordem pedida por Antonio em 19/11/2026", () => {
+  it("a barra lateral segue a ordem pedida por Antonio (19/11/2026, Projetos abaixo de Início desde 29/11)", () => {
     expect(getSidebarGroups(admin).map((g) => g.title)).toEqual([
       "Início",
+      "Projetos",
       "Cadastros",
       "Estoque",
       "Compras",
-      "Projetos",
       "Análises e custeio",
       "Orçamentos",
       "Governança",

@@ -283,7 +283,7 @@ export default async function OrcamentoFinalPage({
           <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg font-semibold tracking-tight">Proposta {versao.numero}</h1>
+                <h1 className="text-xl font-semibold tracking-tight">Proposta {versao.numero}</h1>
                 <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">{statusLabel}</span>
                 <span className="text-lg font-semibold tabular-nums text-brand-800 dark:text-brand-200">{brl(total)}</span>
                 {reformulaAprovada && (

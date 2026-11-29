@@ -1,4 +1,3 @@
-import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { HelpTip } from "@/components/common/HelpTip";
 import { SubmitButton } from "@/components/common/SubmitButton";
 import { EditorSecaoPadrao } from "@/components/orcamento/documento/EditorSecaoPadrao";
@@ -49,8 +48,7 @@ export default async function DocumentoPropostaPage({
     <div className="min-h-dvh bg-transparent font-sans text-foreground">
       <main className="app-page-container">
         <AvisoLeitura falhas={leitura.falhas} />
-        <Breadcrumbs items={[{ label: "Orçamentos", href: "/orcamento" }, { label: "Documento da proposta" }]} />
-        <div className="mt-3 flex items-center gap-1">
+        <div className="flex items-center gap-1">
           <h1 className="text-xl font-semibold tracking-tight">Documento da proposta</h1>
           <HelpTip title="Documento da proposta">
             <p>Dados da empresa que aparecem no <b>cabeçalho e no rodapé</b> da proposta, e as <b>seções padrão</b> do texto (prazos, responsabilidades, condições, confidencialidade…).</p>

@@ -7,6 +7,7 @@ import {
   type Campo,
 } from "@/lib/cadastros/config";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
+import { cn } from "@/lib/utils";
 import { CrudShell } from "@/components/cadastros/CrudShell";
 import { CODIGO_BARRAS_MAX, chaveCodigoBarras } from "@/lib/scanner/codigo-barras";
 import { codigosBarrasPorInsumo } from "@/lib/scanner/vinculos-codigo";
@@ -416,9 +417,10 @@ export async function CadastroPagina({
     <div className="min-h-dvh bg-transparent font-sans text-foreground">
       <main className="app-page-container">
         {abas}
-        <Breadcrumbs items={breadcrumbs ?? [{ label: "Cadastros", href: "/cadastros" }, { label: cfg.titulo }]} />
+        {/* aberto pelas abas do grupo: a barra já diz onde a pessoa está (padronização de 29/11) */}
+        {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
 
-        <div className="mt-6 flex items-center gap-1">
+        <div className={cn("flex items-center gap-1", breadcrumbs ? "mt-6" : abas ? "mt-4" : "")}>
           <h1 className="text-xl font-semibold tracking-tight">{cfg.titulo}</h1>
           <HelpTip title={cfg.titulo}>
             <p>

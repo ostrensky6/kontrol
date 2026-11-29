@@ -5,7 +5,6 @@ import { CLASSE_BOTAO_ICONE, CLASSE_BOTAO_ICONE_PERIGO, IconeAcao } from "@/comp
 import { LinhaExpansivel } from "@/components/common/LinhaExpansivel";
 import { SubmitButton } from "@/components/common/SubmitButton";
 
-import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { DownloadButton } from "@/components/common/DownloadButton";
 import { HelpLegend, HelpTip } from "@/components/common/HelpTip";
 import { CancelarComMotivo } from "@/components/orcamento/CancelarComMotivo";
@@ -186,9 +185,7 @@ export default async function HistoricoOrcamentosPage({
   return (
     <div className="min-h-dvh bg-transparent font-sans text-foreground">
       <main className="app-page-container">
-        <Breadcrumbs items={[{ label: "Orçamentos", href: "/orcamento" }, { label: "Histórico de orçamentos" }]} />
-
-        <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-1">
               <h1 className="text-xl font-semibold tracking-tight">Histórico de orçamentos</h1>

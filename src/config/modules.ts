@@ -70,8 +70,9 @@ const grupoCadastroChildren: ModuleChild[] = GRUPOS_CADASTROS.map((grupo) => ({
   showInCommand: false,
 }));
 
-// Ordem da barra lateral pedida por Antonio em 19/11/2026: Início, Cadastros, Estoque,
-// Compras, Projetos, Análises e custeio, Orçamentos, Governança e Ajuda.
+// Ordem da barra lateral: a de 19/11/2026, com Projetos logo abaixo de Início desde
+// 29/11/2026 (pedido de Antonio): Início, Projetos, Cadastros, Estoque, Compras,
+// Análises e custeio, Orçamentos, Governança e Ajuda.
 export const APP_MODULES: AppModule[] = [
   {
     id: "inicio",
@@ -94,6 +95,38 @@ export const APP_MODULES: AppModule[] = [
         label: "Notificações",
         desc: "avisos para você",
         icon: "Bell",
+        showInTopNav: false,
+      },
+    ],
+  },
+  {
+    // o projeto planeja o que vai usar (organização de 11/11, seção 4)
+    id: "projetos",
+    label: "Projetos",
+    href: "/projetos",
+    desc: "cada projeto e o planejamento do que ele vai usar",
+    icon: "FolderKanban",
+    accent: "amber",
+    activePaths: ["/projetos", "/planejamento"],
+    children: [
+      {
+        href: "/projetos",
+        label: "Projetos",
+        desc: "orçamentos, planejamentos e compras de cada projeto",
+        icon: "FolderKanban",
+      },
+      {
+        href: "/planejamento",
+        label: "Planejamento",
+        desc: "reservas de insumo para as análises previstas",
+        icon: "CalendarClock",
+        shortcut: "P",
+      },
+      {
+        href: "/planejamento/disputas",
+        label: "Disputas de reserva",
+        desc: "pedir e decidir reserva de outro plano quando falta insumo",
+        icon: "ClipboardCheck",
         showInTopNav: false,
       },
     ],
@@ -221,38 +254,6 @@ export const APP_MODULES: AppModule[] = [
         label: "Prazos de compra",
         desc: "quanto tempo as compras levaram, do pedido à chegada",
         icon: "CalendarClock",
-      },
-    ],
-  },
-  {
-    // o projeto planeja o que vai usar (organização de 11/11, seção 4)
-    id: "projetos",
-    label: "Projetos",
-    href: "/projetos",
-    desc: "cada projeto e o planejamento do que ele vai usar",
-    icon: "FolderKanban",
-    accent: "amber",
-    activePaths: ["/projetos", "/planejamento"],
-    children: [
-      {
-        href: "/projetos",
-        label: "Projetos",
-        desc: "orçamentos, planejamentos e compras de cada projeto",
-        icon: "FolderKanban",
-      },
-      {
-        href: "/planejamento",
-        label: "Planejamento",
-        desc: "reservas de insumo para as análises previstas",
-        icon: "CalendarClock",
-        shortcut: "P",
-      },
-      {
-        href: "/planejamento/disputas",
-        label: "Disputas de reserva",
-        desc: "pedir e decidir reserva de outro plano quando falta insumo",
-        icon: "ClipboardCheck",
-        showInTopNav: false,
       },
     ],
   },
