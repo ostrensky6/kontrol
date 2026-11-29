@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { HelpCircle, Search } from "lucide-react";
 
+import { classesDaAba } from "@/components/layout/abas";
 import { abrirAjudaContextual } from "@/components/layout/ContextHelp";
 import { NAV_ICONS, type NavIcon } from "@/components/layout/SideNav";
 import { SinoAvisos } from "@/components/layout/SinoAvisos";
@@ -55,38 +56,31 @@ export function BarraSuperior({ modulos }: { modulos: ModuloDaBarra[] }) {
     >
       <div className="app-topnav-container flex items-center gap-3">
         {modulo && itens.length > 0 ? (
-          // os lugares do módulo cabem numa linha só a partir de 1280 px (o Estoque tem sete):
+          // os lugares do módulo cabem numa linha só a partir de 1280 px (o Estoque tem sete;
+          // com a moldura de 29/11 o espaço interno é de 8 px no computador):
           // abaixo de 1640 px o ícone sai e fica o nome. Se ainda assim não couber, a barra
           // quebra em duas linhas: nenhum lugar fica escondido. No celular ela rola para o lado.
           <nav
             {...rolagem}
             aria-label={`Navegação de ${modulo.label}`}
-            className="app-lugares-modulo flex min-w-0 flex-1 gap-1 overflow-x-auto md:flex-wrap md:gap-0.5 md:overflow-visible"
+            className="app-lugares-modulo flex min-w-0 flex-1 gap-1.5 overflow-x-auto md:flex-wrap md:gap-1 md:overflow-visible"
           >
             {itens.map((item) => {
               const ativo = item.href === hrefAtivo;
               const Icon = item.icon ? NAV_ICONS[item.icon] : undefined;
               return (
-                // lugar aberto: pílula azul clara, a mesma marca do menu lateral.
-                // Os outros ficam só com o nome, sem moldura: o azul cheio fica
-                // para a ação principal da tela (rodada 10).
-                <Button
+                // lugar aberto em azul claro com moldura azul; os outros com
+                // moldura e o fundo da barra, para se verem como botões (29/11)
+                <Link
                   key={item.href}
-                  asChild
-                  size="sm"
-                  variant="ghost"
-                  className={cn(
-                    "shrink-0 gap-2 text-[13px] md:px-2.5",
-                    ativo
-                      ? "bg-primary/10 font-semibold text-primary hover:bg-primary/15 hover:text-primary"
-                      : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
-                  )}
+                  href={item.href}
+                  aria-current={ativo ? "page" : undefined}
+                  title={item.desc?.replaceAll("**", "")}
+                  className={cn(classesDaAba(ativo), "gap-2 md:px-2")}
                 >
-                  <Link href={item.href} aria-current={ativo ? "page" : undefined} title={item.desc?.replaceAll("**", "")}>
-                    {Icon && <Icon className="h-3.5 w-3.5 md:hidden min-[1640px]:block" aria-hidden="true" />}
-                    <span>{item.label}</span>
-                  </Link>
-                </Button>
+                  {Icon && <Icon className="h-3.5 w-3.5 md:hidden min-[1640px]:block" aria-hidden="true" />}
+                  <span>{item.label}</span>
+                </Link>
               );
             })}
           </nav>

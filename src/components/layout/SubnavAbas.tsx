@@ -3,22 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { classesDaAba } from "@/components/layout/abas";
 import { hrefAtivoNaBarra } from "@/config/modules";
-import { cn } from "@/lib/utils";
 
 export type SecaoDaSubnav = { href: string; label: string; desc?: string; ativoTambem?: string[]; contador?: number };
 
 /**
  * Abas de segundo nível, logo abaixo da barra do módulo (seções do Estoque,
- * configurações dos orçamentos, cadastros de um grupo). Uma aparência só.
+ * configurações dos orçamentos, cadastros de um grupo). A mesma aparência dos
+ * lugares do módulo: botão com moldura, o aberto em azul claro (29/11/2026).
  */
 export function SubnavAbas({ rotulo, secoes }: { rotulo: string; secoes: SecaoDaSubnav[] }) {
   const pathname = usePathname() ?? "";
   const ativo = hrefAtivoNaBarra(secoes, pathname);
 
   return (
-    <nav aria-label={rotulo} className="border-b border-border bg-background/60 print:hidden">
-      <div className="app-topnav-container flex gap-1 overflow-x-auto">
+    <nav aria-label={rotulo} className="border-b border-border bg-background/60 py-2 print:hidden">
+      <div className="app-topnav-container flex gap-1.5 overflow-x-auto">
         {secoes.map((secao) => {
           const atual = secao.href === ativo;
           return (
@@ -27,12 +28,7 @@ export function SubnavAbas({ rotulo, secoes }: { rotulo: string; secoes: SecaoDa
               href={secao.href}
               title={secao.desc}
               aria-current={atual ? "page" : undefined}
-              className={cn(
-                "inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm font-medium transition-colors",
-                atual
-                  ? "border-primary text-foreground"
-                  : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
-              )}
+              className={classesDaAba(atual)}
             >
               {secao.label}
               {secao.contador ? (

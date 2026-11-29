@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { cn } from "@/lib/utils";
+import { classesDaAba } from "@/components/layout/abas";
 
 export const ABAS_EQUIPAMENTOS = [
   { id: "unidades", rotulo: "Unidades", href: "/estoque/equipamentos", descricao: "cada aparelho, manutenção e avisos" },
@@ -17,8 +17,8 @@ export type AbaEquipamentos = (typeof ABAS_EQUIPAMENTOS)[number]["id"];
  */
 export function AbasEquipamentos({ ativa }: { ativa: AbaEquipamentos }) {
   return (
-    // mesma aparência das outras abas de segundo nível (SubnavAbas): linha embaixo da aba aberta
-    <nav aria-label="Abas de Equipamentos" className="flex gap-1 overflow-x-auto border-b border-border">
+    // mesma aparência das outras abas do topo (SubnavAbas): botão com moldura, a aberta em azul claro
+    <nav aria-label="Abas de Equipamentos" className="flex gap-1.5 overflow-x-auto">
       {ABAS_EQUIPAMENTOS.map((aba) => {
         const atual = aba.id === ativa;
         return (
@@ -27,12 +27,7 @@ export function AbasEquipamentos({ ativa }: { ativa: AbaEquipamentos }) {
             href={aba.href}
             aria-current={atual ? "page" : undefined}
             title={aba.descricao}
-            className={cn(
-              "-mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 text-sm font-medium transition-colors",
-              atual
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
-            )}
+            className={classesDaAba(atual)}
           >
             {aba.rotulo}
           </Link>
