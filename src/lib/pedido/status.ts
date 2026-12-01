@@ -21,16 +21,22 @@ export const PEDIDO_INTERNO_STATUS = {
     etapa: "Aprovação financeira e fonte de pagamento",
     className: "bg-warning-soft text-warning-strong",
   },
-  // 0189 (relatório da Rafaela, 28/11/2026): depois do financeiro, quem pediu
-  // faz a cotação (3 orçamentos de fornecedores diferentes, com documento)
+  aguardando_projeto: {
+    label: "Aguardando coordenador do projeto",
+    etapa: "Aprovação do coordenador do projeto",
+    className: "bg-warning-soft text-warning-strong",
+  },
+  // 0189/0190 (ordem da Rafaela, 01/12/2026): depois das três aprovações, quem
+  // pediu faz a cotação (3 orçamentos de fornecedores diferentes, com documento)
   aguardando_cotacao: {
     label: "Cotação com o solicitante",
     etapa: "Cotação: 3 orçamentos de fornecedores diferentes",
     className: "bg-info-soft text-info-strong",
   },
-  aguardando_projeto: {
-    label: "Aguardando coordenador do projeto",
-    etapa: "Aprovação do coordenador do projeto",
+  // 0190: a cotação vai ao financeiro, que confere e libera a compra
+  aguardando_conferencia: {
+    label: "Conferência do financeiro",
+    etapa: "Conferência da cotação e liberação da compra",
     className: "bg-warning-soft text-warning-strong",
   },
   ajuste_solicitante: {
@@ -183,26 +189,42 @@ export const PEDIDO_INTERNO_FLUXO_NOVO: PedidoInternoStatus[] = [
   "rascunho",
   "aguardando_area",
   "aguardando_financeiro",
-  "aguardando_cotacao",
   "aguardando_projeto",
+  "aguardando_cotacao",
+  "aguardando_conferencia",
   "aprovado_para_compra",
 ];
 
-/** Status de aprovação da ordem nova (0188), na ordem em que acontecem. */
-export const STATUS_APROVACAO_FLUXO_NOVO = ["aguardando_area", "aguardando_financeiro", "aguardando_projeto"] as const;
+/**
+ * Decisões da ordem nova, na ordem em que acontecem: as três aprovações (0188)
+ * e, depois da cotação, a conferência do financeiro (0190), que libera a compra.
+ */
+export const STATUS_APROVACAO_FLUXO_NOVO = [
+  "aguardando_area",
+  "aguardando_financeiro",
+  "aguardando_projeto",
+  "aguardando_conferencia",
+] as const;
 
 export function emAprovacaoFluxoNovo(status: string | null | undefined): boolean {
   return (STATUS_APROVACAO_FLUXO_NOVO as readonly string[]).includes(status ?? "");
 }
 
 /**
- * 0189: a cotação da ordem nova, entre o financeiro e o coordenador do
- * projeto. Não é aprovação: quem pediu registra os 3 orçamentos e envia.
+ * 0190: a cotação da ordem nova, depois das três aprovações. Não é aprovação:
+ * quem pediu registra os 3 orçamentos e envia ao financeiro.
  */
 export const STATUS_COTACAO_FLUXO_NOVO = "aguardando_cotacao";
 
 export function naCotacaoFluxoNovo(status: string | null | undefined): boolean {
   return status === STATUS_COTACAO_FLUXO_NOVO;
+}
+
+/** 0190: a conferência da cotação pelo financeiro, que libera a compra. */
+export const STATUS_CONFERENCIA_FLUXO_NOVO = "aguardando_conferencia";
+
+export function naConferenciaFluxoNovo(status: string | null | undefined): boolean {
+  return status === STATUS_CONFERENCIA_FLUXO_NOVO;
 }
 
 /** Pedido da ordem nova (0188). Linha sem a coluna (mock antigo, testes) é da ordem antiga. */

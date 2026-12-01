@@ -4,8 +4,8 @@ import { expect, type Locator, type Page } from "@playwright/test";
  * 0188 (ordem nova das aprovações, 27/11/2026): todo pedido escolhe o
  * laboratório ou o campo. 0189 (relatório da Rafaela, 28/11/2026): o "Novo
  * pedido" leva só o orçamento prévio; os 3 orçamentos de fornecedores
- * diferentes, cada um com o documento, entram na cotação, depois da aprovação
- * financeira. Ajuda dos roteiros que enviam pelo "Novo pedido".
+ * diferentes, cada um com o documento, entram na cotação, depois das três
+ * aprovações (0190). Ajuda dos roteiros que enviam pelo "Novo pedido".
  */
 export async function escolherLaboratorioOuCampo(form: Locator, rotulo = "Genética · Coordenação E2E") {
   await form.getByLabel("Laboratório ou campo").selectOption({ label: rotulo });
@@ -19,7 +19,7 @@ export async function completarParaOrdemNova(form: Locator) {
 /**
  * Cotação na página do pedido (status "Cotação com o solicitante"): registra os
  * 3 orçamentos, cada um com o documento, pelo quadro "Cotação: 3 orçamentos".
- * Não envia: o roteiro aperta "Enviar cotação ao coordenador do projeto".
+ * Não envia: o roteiro aperta "Enviar cotação ao financeiro".
  */
 export async function registrarTresOrcamentos(
   page: Page,

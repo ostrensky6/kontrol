@@ -19,14 +19,14 @@ const projetoAprovou: RegistroAprovacao = {
 };
 
 describe("quadro de aprovações", () => {
-  it("mostra as colunas na ordem pedida: laboratório, financeiro, projeto", () => {
-    expect(COLUNAS_QUADRO.map((c) => c.chave)).toEqual(["laboratorio", "financeiro", "projeto"]);
+  it("mostra as colunas na ordem pedida: laboratório, financeiro, projeto e a cotação (0190)", () => {
+    expect(COLUNAS_QUADRO.map((c) => c.chave)).toEqual(["laboratorio", "financeiro", "projeto", "cotacao"]);
   });
 
-  it("todo status do fluxo dá uma situação para as três colunas", () => {
+  it("todo status do fluxo dá uma situação para as quatro colunas", () => {
     for (const status of Object.keys(PEDIDO_INTERNO_STATUS)) {
       const c = colunasAprovacao({ status, natureza: "material_consumo_lab" }, []);
-      for (const chave of ["laboratorio", "financeiro", "projeto"] as const) {
+      for (const chave of ["laboratorio", "financeiro", "projeto", "cotacao"] as const) {
         expect(c[chave].rotulo, `${status}/${chave}`).not.toBe("");
       }
     }

@@ -1,9 +1,9 @@
 /**
- * 0188: de quem é a vez no pedido da ordem nova (laboratório ou campo →
- * financeiro → coordenador do projeto), para a página do pedido. A regra de
- * quem decide é a do banco (kontrol_private.pode_decidir_fluxo2); aqui só se
- * escreve o texto. 0189: entre o financeiro e o coordenador, a cotação é de
- * quem pediu (na ausência, o Administrador ou quem conduz a compra inteira).
+ * 0188/0190: de quem é a vez no pedido da ordem nova (laboratório ou campo →
+ * financeiro → coordenador do projeto → cotação de quem pediu → conferência do
+ * financeiro), para a página do pedido. A regra de quem decide é a do banco
+ * (kontrol_private.pode_decidir_fluxo2); aqui só se escreve o texto. A cotação
+ * é de quem pediu (na ausência, o Administrador ou quem conduz a compra inteira).
  */
 import { idsDaVezFluxoNovo, usuarioDecide, type AprovadoresPedido } from "./aprovadores";
 import { emAprovacaoFluxoNovo, naCotacaoFluxoNovo, pedidoDoFluxoNovo } from "./status";
@@ -42,10 +42,10 @@ export function vezFluxoNovo({
       ? aprovadores?.laboratorio
         ? `${aprovadores.laboratorio.nome ?? "a coordenação"} (${aprovadores.laboratorio.area})`
         : "a coordenação do laboratório ou do campo"
-      : pedido.status === "aguardando_financeiro"
+      : pedido.status === "aguardando_financeiro" || pedido.status === "aguardando_conferencia"
         ? aprovadores?.financeiro?.nome ?? "o financeiro (função Administrativo)"
         : aprovadores?.coordenador?.nome ?? "o coordenador do projeto";
-  // 0189: a cotação, entre o financeiro e o coordenador do projeto
+  // 0190: a cotação, depois das três aprovações
   const naCotacao = fluxoNovo && naCotacaoFluxoNovo(pedido.status);
   const quemPediu = (pedido.solicitante ?? "").trim().toLowerCase();
   const ehSolicitante = Boolean(quemPediu && quemPediu === (emailUsuario ?? "").trim().toLowerCase());
@@ -56,7 +56,7 @@ export function vezFluxoNovo({
           tom: "sua",
           rotulo: "Sua vez",
           texto: ehSolicitante
-            ? "O financeiro aprovou. Faça a cotação: registre 3 orçamentos de fornecedores diferentes, cada um com o documento, e envie ao coordenador do projeto."
+            ? "As três aprovações foram dadas. Faça a cotação: registre 3 orçamentos de fornecedores diferentes, cada um com o documento, e envie ao financeiro."
             : `Você pode fazer a cotação ${comoSubstituto}, na ausência de quem pediu (${pedido.solicitante ?? "solicitante"}).`,
         }
       : { tom: "espera", rotulo: rotuloStatus, texto: null };
@@ -74,10 +74,12 @@ export function vezFluxoNovo({
           rotulo: "Sua vez",
           texto: titular
             ? pedido.status === "aguardando_financeiro"
-              ? "Você responde pelo financeiro. Confira os itens e o orçamento prévio, escolha a fonte de pagamento e aprove ou devolva. Depois, quem pediu faz a cotação."
+              ? "Você responde pelo financeiro. Confira os itens e o orçamento prévio, escolha a fonte de pagamento e aprove ou devolva. Depois, o coordenador do projeto aprova."
               : pedido.status === "aguardando_projeto"
-                ? "Você aprova por último. Confira os itens e os 3 orçamentos da cotação abaixo e aprove ou devolva."
-                : "Você é quem aprova esta etapa. Confira os itens e o orçamento prévio abaixo e aprove ou devolva."
+                ? "Você dá a última das três aprovações. Confira os itens e o orçamento prévio abaixo e aprove ou devolva. Depois, quem pediu faz a cotação."
+                : pedido.status === "aguardando_conferencia"
+                  ? "Você responde pelo financeiro. Confira os 3 orçamentos da cotação abaixo (pode trocar o escolhido) e libere a compra, ou devolva a cotação a quem pediu."
+                  : "Você é quem aprova esta etapa. Confira os itens e o orçamento prévio abaixo e aprove ou devolva."
             : `Você pode decidir ${comoSubstituto}, na ausência de ${quem}.`,
         }
       : { tom: "espera", rotulo: rotuloStatus, texto: null };

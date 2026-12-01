@@ -40,9 +40,9 @@ export function PedidoOrcamentos({
   podeGerir: boolean;
   fornecedores: { id: number; nome: string }[];
   anexos: { id: number; titulo: string }[];
-  /** 0189: na ordem nova, os orçamentos são a cotação, depois do financeiro */
+  /** 0190: na ordem nova, os orçamentos são a cotação, depois das três aprovações */
   fluxoNovo?: boolean;
-  /** 0188: o coordenador do projeto (quem decide a vez) pode trocar o escolhido */
+  /** 0190: o financeiro, na conferência da cotação, pode trocar o escolhido */
   podeEscolherNaAprovacao?: boolean;
 }) {
   if (orcamentos == null) {
@@ -54,11 +54,11 @@ export function PedidoOrcamentos({
     );
   }
   const resumo = resumirOrcamentos(orcamentos);
-  // 0189: na ordem nova, os orçamentos entram na cotação (depois do financeiro)
-  // e no ajuste, por quem pede; o coordenador do projeto pode trocar o escolhido
+  // 0190: na ordem nova, os orçamentos entram na cotação (depois das três
+  // aprovações) e no ajuste, por quem pede; o financeiro, na conferência, pode trocar o escolhido
   const aberto = fluxoNovo ? ["aguardando_cotacao", "ajuste_solicitante"].includes(status) : ETAPAS_DE_COTACAO.includes(status);
   const podeEscolher = fluxoNovo
-    ? resumo.faltam === 0 && ((podeGerir && aberto) || (podeEscolherNaAprovacao && status === "aguardando_projeto"))
+    ? resumo.faltam === 0 && ((podeGerir && aberto) || (podeEscolherNaAprovacao && status === "aguardando_conferencia"))
     : podeGerir && status === "orcamentos_recebidos" && resumo.faltam === 0;
   // pedido de Antonio (27/11): orçamentos em ordem de preço
   const ordenados = [...orcamentos].sort((a, b) => a.valor_total - b.valor_total || a.id - b.id);
@@ -81,7 +81,7 @@ export function PedidoOrcamentos({
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
         {fluxoNovo
-          ? `Depois da aprovação financeira, quem pediu registra ${ORCAMENTOS_EXIGIDOS} orçamentos de fornecedores diferentes, cada um com o documento, e envia a cotação. Sem escolha, fica o de menor valor; o coordenador do projeto aprova por último e pode trocar, com justificativa.`
+          ? `Depois das três aprovações, quem pediu registra ${ORCAMENTOS_EXIGIDOS} orçamentos de fornecedores diferentes, cada um com o documento, e envia a cotação ao financeiro. Sem escolha, fica o de menor valor; o financeiro confere, pode trocar com justificativa e libera a compra.`
           : `Toda compra tem ${ORCAMENTOS_EXIGIDOS} orçamentos de fornecedores diferentes. Escolher um que não seja o de menor valor pede justificativa.`}
       </p>
 

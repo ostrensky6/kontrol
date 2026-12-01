@@ -32,7 +32,8 @@ const PASSOS: Record<string, ProximoPasso> = {
     responsavel: "Solicitante, com Compras",
     depois: "o pedido volta para a análise administrativa.",
   },
-  // 0188: ordem nova (laboratório ou campo → financeiro → coordenador do projeto)
+  // 0188/0190: ordem nova (laboratório ou campo → financeiro → coordenador do
+  // projeto → cotação de quem pediu → conferência do financeiro)
   aguardando_area: {
     acao: "Aprovar pelo laboratório ou campo",
     responsavel: "Coordenação do laboratório ou do campo",
@@ -41,17 +42,23 @@ const PASSOS: Record<string, ProximoPasso> = {
   aguardando_financeiro: {
     acao: "Escolher a fonte de pagamento e aprovar",
     responsavel: "Financeiro (função Administrativo)",
-    depois: "quem pediu faz a cotação, com 3 orçamentos; o coordenador do projeto dá a última aprovação.",
-  },
-  // 0189: a cotação de quem pediu, entre o financeiro e o coordenador do projeto
-  aguardando_cotacao: {
-    acao: "Fazer a cotação: 3 orçamentos e enviar",
-    responsavel: "Quem pediu (solicitante)",
-    depois: "o coordenador do projeto vê os 3 orçamentos e dá a última aprovação.",
+    depois: "o coordenador do projeto dá a última das três aprovações.",
   },
   aguardando_projeto: {
     acao: "Aprovar pedido",
     responsavel: "Coordenador do projeto (sem projeto: Supervisão)",
+    depois: "quem pediu faz a cotação, com 3 orçamentos.",
+  },
+  // 0190: a cotação de quem pediu, depois das três aprovações
+  aguardando_cotacao: {
+    acao: "Fazer a cotação: 3 orçamentos e enviar",
+    responsavel: "Quem pediu (solicitante)",
+    depois: "o financeiro confere os 3 orçamentos e libera a compra.",
+  },
+  // 0190: a conferência do financeiro libera a compra
+  aguardando_conferencia: {
+    acao: "Conferir a cotação e liberar a compra",
+    responsavel: "Financeiro (função Administrativo)",
     depois: "a compra fica liberada para Compras fechar.",
   },
   em_validacao: {
@@ -133,7 +140,7 @@ export type ContextoProximoPasso = {
   cicloAbreEm?: string | null;
   /** 0188: quem aprova pelo financeiro (nomes da função Administrativo) */
   financeiro?: string | null;
-  /** 0189: quem pediu, que faz a cotação */
+  /** 0189/0190: quem pediu, que faz a cotação depois das três aprovações */
   solicitante?: string | null;
 };
 
@@ -196,7 +203,7 @@ function proximoPassoFluxoNovo(status: string, contexto: ContextoProximoPasso): 
     return {
       acao: "Enviar para aprovação",
       responsavel: "Solicitante",
-      depois: "o laboratório ou campo aprova ou devolve; depois o financeiro, a sua cotação e o coordenador do projeto.",
+      depois: "o laboratório ou campo aprova ou devolve; depois o financeiro e o coordenador do projeto. Então você faz a cotação.",
     };
   }
   if (status === "ajuste_solicitante") return PASSOS.ajuste_solicitante;
@@ -218,6 +225,10 @@ function proximoPassoFluxoNovo(status: string, contexto: ContextoProximoPasso): 
   if (status === "aguardando_cotacao") {
     const quem = contexto.solicitante?.trim();
     return { ...PASSOS.aguardando_cotacao, responsavel: quem ? `${quem} (quem pediu)` : PASSOS.aguardando_cotacao.responsavel };
+  }
+  if (status === "aguardando_conferencia") {
+    const nomes = contexto.financeiro?.trim();
+    return { ...PASSOS.aguardando_conferencia, responsavel: nomes ? `${nomes} (financeiro)` : PASSOS.aguardando_conferencia.responsavel };
   }
   if (status === "aguardando_projeto") {
     const nome = contexto.coordenador?.trim();

@@ -215,9 +215,9 @@ export function PedidoInternoAcoes({
   semDocumentoFiscal?: boolean;
   /** 0188 (ordem nova): o usuário decide a aprovação em que o pedido está */
   podeDecidirVez?: boolean;
-  /** 0189: quem pediu (ou o substituto) envia a cotação ao coordenador do projeto */
+  /** 0190: quem pediu (ou o substituto) envia a cotação ao financeiro */
   podeCotar?: boolean;
-  /** 0189: o que falta na cotação (3 orçamentos com documento); null quando completa */
+  /** 0189/0190: o que falta na cotação (3 orçamentos com documento; na conferência, um escolhido); null quando completa */
   motivoCotacao?: string | null;
   /** 0188: tem "Aprovar pedidos", mas a vez é de outra pessoa (o texto diz de quem) */
   motivoSemDecisaoVez?: string | null;
@@ -245,7 +245,7 @@ export function PedidoInternoAcoes({
         />
       )}
 
-      {/* 0188: ordem nova — laboratório ou campo, financeiro, coordenador do projeto */}
+      {/* 0190: ordem nova — laboratório ou campo, financeiro, coordenador do projeto; depois da cotação, a conferência do financeiro */}
       {emAprovacaoFluxoNovo(status) && podeDecidirVez && (
         <>
           {status === "aguardando_financeiro" ? (
@@ -285,14 +285,24 @@ export function PedidoInternoAcoes({
                 </label>
               </div>
             </Botao>
+          ) : status === "aguardando_conferencia" ? (
+            // 0190: o financeiro confere a cotação; a compra nasce aqui
+            <Botao
+              pedidoId={pedidoId}
+              action={decidirAprovacaoPedido}
+              label="Liberar a compra"
+              disabled={Boolean(motivoCotacao) || Boolean(motivoProprioPedido)}
+              disabledReason={motivoCotacao ?? motivoProprioPedido ?? undefined}
+            >
+              <input type="hidden" name="decisao" value="aprovado" />
+            </Botao>
           ) : (
             <Botao
               pedidoId={pedidoId}
               action={decidirAprovacaoPedido}
               label={status === "aguardando_area" ? "Aprovar pelo laboratório ou campo" : "Aprovar pedido"}
-              // 0189: o coordenador do projeto aprova vendo a cotação completa
-              disabled={Boolean(motivoProprioPedido) || (status === "aguardando_projeto" && Boolean(motivoCotacao))}
-              disabledReason={motivoProprioPedido ?? (status === "aguardando_projeto" ? motivoCotacao ?? undefined : undefined)}
+              disabled={Boolean(motivoProprioPedido)}
+              disabledReason={motivoProprioPedido ?? undefined}
             >
               <input type="hidden" name="decisao" value="aprovado" />
             </Botao>
@@ -300,9 +310,12 @@ export function PedidoInternoAcoes({
           <Botao
             pedidoId={pedidoId}
             action={decidirAprovacaoPedido}
-            label="Devolver ao solicitante"
+            // 0190: na conferência, devolve só a cotação; as três aprovações ficam
+            label={status === "aguardando_conferencia" ? "Devolver a cotação" : "Devolver ao solicitante"}
             variant="aviso"
-            comentarioPlaceholder="O que corrigir (obrigatório)"
+            comentarioPlaceholder={
+              status === "aguardando_conferencia" ? "O que corrigir na cotação (obrigatório)" : "O que corrigir (obrigatório)"
+            }
           >
             <input type="hidden" name="decisao" value="devolvido" />
           </Botao>
@@ -319,12 +332,12 @@ export function PedidoInternoAcoes({
         <p className="max-w-80 text-xs text-muted-foreground">{motivoSemDecisaoVez}</p>
       )}
 
-      {/* 0189: a cotação, entre o financeiro e o coordenador do projeto */}
+      {/* 0190: a cotação, depois das três aprovações; vai para a conferência do financeiro */}
       {naCotacaoFluxoNovo(status) && podeCotar && (
         <Botao
           pedidoId={pedidoId}
           action={enviarCotacao}
-          label="Enviar cotação ao coordenador do projeto"
+          label="Enviar cotação ao financeiro"
           disabled={Boolean(motivoCotacao)}
           disabledReason={motivoCotacao ?? undefined}
         />

@@ -271,7 +271,7 @@ export async function criarPedidoInterno(_prev: FormState, formData: FormData): 
   // ajuste de 19/11/2026: orçamento prévio e termo de referência entram com o pedido
   // (tipo, título, arquivo, link e observação, como em "Registrar documento").
   // 0189 (relatório da Rafaela, 28/11/2026): os 3 orçamentos de fornecedores
-  // não vão mais no pedido; entram na cotação, depois da aprovação financeira.
+  // não vão mais no pedido; entram na cotação, depois das três aprovações (0190).
   const documentos = lerDocumentosNovoPedido(formData);
   const arquivosRecusados = motivoArquivosRecusados(
     documentos.flatMap((documento) => (documento.arquivo ? [documento.arquivo] : [])),
@@ -959,25 +959,39 @@ export async function decidirAprovacaoPedido(_prev: FormState, formData: FormDat
   revalidatePath("/pedido");
   revalidatePath(`/pedido/${pedidoId}`);
   revalidatePath("/compras");
-  if (decisao === "devolvido") return { ok: true, message: "Pedido devolvido a quem pediu, com o motivo." };
   const destino = (data as { status_destino?: string } | null)?.status_destino;
+  if (decisao === "devolvido") {
+    // 0190: na conferência, volta só a cotação; as três aprovações ficam
+    return {
+      ok: true,
+      message:
+        destino === "aguardando_cotacao"
+          ? "Cotação devolvida a quem pediu, com o motivo. As três aprovações continuam valendo."
+          : "Pedido devolvido a quem pediu, com o motivo.",
+    };
+  }
+  // 0190: laboratório ou campo, financeiro, coordenador do projeto; depois a
+  // cotação de quem pediu e a conferência do financeiro, que libera a compra
   return {
     ok: true,
     message:
       destino === "aguardando_financeiro"
         ? "Aprovado. Agora é a vez do financeiro."
-        : destino === "aguardando_cotacao"
-          ? "Aprovado, com a fonte de pagamento. Agora quem pediu faz a cotação, com os 3 orçamentos."
-          : destino === "aguardando_projeto"
-            ? "Aprovado. Agora é a vez do coordenador do projeto."
-            : "Aprovado. O pedido está liberado para a compra.",
+        : destino === "aguardando_projeto"
+          ? "Aprovado, com a fonte de pagamento. Agora é a vez do coordenador do projeto."
+          : destino === "aguardando_cotacao"
+            ? "Aprovado. As três aprovações foram dadas: agora quem pediu faz a cotação, com os 3 orçamentos."
+            : destino === "aguardando_conferencia"
+              ? "Aprovado. A cotação já tinha sido enviada: agora o financeiro confere e libera a compra."
+              : "Cotação conferida. A compra está liberada.",
   };
 }
 
 /**
- * 0189 (relatório da Rafaela, 28/11/2026): quem pediu envia a cotação (3
- * orçamentos de fornecedores diferentes, com documento) ao coordenador do
- * projeto. O banco confere quem envia e o que falta (enviar_cotacao_pedido).
+ * 0189/0190 (Rafaela, 01/12/2026): depois das três aprovações, quem pediu
+ * envia a cotação (3 orçamentos de fornecedores diferentes, com documento) ao
+ * financeiro, que confere e libera a compra. O banco confere quem envia e o
+ * que falta (enviar_cotacao_pedido).
  */
 export async function enviarCotacao(_prev: FormState, formData: FormData): Promise<FormState> {
   const pedidoId = numero(formData, "pedido_interno_id");
@@ -1002,8 +1016,8 @@ export async function enviarCotacao(_prev: FormState, formData: FormData): Promi
   return {
     ok: true,
     message: escolhido
-      ? `Cotação enviada, com ${escolhido} escolhido. Agora é a vez do coordenador do projeto.`
-      : "Cotação enviada. Agora é a vez do coordenador do projeto.",
+      ? `Cotação enviada, com ${escolhido} escolhido. Agora o financeiro confere e libera a compra.`
+      : "Cotação enviada. Agora o financeiro confere e libera a compra.",
   };
 }
 
@@ -1599,7 +1613,7 @@ export async function cancelarPedidoInterno(_prev: FormState, formData: FormData
 /** D2 (0171): registra um orçamento no pedido (fornecedor, valor, prazo, documento). */
 /**
  * Orçamentos: quem conduz a compra (pedido.aprovar) e, na ordem nova, quem
- * pede, na cotação depois do financeiro (0189) e no ajuste. O banco confere o
+ * pede, na cotação depois das três aprovações (0190) e no ajuste. O banco confere o
  * caso (RLS e proteger_cotacao): pedido da ordem antiga, só quem conduz.
  */
 async function podeRegistrarOrcamentos() {

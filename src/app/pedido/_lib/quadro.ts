@@ -15,7 +15,13 @@ import {
   termoDeReferencia,
   type RegistroAprovacao,
 } from "@/lib/pedido/quadro-aprovacoes";
-import { emAprovacaoFluxoNovo, naCotacaoFluxoNovo, pedidoDoFluxoNovo, pedidoInternoNumero } from "@/lib/pedido/status";
+import {
+  emAprovacaoFluxoNovo,
+  naConferenciaFluxoNovo,
+  naCotacaoFluxoNovo,
+  pedidoDoFluxoNovo,
+  pedidoInternoNumero,
+} from "@/lib/pedido/status";
 import { formatDate, formatDateTime } from "@/lib/formatters";
 
 export type PedidoParaQuadro = {
@@ -30,6 +36,8 @@ export type PedidoParaQuadro = {
   fluxo?: number | null;
   aprovacao_financeiro_em?: string | null;
   aprovacao_financeiro_por?: string | null;
+  cotacao_conferida_em?: string | null;
+  cotacao_conferida_por?: string | null;
   criado_em: string;
   projetoNome: string;
   pedidos_internos_itens?: Array<{ especificacao?: string | null }> | null;
@@ -103,14 +111,19 @@ export async function montarLinhasQuadro({
     const fluxoNovo = pedidoDoFluxoNovo(p);
     if (fluxoNovo) {
       // 0188: ordem nova — a vez de cada coordenação vem da regra do banco
-      if (emAprovacaoFluxoNovo(p.status) && usuarioDecide(idsDaVezFluxoNovo(ap, p.status), usuarioId, substituto)) {
+      if (naConferenciaFluxoNovo(p.status)) {
+        // 0190: o financeiro confere os 3 orçamentos no pedido, onde vê cada documento
+        if (usuarioDecide(idsDaVezFluxoNovo(ap, p.status), usuarioId, substituto)) {
+          decisao = { chave: "cotacao", noPedido: `/pedido/${p.id}`, rotuloNoPedido: "Conferir a cotação e liberar a compra" };
+        }
+      } else if (emAprovacaoFluxoNovo(p.status) && usuarioDecide(idsDaVezFluxoNovo(ap, p.status), usuarioId, substituto)) {
         const chave = p.status === "aguardando_area" ? "laboratorio" : p.status === "aguardando_financeiro" ? "financeiro" : "projeto";
         decisao = { chave, fluxoNovo: true };
       } else if (naCotacaoFluxoNovo(p.status)) {
-        // 0189: a cotação não é decisão do quadro; quem pediu (ou o substituto) a faz no pedido
+        // a cotação não é decisão do quadro; quem pediu (ou o substituto) a faz no pedido
         const quemPediu = (p.solicitante ?? "").trim().toLowerCase();
         if (substituto || (quemPediu && quemPediu === (emailUsuario ?? "").trim().toLowerCase())) {
-          decisao = { chave: "projeto", noPedido: `/pedido/${p.id}`, rotuloNoPedido: "Fazer a cotação (3 orçamentos)" };
+          decisao = { chave: "cotacao", noPedido: `/pedido/${p.id}`, rotuloNoPedido: "Fazer a cotação (3 orçamentos)" };
         }
       }
     } else if (p.status === "em_validacao" && usuarioDecide(ap?.coordenador?.ids, usuarioId, substituto)) {
@@ -127,6 +140,12 @@ export async function montarLinhasQuadro({
       projeto: ap?.coordenador?.nome ?? null,
       laboratorio: ap?.laboratorio?.nome ?? area?.coordenador_nome ?? null,
       financeiro: fluxoNovo ? ap?.financeiro?.nome ?? "Administrativo" : "Administrativo",
+      // 0190: na cotação, quem pediu; na conferência, o financeiro
+      cotacao: !fluxoNovo
+        ? "Compras"
+        : naCotacaoFluxoNovo(p.status)
+          ? nome(p.solicitante)
+          : ap?.financeiro?.nome ?? "o financeiro",
     };
 
     const linha: LinhaQuadro = {

@@ -11,7 +11,7 @@ import {
 } from "@/lib/pedido/ciclo";
 import { PedidoInternoCabecalhoAcoes } from "@/components/pedido/PedidoInternoCabecalhoAcoes";
 import { PedidoUrgenciaDefinir } from "@/components/pedido/PedidoUrgenciaDefinir";
-import { pedidoInternoNumero, type pedidoInternoSituacao } from "@/lib/pedido/status";
+import { pedidoDoFluxoNovo, pedidoInternoNumero, type pedidoInternoSituacao } from "@/lib/pedido/status";
 import { formatDate, formatDateTime } from "@/lib/formatters";
 import { URGENCIA_LABEL, type PedidoDetalhe } from "@/lib/pedido/detalhe";
 import type { AreaPedido } from "@/lib/pedido/areas";
@@ -53,13 +53,13 @@ export function PedidoCabecalho({
   podeDefinirUrgencia,
 }: Props) {
   const urgente = ehUrgente(pedido.urgencia);
-  const antesDoCiclo = ["rascunho", "em_validacao", "ajuste_solicitante", "ajuste_compras", "validado", "aguardando_area", "aguardando_financeiro", "aguardando_cotacao", "aguardando_projeto"].includes(pedido.status);
+  const antesDoCiclo = ["rascunho", "em_validacao", "ajuste_solicitante", "ajuste_compras", "validado", "aguardando_area", "aguardando_financeiro", "aguardando_projeto", "aguardando_cotacao", "aguardando_conferencia"].includes(pedido.status);
   const hoje = dataEmBrasilia(new Date());
   // rodada 12: no topo fica a etiqueta curta; a frase inteira vai para o "?" (e para o leitor de tela)
   const ciclo = pedido.ciclo_pagamento
     ? {
         curto: `Ciclo de ${rotuloCiclo(pedido.ciclo_pagamento)}${urgente ? " (urgente)" : ""}${cicloTravadoAte ? ` · segue em ${rotuloData(cicloTravadoAte)}` : ""}`,
-        completo: `${datasCiclo.solicitadoEm ? `Solicitado em ${rotuloData(dataEmBrasilia(new Date(datasCiclo.solicitadoEm)))} · ` : ""}${datasCiclo.aprovadoEm ? `Aprovado pela coordenação em ${rotuloData(dataEmBrasilia(new Date(datasCiclo.aprovadoEm)))} (esta data define o ciclo) · ` : ""}Ciclo de compras: ${rotuloCiclo(pedido.ciclo_pagamento)}${urgente ? " (urgente)" : ""} · prazo ${rotuloPrazo(prazoDoCiclo(pedido.ciclo_pagamento))}.${cicloTravadoAte ? ` Segue para compras a partir de ${rotuloData(cicloTravadoAte)}.` : ""}`,
+        completo: `${datasCiclo.solicitadoEm ? `Solicitado em ${rotuloData(dataEmBrasilia(new Date(datasCiclo.solicitadoEm)))} · ` : ""}${datasCiclo.aprovadoEm ? `${pedidoDoFluxoNovo(pedido) ? "Compra liberada" : "Aprovado pela coordenação"} em ${rotuloData(dataEmBrasilia(new Date(datasCiclo.aprovadoEm)))} (esta data define o ciclo) · ` : ""}Ciclo de compras: ${rotuloCiclo(pedido.ciclo_pagamento)}${urgente ? " (urgente)" : ""} · prazo ${rotuloPrazo(prazoDoCiclo(pedido.ciclo_pagamento))}.${cicloTravadoAte ? ` Segue para compras a partir de ${rotuloData(cicloTravadoAte)}.` : ""}`,
       }
     : antesDoCiclo
       ? { curto: resumoCicloHoje(hoje, urgente), completo: explicarCicloHoje(hoje, urgente) }

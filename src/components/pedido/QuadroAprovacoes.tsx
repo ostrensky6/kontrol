@@ -168,6 +168,14 @@ const ACOES: Record<
   },
   // no fluxo de hoje o financeiro decide depois de Compras formalizar: a correção volta a Compras
   financeiro: { aprovar: aprovarAnaliseAdministrativa, devolver: devolverParaCompras, devolverPara: "a Compras" },
+  // 0190: a conferência da cotação é feita no pedido (link), onde se veem os 3 orçamentos
+  cotacao: {
+    aprovar: decidirAprovacaoPedido,
+    devolver: decidirAprovacaoPedido,
+    devolverPara: "a quem pediu",
+    extraAprovar: { decisao: "aprovado" },
+    extraDevolver: { decisao: "devolvido" },
+  },
 };
 
 /** 0188: na ordem nova as três coordenações decidem pela mesma ação; a devolução vai a quem pediu. */
@@ -354,7 +362,7 @@ function colunas(temDecisao: boolean, fontes: string[]): ColumnDef<LinhaQuadro, 
       ),
     },
     {
-      // solicitante e data juntos: sobra largura para as três aprovações
+      // solicitante e data juntos: sobra largura para as aprovações e a cotação
       id: "solicitante",
       accessorFn: (l) => `${l.dataOrdem} ${l.solicitante}`,
       header: "Solicitante e data",
@@ -479,7 +487,7 @@ export function QuadroAprovacoes({ linhas, fontes = [] }: { linhas: LinhaQuadro[
               {l.solicitante} · {l.data}
             </span>
             <span className="block text-xs text-foreground">{l.itens}</span>
-            <span className="grid grid-cols-3 gap-1">
+            <span className="grid grid-cols-4 gap-1">
               {COLUNAS_QUADRO.map((c) => (
                 <span key={c.chave} className="flex flex-col items-center">
                   <span className="text-xs text-muted-foreground">{c.tituloCurto}</span>

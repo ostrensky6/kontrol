@@ -2,13 +2,14 @@ import { expect, test, type Page } from "@playwright/test";
 import { completarParaOrdemNova, registrarTresOrcamentos } from "./ajudas/novo-pedido";
 
 /**
- * Ordem nova das aprovações (Antonio, 27/11/2026; banco em 0188 e 0189): o
- * pedido vai com o orçamento prévio e passa pelo laboratório ou campo e pelo
- * financeiro (que escolhe a fonte de pagamento); depois quem pediu faz a
- * cotação (3 orçamentos de fornecedores diferentes, com documento) e, por
- * último, o coordenador do projeto aprova vendo os 3. Devolver (amarelo) deixa
- * corrigir sem perder as aprovações já dadas. As regras completas (quem decide
- * cada vez, o que trava) estão no teste SQL da 0188 e 0189.
+ * Ordem nova das aprovações (Antonio, 27/11/2026; ordem da Rafaela em
+ * 01/12/2026; banco em 0188, 0189 e 0190): o pedido vai com o orçamento prévio
+ * e passa pelo laboratório ou campo, pelo financeiro (que escolhe a fonte de
+ * pagamento) e, por último, pelo coordenador do projeto. Depois quem pediu faz
+ * a cotação (3 orçamentos de fornecedores diferentes, com documento) e o
+ * financeiro confere e libera a compra. Devolver (amarelo) deixa corrigir sem
+ * perder as aprovações já dadas. As regras completas (quem decide cada vez, o
+ * que trava) estão no teste SQL da 0188 a 0190.
  *
  * Cada roteiro cria o próprio pedido: os do seed seguem a ordem antiga.
  */
@@ -37,23 +38,25 @@ async function novoPedidoEnviado(page: Page, titulo: string) {
 
 const status = (page: Page, rotulo: string) => page.getByText(rotulo, { exact: true }).first();
 
-/** Laboratório ou campo e financeiro (com a fonte): o pedido chega à cotação. */
+/** As três aprovações (laboratório ou campo, financeiro com a fonte, projeto): o pedido chega à cotação. */
 async function ateACotacao(page: Page, fonte = "Ineo") {
   await page.getByRole("button", { name: "Aprovar pelo laboratório ou campo" }).click();
   await expect(status(page, "Aguardando financeiro")).toBeVisible();
   await page.getByRole("combobox", { name: "Fonte de pagamento" }).selectOption(fonte);
   await page.getByRole("button", { name: "Aprovar com esta fonte" }).click();
+  await expect(status(page, "Aguardando coordenador do projeto")).toBeVisible();
+  await page.getByRole("button", { name: "Aprovar pedido" }).click();
   await expect(status(page, "Cotação com o solicitante")).toBeVisible();
 }
 
-/** Quem pediu registra os 3 orçamentos e envia a cotação ao coordenador do projeto. */
+/** Quem pediu registra os 3 orçamentos e envia a cotação ao financeiro. */
 async function fazerCotacao(page: Page) {
   await registrarTresOrcamentos(page);
-  await page.getByRole("button", { name: "Enviar cotação ao coordenador do projeto" }).click();
-  await expect(status(page, "Aguardando coordenador do projeto")).toBeVisible();
+  await page.getByRole("button", { name: "Enviar cotação ao financeiro" }).click();
+  await expect(status(page, "Conferência do financeiro")).toBeVisible();
 }
 
-test("pedido novo passa pelo laboratório ou campo, pelo financeiro com a fonte, pela cotação e pelo coordenador do projeto", async ({ page }) => {
+test("pedido novo passa pelo laboratório ou campo, pelo financeiro com a fonte, pelo coordenador do projeto, pela cotação e pela conferência do financeiro", async ({ page }) => {
   const titulo = `Kit para a ordem nova ${Date.now()}`;
   await novoPedidoEnviado(page, titulo);
 
@@ -70,22 +73,45 @@ test("pedido novo passa pelo laboratório ou campo, pelo financeiro com a fonte,
   await fonte.selectOption("Ineo");
   await page.getByRole("button", { name: "Aprovar com esta fonte" }).click();
 
-  // terceira: quem pediu faz a cotação; sem os 3 orçamentos com documento, o envio fica travado
+  // terceira e última aprovação: o coordenador do projeto, ainda sem a cotação
+  await expect(status(page, "Aguardando coordenador do projeto")).toBeVisible();
+  await expect(page.getByTestId("orcamentos-pedido")).toHaveCount(0);
+  await page.getByRole("button", { name: "Aprovar pedido" }).click();
+
+  // a cotação volta para quem pediu; sem os 3 orçamentos com documento, o envio fica travado
   await expect(status(page, "Cotação com o solicitante")).toBeVisible();
   await expect(page.getByTestId("vez")).toHaveText("Sua vez");
-  const enviar = page.getByRole("button", { name: "Enviar cotação ao coordenador do projeto" });
+  const enviar = page.getByRole("button", { name: "Enviar cotação ao financeiro" });
   await expect(enviar).toBeDisabled();
   await expect(page.getByText("A cotação precisa de 3 orçamentos de fornecedores diferentes. Faltam 3.").first()).toBeVisible();
   await registrarTresOrcamentos(page);
   await expect(enviar).toBeEnabled();
   await enviar.click();
 
-  // quarta e última: o coordenador do projeto vê os 3 orçamentos (o de menor valor ficou escolhido)
-  await expect(status(page, "Aguardando coordenador do projeto")).toBeVisible();
+  // por último, o financeiro confere os 3 orçamentos (o de menor valor ficou escolhido) e libera a compra
+  await expect(status(page, "Conferência do financeiro")).toBeVisible();
   await expect(page.getByTestId("orcamentos-pedido")).toContainText("3 de 3, escolhido: Loja Alfa E2E");
-  await page.getByRole("button", { name: "Aprovar pedido" }).click();
+  await page.getByRole("button", { name: "Liberar a compra" }).click();
   await expect(status(page, "Aprovado para compra")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Aprovar pedido" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Liberar a compra" })).toHaveCount(0);
+});
+
+test("na conferência, o financeiro devolve a cotação; quem pediu reenvia sem repetir as três aprovações", async ({ page }) => {
+  const titulo = `Kit para a conferência ${Date.now()}`;
+  await novoPedidoEnviado(page, titulo);
+  await ateACotacao(page);
+  await fazerCotacao(page);
+
+  await page.getByRole("button", { name: "Devolver a cotação" }).click();
+  await page.getByLabel("O que corrigir na cotação (obrigatório)").fill("O orçamento da Loja Gama veio sem o frete.");
+  await page.getByRole("button", { name: "Devolver a cotação" }).click();
+  await expect(status(page, "Cotação com o solicitante")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Aprovar pelo laboratório ou campo" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Enviar cotação ao financeiro" }).click();
+  await expect(status(page, "Conferência do financeiro")).toBeVisible();
+  await page.getByRole("button", { name: "Liberar a compra" }).click();
+  await expect(status(page, "Aprovado para compra")).toBeVisible();
 });
 
 test("devolver no financeiro deixa corrigir e o reenvio volta ao financeiro, sem repetir o laboratório", async ({ page }) => {
@@ -122,8 +148,11 @@ test("quadro de aprovações decide a vez de cada coordenação, com a fonte no 
   await linha.getByRole("combobox", { name: /^Fonte de pagamento do pedido Nº \d+$/ }).selectOption("Funpar");
   await linha.getByRole("button", { name: /^Aprovar o pedido Nº \d+ \(Coordenação financeira\)$/ }).click();
   await expect(linha.getByRole("button", { name: /Coordenação financeira do pedido Nº \d+: Aprovado/ })).toBeVisible();
-  // 0189: o coordenador do projeto vem depois da cotação, que quem pediu faz no pedido
-  await expect(linha.getByRole("button", { name: /Coordenação do projeto do pedido Nº \d+: Depois da cotação/ })).toBeVisible();
+  // 0190: o coordenador do projeto dá a última das três; depois, quem pediu faz a cotação no pedido
+  await expect(linha.getByRole("button", { name: /Coordenação do projeto do pedido Nº \d+: Aguardando/ })).toBeVisible();
+  await expect(linha.getByRole("button", { name: /Cotação e conferência do financeiro do pedido Nº \d+: Depois das três/ })).toBeVisible();
+  await linha.getByRole("button", { name: /^Aprovar o pedido Nº \d+ \(Coordenação do projeto\)$/ }).click();
+  await expect(linha.getByRole("button", { name: /Cotação e conferência do financeiro do pedido Nº \d+: Com quem pediu/ })).toBeVisible();
   await expect(linha.getByRole("link", { name: "Fazer a cotação (3 orçamentos)" })).toHaveAttribute("href", /\/pedido\/\d+$/);
 });
 

@@ -154,20 +154,22 @@ test("item nunca comprado: quem pede descreve, a compra cadastra o insumo pelo p
   await expect(page.getByRole("status").filter({ hasText: /^0 de \d+$/ })).toBeVisible();
   await expect(page.getByRole("row", { name: new RegExp(insumoNome) })).toHaveCount(0);
 
-  // ---- 4. com o item ligado, o financeiro aprova com a fonte, quem pediu faz a cotação (0189),
-  //         o coordenador do projeto dá a última aprovação e a compra formal leva o insumo
+  // ---- 4. com o item ligado, o financeiro aprova com a fonte, o coordenador do projeto dá a
+  //         última das três aprovações, quem pediu faz a cotação e o financeiro a confere (0190);
+  //         a compra formal leva o insumo
   await page.goto(`/pedido/${pedidoId}`);
   await expect(page.getByText("Parte desta tela não carregou")).toHaveCount(0);
   await expect(page.getByText(`vinculado: ${insumoNome}`)).toBeVisible();
   await expect(page.getByText(/Há 1 item novo, ainda sem cadastro/)).toHaveCount(0);
   await page.getByRole("combobox", { name: "Fonte de pagamento" }).selectOption("Ineo");
-  await avancar(page, cliente, pedidoId, "Aprovar com esta fonte", "aguardando_cotacao");
+  await avancar(page, cliente, pedidoId, "Aprovar com esta fonte", "aguardando_projeto");
+  await avancar(page, cliente, pedidoId, "Aprovar pedido", "aguardando_cotacao");
   await registrarTresOrcamentos(page, ["360.00", "390.00", "420.00"], [`Loja A item novo ${sufixo}`, `Loja B item novo ${sufixo}`, `Loja C item novo ${sufixo}`]);
-  await avancar(page, cliente, pedidoId, "Enviar cotação ao coordenador do projeto", "aguardando_projeto");
-  await avancar(page, cliente, pedidoId, "Aprovar pedido", "aprovado_para_compra");
+  await avancar(page, cliente, pedidoId, "Enviar cotação ao financeiro", "aguardando_conferencia");
+  await avancar(page, cliente, pedidoId, "Liberar a compra", "aprovado_para_compra");
   const { data: formalizado } = await cliente.from("pedidos_internos").select("pedido_compra_id").eq("id", pedidoId).single();
   const compraId = Number((formalizado as { pedido_compra_id: number | null } | null)?.pedido_compra_id);
-  expect(compraId, "a última aprovação cria a compra formal").toBeGreaterThan(0);
+  expect(compraId, "a conferência do financeiro cria a compra formal").toBeGreaterThan(0);
   const { data: itensDaCompra } = await cliente.from("pedidos_compra_itens").select("insumo_id, quantidade, quantidade_em").eq("pedido_id", compraId);
   expect(
     (itensDaCompra ?? []).map((linha) => {

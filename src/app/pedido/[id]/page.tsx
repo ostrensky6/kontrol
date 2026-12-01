@@ -220,7 +220,7 @@ export default async function PedidoInternoDetalhe({
     ? await lerPendenciaPagamento(supabase, pedidoId)
     : null;
   // D2 (0171): três orçamentos de fornecedores diferentes e um escolhido
-  // 0189: na ordem nova eles entram na cotação, depois do financeiro
+  // 0190: na ordem nova eles entram na cotação, depois das três aprovações
   const comOrcamentos = fluxoNovo ? pedido.status !== "cancelado" : ETAPAS_COM_ORCAMENTOS.includes(pedido.status);
   const orcamentos = comOrcamentos ? await lerOrcamentos(supabase, pedidoId) : null;
   // 0188: o financeiro escolhe a fonte de pagamento numa lista (Cadastros > Fontes de pagamento)
@@ -265,7 +265,7 @@ export default async function PedidoInternoDetalhe({
   const podeConfirmar =
     (podeRegistrarRecebimento || podeGerir) && podeConfirmarEntrega(pedido, linhas);
   // Antes da compra, aponta outra marca do mesmo tipo técnico que já tem saldo (item 8).
-  const antesDaCompra = ["rascunho", "em_validacao", "validado", "ajuste_solicitante", "ajuste_compras", "aguardando_area", "aguardando_financeiro", "aguardando_cotacao", "aguardando_projeto"].includes(String(pedido.status));
+  const antesDaCompra = ["rascunho", "em_validacao", "validado", "ajuste_solicitante", "ajuste_compras", "aguardando_area", "aguardando_financeiro", "aguardando_projeto", "aguardando_cotacao", "aguardando_conferencia"].includes(String(pedido.status));
   const { equivalentes } = antesDaCompra
     ? await lerEquivalentesComSaldo(supabase, linhas.map((l) => l.insumo_id).filter((id): id is number => id != null))
     : { equivalentes: new Map<number, never[]>() };

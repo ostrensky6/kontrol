@@ -60,7 +60,7 @@ type Props = {
   /** 0188: ordem nova das aprovações */
   fluxoNovo?: boolean;
   podeDecidirVez?: boolean;
-  /** 0189: quem pediu (ou o substituto) faz a cotação depois do financeiro */
+  /** 0190: quem pediu (ou o substituto) faz a cotação depois das três aprovações */
   podeCotar?: boolean;
   motivoSemDecisaoVez?: string | null;
   fontes?: { nome: string; descricao?: string | null }[];
@@ -101,14 +101,18 @@ export function PedidoPainelAgora({
   motivoSemDecisaoVez = null,
   fontes = [],
 }: Props) {
-  // 0189: na ordem nova o quadro de orçamentos é o da cotação: aparece a partir
-  // dela (ou quando já há orçamentos, como no ajuste pedido pelo coordenador)
+  // 0189/0190: na ordem nova o quadro de orçamentos é o da cotação: aparece a
+  // partir dela, depois das três aprovações (ou quando já há orçamentos)
+  const naCotacaoOuConferencia = ["aguardando_cotacao", "aguardando_conferencia"].includes(pedido.status);
   const mostraOrcamentos =
-    comOrcamentos &&
-    (!fluxoNovo || ["aguardando_cotacao", "aguardando_projeto"].includes(pedido.status) || (orcamentos?.length ?? 0) > 0);
+    comOrcamentos && (!fluxoNovo || naCotacaoOuConferencia || (orcamentos?.length ?? 0) > 0);
+  // 0190: na conferência o financeiro libera a compra com a cotação completa e um orçamento escolhido
   const motivoCotacao =
-    fluxoNovo && ["aguardando_cotacao", "aguardando_projeto"].includes(pedido.status) && orcamentos
-      ? motivoCotacaoIncompleta(orcamentos)
+    fluxoNovo && naCotacaoOuConferencia && orcamentos
+      ? motivoCotacaoIncompleta(orcamentos) ??
+        (pedido.status === "aguardando_conferencia" && !orcamentos.some((o) => o.escolhida)
+          ? "Escolha um dos orçamentos antes de liberar a compra."
+          : null)
       : null;
   return (
     <div
@@ -251,11 +255,11 @@ export function PedidoPainelAgora({
           pedidoId={pedidoId}
           status={pedido.status}
           orcamentos={orcamentos}
-          // 0189: na ordem nova quem pede registra os orçamentos na cotação e no ajuste (o banco confere)
+          // 0189/0190: na ordem nova quem pede registra os orçamentos na cotação e no ajuste (o banco confere)
           podeGerir={fluxoNovo ? podeCotar || editavel : podeGerir}
           fluxoNovo={fluxoNovo}
-          // o coordenador do projeto pode trocar o escolhido, com justificativa
-          podeEscolherNaAprovacao={fluxoNovo && podeGerir && podeDecidirVez}
+          // 0190: o financeiro, na conferência, pode trocar o escolhido, com justificativa
+          podeEscolherNaAprovacao={fluxoNovo && podeGerir && podeDecidirVez && pedido.status === "aguardando_conferencia"}
           fornecedores={((fornecedores ?? []) as unknown as FornecedorRaw[])
             .filter((f): f is { id: number; nome: string } => typeof f.id === "number" && Boolean(f.nome))
             .map((f) => ({ id: f.id, nome: f.nome }))}
