@@ -25,21 +25,24 @@ const bruto = {
 const aprovadores = normalizarAprovadores(bruto)!;
 
 describe("ordem nova das aprovações (0188)", () => {
-  it("status novos têm rótulo; laboratório e financeiro na Aprovação, cotação e projeto na Cotação (0189)", () => {
+  it("status novos têm rótulo; as três aprovações na Aprovação, cotação e conferência na Cotação (0190)", () => {
     expect(pedidoInternoStatus("aguardando_area").label).toBe("Aguardando laboratório ou campo");
     expect(pedidoInternoStatus("aguardando_financeiro").label).toBe("Aguardando financeiro");
     expect(pedidoInternoStatus("aguardando_cotacao").label).toBe("Cotação com o solicitante");
     expect(pedidoInternoStatus("aguardando_projeto").label).toBe("Aguardando coordenador do projeto");
-    for (const status of ["aguardando_area", "aguardando_financeiro", "aguardando_projeto"]) {
+    expect(pedidoInternoStatus("aguardando_conferencia").label).toBe("Conferência do financeiro");
+    for (const status of ["aguardando_area", "aguardando_financeiro", "aguardando_projeto", "aguardando_conferencia"]) {
       expect(emAprovacaoFluxoNovo(status)).toBe(true);
     }
     expect(etapaDoPedido({ status: "aguardando_area" })).toBe("aprovacao");
     expect(etapaDoPedido({ status: "aguardando_financeiro" })).toBe("aprovacao");
+    expect(etapaDoPedido({ status: "aguardando_projeto" })).toBe("aprovacao");
     expect(etapaDoPedido({ status: "aguardando_cotacao" })).toBe("cotacao");
-    expect(etapaDoPedido({ status: "aguardando_projeto" })).toBe("cotacao");
+    expect(etapaDoPedido({ status: "aguardando_conferencia" })).toBe("cotacao");
     // a cotação não é aprovação: quem pediu registra os orçamentos e envia
     expect(emAprovacaoFluxoNovo("aguardando_cotacao")).toBe(false);
     expect(naCotacaoFluxoNovo("aguardando_cotacao")).toBe(true);
+    expect(naCotacaoFluxoNovo("aguardando_conferencia")).toBe(false);
     expect(emAprovacaoFluxoNovo("em_validacao")).toBe(false);
     expect(pedidoDoFluxoNovo({ fluxo: 2 })).toBe(true);
     expect(pedidoDoFluxoNovo({})).toBe(false);
@@ -52,6 +55,8 @@ describe("ordem nova das aprovações (0188)", () => {
     expect(idsDaVezFluxoNovo(aprovadores, "aguardando_financeiro")).toEqual(["fin"]);
     expect(idsDaVezFluxoNovo(aprovadores, "aguardando_projeto")).toEqual(["coord"]);
     expect(idsDaVezFluxoNovo(aprovadores, "aguardando_cotacao")).toEqual([]);
+    // 0190: a conferência da cotação é do financeiro
+    expect(idsDaVezFluxoNovo(aprovadores, "aguardando_conferencia")).toEqual(["fin"]);
     expect(idsDaVezFluxoNovo(aprovadores, "aprovado_para_compra")).toEqual([]);
   });
 
@@ -60,23 +65,27 @@ describe("ordem nova das aprovações (0188)", () => {
     expect(travaDoEnvio(semArea)).toBe("Escolha o laboratório ou o campo");
   });
 
-  it("'Quem aprova' mostra as três na ordem: feitas, a da vez e as que vêm depois", () => {
+  it("'Quem aprova' mostra as três na ordem e a conferência: feitas, a da vez e as que vêm depois", () => {
     const etapas = etapasAprovacao(aprovadores, { status: "aguardando_financeiro", aprovacao_area_por: "gisela@x" });
     expect(etapas.map((e) => [e.chave, e.situacao])).toEqual([
       ["laboratorio", "feita"],
       ["financeiro", "aguardando"],
       ["coordenador", "futura"],
+      ["conferencia", "futura"],
     ]);
     expect(etapas[0].detalhe).toBe("Aprovado por gisela@x.");
     const rascunho = etapasAprovacao(aprovadores, { status: "rascunho" });
-    expect(rascunho.map((e) => e.rotuloSituacao)).toEqual(["Depois do envio", "Depois da anterior", "Depois da cotação"]);
-    // 0189: na cotação, laboratório e financeiro feitos; o coordenador vem depois dela
+    expect(rascunho.map((e) => e.rotuloSituacao)).toEqual(["Depois do envio", "Depois da anterior", "Depois da anterior", "Depois da cotação"]);
+    // 0190: na cotação, as três aprovações feitas; a conferência do financeiro vem depois dela
     const cotacao = etapasAprovacao(aprovadores, { status: "aguardando_cotacao" });
     expect(cotacao.map((e) => [e.chave, e.situacao, e.rotuloSituacao])).toEqual([
       ["laboratorio", "feita", "Feita"],
       ["financeiro", "feita", "Feita"],
-      ["coordenador", "futura", "Depois da cotação"],
+      ["coordenador", "feita", "Feita"],
+      ["conferencia", "futura", "Depois da cotação"],
     ]);
+    const conferencia = etapasAprovacao(aprovadores, { status: "aguardando_conferencia" });
+    expect(conferencia.map((e) => e.situacao)).toEqual(["feita", "feita", "feita", "aguardando"]);
     const aprovado = etapasAprovacao(aprovadores, { status: "aprovado_para_compra" });
     expect(aprovado.every((e) => e.situacao === "feita")).toBe(true);
   });
@@ -105,12 +114,34 @@ describe("ordem nova das aprovações (0188)", () => {
     expect(reprovado.laboratorio.situacao).toBe("reprovado");
     expect(reprovado.financeiro.situacao).toBe("nao_se_aplica");
 
+    // 0190: o projeto aprova antes da cotação; a cotação e a conferência têm coluna própria
+    const noProjeto = colunasAprovacao({ status: "aguardando_projeto", fluxo: 2 }, registros.slice(0, 2));
+    expect([noProjeto.laboratorio.situacao, noProjeto.financeiro.situacao, noProjeto.projeto.situacao, noProjeto.cotacao.situacao]).toEqual(["aprovado", "aprovado", "aguardando", "futura"]);
+    expect(noProjeto.cotacao.rotulo).toBe("Depois das três");
+
     const naCotacao = colunasAprovacao({ status: "aguardando_cotacao", fluxo: 2 }, registros.slice(0, 2));
-    expect([naCotacao.laboratorio.situacao, naCotacao.financeiro.situacao, naCotacao.projeto.situacao]).toEqual(["aprovado", "aprovado", "futura"]);
-    expect(naCotacao.projeto.rotulo).toBe("Depois da cotação");
+    expect([naCotacao.laboratorio.situacao, naCotacao.financeiro.situacao, naCotacao.projeto.situacao]).toEqual(["aprovado", "aprovado", "aprovado"]);
+    expect(naCotacao.cotacao).toMatchObject({ situacao: "aguardando", rotulo: "Com quem pediu" });
+
+    const naConferencia = colunasAprovacao({ status: "aguardando_conferencia", fluxo: 2 }, registros.slice(0, 2));
+    expect(naConferencia.cotacao).toMatchObject({ situacao: "aguardando", rotulo: "Com o financeiro" });
+
+    // devolvida pelo financeiro na conferência: amarelo até quem pediu reenviar
+    const devolvida = colunasAprovacao({ status: "aguardando_cotacao", fluxo: 2 }, [
+      ...registros.slice(0, 2),
+      { etapa: "Cotação do solicitante", decisao: "registrado", status_origem: "aguardando_cotacao", criado_em: "2026-11-28T10:00:00Z" },
+      { etapa: "Conferência da cotação pelo financeiro", decisao: "devolvido", responsavel: "fin@x", comentario: "Falta o documento da Loja C", status_origem: "aguardando_conferencia", criado_em: "2026-11-28T11:00:00Z" },
+    ]);
+    expect(devolvida.cotacao).toMatchObject({ situacao: "devolvido", rotulo: "Devolvida", motivo: "Falta o documento da Loja C" });
+
+    const conferida = colunasAprovacao({ status: "aprovado_para_compra", fluxo: 2 }, [
+      ...registros.slice(0, 2),
+      { etapa: "Conferência da cotação pelo financeiro", decisao: "aprovado", responsavel: "fin@x", status_origem: "aguardando_conferencia", criado_em: "2026-11-28T12:00:00Z" },
+    ]);
+    expect(conferida.cotacao).toMatchObject({ situacao: "aprovado", rotulo: "Conferida", quem: "fin@x" });
 
     const liberado = colunasAprovacao({ status: "compra_fechada", fluxo: 2 }, []);
-    expect([liberado.laboratorio.situacao, liberado.financeiro.situacao, liberado.projeto.situacao]).toEqual(["aprovado", "aprovado", "aprovado"]);
+    expect([liberado.laboratorio.situacao, liberado.financeiro.situacao, liberado.projeto.situacao, liberado.cotacao.situacao]).toEqual(["aprovado", "aprovado", "aprovado", "aprovado"]);
   });
 
   it("próximo passo diz o nome de quem aprova em cada vez", () => {
@@ -127,7 +158,13 @@ describe("ordem nova das aprovações (0188)", () => {
       acao: "Fazer a cotação: 3 orçamentos e enviar",
       responsavel: "rafaela@x (quem pediu)",
     });
-    expect(proximoPasso({ status: "aguardando_financeiro", fluxo: 2 }).depois).toContain("quem pediu faz a cotação");
+    expect(proximoPasso({ status: "aguardando_financeiro", fluxo: 2 }).depois).toContain("coordenador do projeto");
+    expect(proximoPasso({ status: "aguardando_projeto", fluxo: 2 }).depois).toContain("quem pediu faz a cotação");
+    expect(proximoPasso({ status: "aguardando_cotacao", fluxo: 2 }).depois).toContain("o financeiro confere");
+    expect(proximoPasso({ status: "aguardando_conferencia", fluxo: 2 }, { financeiro: "Nathieli Cozer" })).toMatchObject({
+      acao: "Conferir a cotação e liberar a compra",
+      responsavel: "Nathieli Cozer (financeiro)",
+    });
     expect(proximoPasso({ status: "aprovado_para_compra", fluxo: 2 }, { cicloAbreEm: "2026-12-01" }).acao).toContain("Aguardar o ciclo");
   });
 
@@ -161,6 +198,19 @@ describe("ordem nova das aprovações (0188)", () => {
     expect(coordenador.vez).toEqual({ tom: "espera", rotulo: "Cotação com o solicitante", texto: null });
   });
 
+  it("0190: a conferência da cotação é do financeiro; os outros esperam", () => {
+    const base = { aprovadores, comoSubstituto: "como Administrador", podeGerir: true, rotuloStatus: "Conferência do financeiro" };
+    const pedido = { status: "aguardando_conferencia", fluxo: 2, solicitante: "rafaela@x" };
+    const financeiro = vezFluxoNovo({ ...base, pedido, usuarioId: "fin", emailUsuario: "fin@x", substituto: false });
+    expect(financeiro.podeDecidir).toBe(true);
+    expect(financeiro.podeCotar).toBe(false);
+    expect(financeiro.vez?.texto).toContain("libere a compra");
+    const dono = vezFluxoNovo({ ...base, pedido, usuarioId: "raf", emailUsuario: "rafaela@x", substituto: false });
+    expect(dono.podeDecidir).toBe(false);
+    expect(dono.podeCotar).toBe(false);
+    expect(dono.motivoSemDecisao).toContain("A vez é de Nathieli Cozer");
+  });
+
   it("0189: o que falta na cotação (3 fornecedores, 3 com documento)", () => {
     const orc = (id: number, fornecedor_nome: string, anexo_id: number | null) =>
       ({ id, fornecedor_nome, valor_total: 100 + id, anexo_id }) as unknown as Orcamento;
@@ -180,7 +230,16 @@ describe("ordem nova das aprovações (0188)", () => {
     expect(textoReenvio(mudou, { fluxoNovo: true })).toContain("três aprovações");
   });
 
-  it("o ciclo conta da aprovação do coordenador do projeto, na ordem nova", () => {
+  it("o ciclo conta da liberação da compra, na ordem nova (0190: na conferência do financeiro)", () => {
+    const datas0190 = datasDoCiclo(
+      [
+        { status_origem: "rascunho", status_destino: "aguardando_area", criado_em: "2026-12-01T10:00:00Z" },
+        { status_origem: "aguardando_projeto", status_destino: "aguardando_cotacao", criado_em: "2026-12-02T10:00:00Z" },
+        { status_origem: "aguardando_conferencia", status_destino: "aprovado_para_compra", criado_em: "2026-12-04T10:00:00Z" },
+      ],
+      "2026-12-01T12:00:00Z",
+    );
+    expect(datas0190).toEqual({ solicitadoEm: "2026-12-01T10:00:00Z", aprovadoEm: "2026-12-04T10:00:00Z" });
     const datas = datasDoCiclo(
       [
         { status_origem: "rascunho", status_destino: "aguardando_area", criado_em: "2026-11-05T10:00:00Z" },

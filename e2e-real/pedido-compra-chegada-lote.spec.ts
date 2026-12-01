@@ -165,12 +165,14 @@ test("pedido vira compra, a compra chega e a chegada vira lote no estoque", asyn
   await page.reload();
   await expect(page.getByText("Urgente: Roteiro automático: precisa seguir no mesmo dia.")).toBeVisible();
 
-  // ---- 3. 0188/0189: laboratório ou campo, financeiro (com a fonte da lista), a cotação de quem pediu
-  //         e, por último, o coordenador do projeto. A última aprovação cria a compra formal e a aprova junto (0170)
+  // ---- 3. 0188/0190: laboratório ou campo, financeiro (com a fonte da lista) e, por último, o
+  //         coordenador do projeto; depois a cotação de quem pediu e a conferência do financeiro,
+  //         que cria a compra formal e a aprova junto (0170)
   await avancar(page, cliente, pedidoId, "Aprovar pelo laboratório ou campo", "aguardando_financeiro");
   await page.getByRole("combobox", { name: "Fonte de pagamento" }).selectOption("Funpar");
   await page.getByLabel("Rubrica (opcional)").fill("Material de consumo");
-  await avancar(page, cliente, pedidoId, "Aprovar com esta fonte", "aguardando_cotacao");
+  await avancar(page, cliente, pedidoId, "Aprovar com esta fonte", "aguardando_projeto");
+  await avancar(page, cliente, pedidoId, "Aprovar pedido", "aguardando_cotacao");
   const { data: comFonte } = await cliente.from("pedidos_internos").select("fonte_recurso, rubrica").eq("id", pedidoId).single();
   expect(comFonte).toEqual({ fonte_recurso: "Funpar", rubrica: "Material de consumo" });
   // a cotação: os 3 orçamentos, cada um com o documento do fornecedor
@@ -179,7 +181,7 @@ test("pedido vira compra, a compra chega e a chegada vira lote no estoque", asyn
     [cotacoes[0].valor, cotacoes[1].valor, cotacoes[2].valor],
     [cotacoes[0].fornecedor, cotacoes[1].fornecedor, cotacoes[2].fornecedor],
   );
-  await avancar(page, cliente, pedidoId, "Enviar cotação ao coordenador do projeto", "aguardando_projeto");
+  await avancar(page, cliente, pedidoId, "Enviar cotação ao financeiro", "aguardando_conferencia");
   // os 3 orçamentos foram gravados com o documento de cada um; no envio da cotação, o de menor valor ficou escolhido
   const { data: orcamentosGravados } = await cliente
     .from("pedidos_internos_cotacoes")
@@ -198,10 +200,10 @@ test("pedido vira compra, a compra chega e a chegada vira lote no estoque", asyn
   ]);
 
   await expect(page.getByTestId("orcamentos-pedido")).toContainText(`escolhido: ${cotacoes[0].fornecedor}`);
-  await avancar(page, cliente, pedidoId, "Aprovar pedido", "aprovado_para_compra");
+  await avancar(page, cliente, pedidoId, "Liberar a compra", "aprovado_para_compra");
   const { data: formalizado } = await cliente.from("pedidos_internos").select("pedido_compra_id").eq("id", pedidoId).single();
   const compraId = Number((formalizado as { pedido_compra_id: number | null } | null)?.pedido_compra_id);
-  expect(compraId, "a última aprovação cria a compra formal").toBeGreaterThan(0);
+  expect(compraId, "a conferência do financeiro cria a compra formal").toBeGreaterThan(0);
 
   // ---- 4. compra única na tela (0170 e 0182): a compra é aprovada junto com o pedido e é
   //         conduzida no quadro "Compra" do pedido, sem ninguém abrir a tela da compra

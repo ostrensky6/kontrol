@@ -3178,6 +3178,8 @@ export type Database = {
           comprador_responsavel: string | null
           concluido_em: string | null
           conformidade_admin: string | null
+          cotacao_conferida_em: string | null
+          cotacao_conferida_por: string | null
           coordenador_projeto_email: string | null
           coordenador_projeto_nome: string | null
           criado_em: string
@@ -3246,6 +3248,8 @@ export type Database = {
           comprador_responsavel?: string | null
           concluido_em?: string | null
           conformidade_admin?: string | null
+          cotacao_conferida_em?: string | null
+          cotacao_conferida_por?: string | null
           coordenador_projeto_email?: string | null
           coordenador_projeto_nome?: string | null
           criado_em?: string
@@ -3314,6 +3318,8 @@ export type Database = {
           comprador_responsavel?: string | null
           concluido_em?: string | null
           conformidade_admin?: string | null
+          cotacao_conferida_em?: string | null
+          cotacao_conferida_por?: string | null
           coordenador_projeto_email?: string | null
           coordenador_projeto_nome?: string | null
           criado_em?: string

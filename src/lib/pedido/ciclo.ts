@@ -163,7 +163,8 @@ export function datasDoCiclo(
   aprovacoes: readonly { status_origem: string | null; status_destino: string | null; criado_em: string }[],
   aprovacaoLaboratorioEm?: string | null,
 ): { solicitadoEm: string | null; aprovadoEm: string | null } {
-  // 0188: na ordem nova, o envio vai para "aguardando_area" e a última aprovação (projeto) define o ciclo
+  // 0188: na ordem nova, o envio vai para "aguardando_area"; a liberação da compra define o ciclo
+  // (0190: na conferência da cotação pelo financeiro; antes, na aprovação do projeto)
   const envios = aprovacoes
     .filter((a) => a.status_destino === "em_validacao" || a.status_destino === "aguardando_area")
     .map((a) => a.criado_em)
@@ -172,7 +173,8 @@ export function datasDoCiclo(
     .filter(
       (a) =>
         (a.status_origem === "em_validacao" && a.status_destino === "validado") ||
-        (a.status_origem === "aguardando_projeto" && a.status_destino === "aprovado_para_compra"),
+        (a.status_origem === "aguardando_projeto" && a.status_destino === "aprovado_para_compra") ||
+        (a.status_origem === "aguardando_conferencia" && a.status_destino === "aprovado_para_compra"),
     )
     .map((a) => a.criado_em)
     .sort();

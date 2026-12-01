@@ -100,7 +100,7 @@ export function travaDoEnvio(aprovadores: AprovadoresPedido | null): string | nu
 }
 
 export type EtapaAprovacao = {
-  chave: "coordenador" | "laboratorio" | "financeiro";
+  chave: "coordenador" | "laboratorio" | "financeiro" | "conferencia";
   titulo: string;
   quem: string;
   situacao: "feita" | "aguardando" | "futura" | "travada";
@@ -120,24 +120,24 @@ type PedidoEtapas = {
   natureza?: string | null;
 };
 
-const ORDEM_FLUXO_NOVO = ["aguardando_area", "aguardando_financeiro", "aguardando_projeto"] as const;
+const ORDEM_FLUXO_NOVO = ["aguardando_area", "aguardando_financeiro", "aguardando_projeto", "aguardando_conferencia"] as const;
 
 /**
- * 0188: as três aprovações da ordem nova, na ordem em que acontecem —
- * laboratório ou campo, financeiro, coordenador do projeto. 0189: entre o
- * financeiro e o coordenador, a cotação de quem pediu (não é aprovação).
+ * 0188/0190: as decisões da ordem nova, na ordem em que acontecem —
+ * laboratório ou campo, financeiro, coordenador do projeto e, depois da
+ * cotação de quem pediu (que não é aprovação), a conferência do financeiro.
  */
 function etapasFluxoNovo(aprovadores: AprovadoresPedido, pedido: PedidoEtapas): EtapaAprovacao[] {
   const antes = ANTES_DA_VALIDACAO.includes(pedido.status);
-  // 0189: na cotação, laboratório e financeiro já aprovaram; o coordenador vem depois dela
+  // 0190: na cotação, as três aprovações já foram dadas; a conferência vem depois dela
   const naCotacao = pedido.status === "aguardando_cotacao";
-  const posicao = naCotacao ? 2 : (ORDEM_FLUXO_NOVO as readonly string[]).indexOf(pedido.status);
+  const posicao = naCotacao ? 3 : (ORDEM_FLUXO_NOVO as readonly string[]).indexOf(pedido.status);
   const depoisDeTodas = !antes && posicao < 0;
   const situacaoDe = (indice: number, trava: string | null, feita: boolean) => {
     if (trava && antes) return { situacao: "travada" as const, rotulo: "Trava o envio" };
     if (feita || depoisDeTodas || (posicao >= 0 && indice < posicao)) return { situacao: "feita" as const, rotulo: "Feita" };
     if (indice === posicao && !naCotacao) return { situacao: "aguardando" as const, rotulo: "Aguardando" };
-    const rotulo = indice === 0 ? "Depois do envio" : indice === 2 ? "Depois da cotação" : "Depois da anterior";
+    const rotulo = indice === 0 ? "Depois do envio" : indice === 3 ? "Depois da cotação" : "Depois da anterior";
     return { situacao: "futura" as const, rotulo };
   };
 
@@ -147,6 +147,7 @@ function etapasFluxoNovo(aprovadores: AprovadoresPedido, pedido: PedidoEtapas): 
   const fin = situacaoDe(1, null, false);
   const c = aprovadores.coordenador;
   const proj = situacaoDe(2, aprovadores.falta_coordenador, false);
+  const conf = situacaoDe(3, null, false);
   return [
     {
       chave: "laboratorio",
@@ -181,8 +182,21 @@ function etapasFluxoNovo(aprovadores: AprovadoresPedido, pedido: PedidoEtapas): 
       detalhe: proj.situacao === "travada"
         ? aprovadores.falta_coordenador
         : c
-          ? `${c.rotulo}. Aprova por último, vendo os 3 orçamentos da cotação. Na ausência, o Administrador aprova como substituto.`
+          ? `${c.rotulo}. É a última das três aprovações; depois dela, quem pediu faz a cotação. Na ausência, o Administrador aprova como substituto.`
           : null,
+    },
+    {
+      chave: "conferencia",
+      titulo: "Financeiro (confere a cotação)",
+      quem: f?.nome ?? "Administrador",
+      situacao: conf.situacao,
+      rotuloSituacao: conf.rotulo,
+      detalhe:
+        conf.situacao === "aguardando"
+          ? "Confere os 3 orçamentos e libera a compra, ou devolve a cotação a quem pediu."
+          : conf.situacao === "futura"
+            ? "Depois que quem pediu enviar os 3 orçamentos, o financeiro confere e libera a compra."
+            : null,
     },
   ];
 }
@@ -296,6 +310,8 @@ export function idsDaVezFluxoNovo(aprovadores: AprovadoresPedido | null, status:
   if (status === "aguardando_area") return aprovadores.laboratorio?.ids ?? [];
   if (status === "aguardando_financeiro") return aprovadores.financeiro?.ids ?? [];
   if (status === "aguardando_projeto") return aprovadores.coordenador?.ids ?? [];
+  // 0190: a conferência da cotação é do financeiro
+  if (status === "aguardando_conferencia") return aprovadores.financeiro?.ids ?? [];
   return [];
 }
 

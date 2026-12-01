@@ -1,21 +1,24 @@
 -- Executar apenas em banco descartavel, como owner de migrations, com psql -v ON_ERROR_STOP=1.
--- 0188 + 0189: nova ordem das aprovações (decisões de Antonio em 27/11/2026 e
--- 28/11/2026).
+-- 0188 + 0189 + 0190: ordem nova das aprovações (decisões de Antonio em
+-- 27/11/2026 e 28/11/2026; ordem da Rafaela em 01/12/2026).
 --   * pedido novo nasce na ordem nova (fluxo 2) e é enviado sem os orçamentos
 --     (no pedido vai só o orçamento prévio);
 --   * o envio vai para o laboratório ou campo; depois, o financeiro escolhe a
---     fonte; então quem pediu faz a cotação (3 orçamentos de fornecedores
---     diferentes, cada um com o documento) e a envia ao coordenador do projeto,
---     que aprova por último; sem escolha, vale o orçamento de menor valor;
+--     fonte; depois, o coordenador do projeto aprova (a última das três);
+--   * então quem pediu faz a cotação (3 orçamentos de fornecedores diferentes,
+--     cada um com o documento) e a envia ao financeiro; sem escolha, vale o de
+--     menor valor;
+--   * o financeiro confere a cotação: pode trocar o escolhido (com
+--     justificativa), devolver a cotação (volta a quem pediu, com as três
+--     aprovações mantidas) ou liberar a compra, que nasce aprovada e define o
+--     ciclo;
 --   * cada vez só é decidida por quem é competente (coordenação da área,
 --     financeiro = função Administrativo, coordenador do projeto) ou por quem
 --     conduz a compra inteira; a cotação é de quem pediu;
 --   * devolver volta a quem pediu; corrigido sem mudar o que foi aprovado, volta
---     direto para quem devolveu (ao projeto, só com a cotação completa); com
---     item mudado, recomeça pelo laboratório;
---   * a aprovação do projeto cria e aprova a compra formal e define o ciclo;
---   * reprovar vale nas três vezes (na cotação, só quem conduz a compra
---     inteira); os passos da ordem antiga são recusados;
+--     direto para quem devolveu; com item mudado, recomeça pelo laboratório;
+--   * reprovar vale nas três vezes e na conferência (na cotação, só quem conduz a
+--     compra inteira); os passos da ordem antiga são recusados;
 --   * avisos e "Aguardando você" seguem as vezes novas.
 -- Tudo e revertido no ROLLBACK final.
 begin;
@@ -248,7 +251,7 @@ select pg_temp.conferir((select status = 'aguardando_financeiro' and aprovacao_a
                            from public.pedidos_internos where id = pg_temp.id('p1')),
   'corrigido sem mudar itens, valor, justificativa e projeto, volta direto ao financeiro com a aprovação do laboratório');
 
--- ---- 4. Financeiro aprova com a fonte da lista: o pedido vai para a cotação ----------------
+-- ---- 4. Financeiro aprova com a fonte da lista: o pedido vai ao coordenador do projeto -----
 select pg_temp.como('fin');
 set local role authenticated;
 select pg_temp.exigir_erro(format($$select public.decidir_aprovacao_pedido(%s, 'aprovado')$$, pg_temp.id('p1')),
@@ -259,15 +262,50 @@ select pg_temp.exigir_erro(
 select public.decidir_aprovacao_pedido(pg_temp.id('p1'), 'aprovado', null,
   '{"fonte_recurso": "ineo", "rubrica": "Material de consumo"}');
 reset role;
-select pg_temp.conferir((select status = 'aguardando_cotacao' and fonte_recurso = 'Ineo' and rubrica = 'Material de consumo'
+select pg_temp.conferir((select status = 'aguardando_projeto' and fonte_recurso = 'Ineo' and rubrica = 'Material de consumo'
                                 and aprovacao_financeiro_por = 'ts-no-fin@example.invalid'
                            from public.pedidos_internos where id = pg_temp.id('p1')),
-  'aprovado pelo financeiro com a fonte Ineo (nome da lista), vai para a cotação de quem pediu');
+  'aprovado pelo financeiro com a fonte Ineo (nome da lista), vai ao coordenador do projeto (0190)');
 select pg_temp.conferir(exists (
   select 1 from public.notificacoes n
    where n.entidade_tipo = 'pedido_interno' and n.entidade_id = pg_temp.id('p1')
-     and n.usuario_destino = pg_temp.uid('solic') and n.titulo like '%cotação%'),
-  'quem pediu deveria ser avisado de que é a vez da cotação');
+     and n.usuario_destino = pg_temp.uid('coord') and n.titulo like '%coordenador do projeto%'),
+  'o coordenador do projeto deveria ser avisado');
+-- ainda não é a vez da cotação
+select pg_temp.como('solic');
+set local role authenticated;
+select pg_temp.exigir_erro(format('select pg_temp.orcamento(%s, %L, 200)', pg_temp.id('p1'), 'Loja D'),
+  '22023', 'Os orçamentos entram na cotação');
+select pg_temp.exigir_erro(format('select public.enviar_cotacao_pedido(%s)', pg_temp.id('p1')),
+  '22023', 'não está na cotação');
+reset role;
+
+-- ---- 5. Coordenador do projeto aprova por último: o pedido vai para a cotação -------------
+select pg_temp.como('lab2');
+set local role authenticated;
+select pg_temp.exigir_erro(format($$select public.decidir_aprovacao_pedido(%s, 'aprovado')$$, pg_temp.id('p1')),
+  '42501', 'Esta aprovação é de TS-NO coord');
+reset role;
+select pg_temp.como('coord');
+set local role authenticated;
+select public.decidir_aprovacao_pedido(pg_temp.id('p1'), 'aprovado');
+reset role;
+do $$
+declare
+  v record;
+begin
+  select * into v from public.pedidos_internos where id = pg_temp.id('p1');
+  perform pg_temp.conferir(v.status = 'aguardando_cotacao', 'com as três aprovações, o pedido vai para a cotação de quem pediu: ' || v.status);
+  perform pg_temp.conferir(v.aprovador_coordenador = 'ts-no-coord@example.invalid' and v.aprovado_coordenador_em is not null,
+    'a aprovação do projeto deveria ficar gravada');
+  perform pg_temp.conferir(v.pedido_compra_id is null and v.ciclo_pagamento is null,
+    'a compra formal e o ciclo só vêm na conferência do financeiro');
+  perform pg_temp.conferir(exists (
+    select 1 from public.notificacoes n
+     where n.entidade_tipo = 'pedido_interno' and n.entidade_id = v.id
+       and n.usuario_destino = pg_temp.uid('solic') and n.titulo like '%cotação%'),
+    'quem pediu deveria ser avisado de que é a vez da cotação');
+end $$;
 select pg_temp.como('solic');
 set local role authenticated;
 select pg_temp.conferir(exists (
@@ -276,11 +314,11 @@ select pg_temp.conferir(exists (
   'a cotação deveria aparecer em "Aguardando você" de quem pediu');
 reset role;
 
--- ---- 5. A cotação é de quem pediu (0189) ----------------------------------------------------
+-- ---- 6. A cotação é de quem pediu e vai ao financeiro ---------------------------------------
 select pg_temp.como('coord');
 set local role authenticated;
 select pg_temp.exigir_erro(format($$select public.decidir_aprovacao_pedido(%s, 'aprovado')$$, pg_temp.id('p1')),
-  '22023', 'não está esperando uma das três aprovações');
+  '22023', 'não está esperando uma aprovação');
 select pg_temp.exigir_erro(format('select public.reprovar_pedido_interno(%s, %L)', pg_temp.id('p1'), 'não'),
   '42501', 'O pedido está na cotação');
 reset role;
@@ -317,6 +355,12 @@ end $$;
 -- enviada a cotação, os orçamentos não mudam mais pela mão de quem pediu
 select pg_temp.exigir_erro(format('select pg_temp.orcamento(%s, %L, 200)', pg_temp.id('p1'), 'Loja D'),
   '22023', 'Os orçamentos entram na cotação');
+-- e quem pediu não troca mais o escolhido
+select pg_temp.exigir_erro(
+  format('select public.escolher_orcamento_pedido_interno(%s, %L)',
+         (select id from public.pedidos_internos_cotacoes where pedido_interno_id = pg_temp.id('p1') and fornecedor_nome = 'Loja C'),
+         'Prazo de entrega menor que o das outras lojas'),
+  '42501', 'do financeiro, na conferência');
 reset role;
 
 do $$
@@ -324,7 +368,7 @@ declare
   v record;
 begin
   select * into v from public.pedidos_internos where id = pg_temp.id('p1');
-  perform pg_temp.conferir(v.status = 'aguardando_projeto', 'com a cotação enviada, o pedido vai ao coordenador do projeto: ' || v.status);
+  perform pg_temp.conferir(v.status = 'aguardando_conferencia', 'com a cotação enviada, o pedido vai à conferência do financeiro: ' || v.status);
   perform pg_temp.conferir(v.orcamentos_em is not null, 'o envio da cotação deveria carimbar a data');
   perform pg_temp.conferir(
     (select fornecedor_nome from public.pedidos_internos_cotacoes where pedido_interno_id = v.id and escolhida) = 'Loja B',
@@ -332,18 +376,62 @@ begin
   perform pg_temp.conferir(exists (
     select 1 from public.pedidos_internos_aprovacoes
      where pedido_interno_id = v.id and etapa = 'Cotação do solicitante'
-       and status_origem = 'aguardando_cotacao' and status_destino = 'aguardando_projeto'),
+       and status_origem = 'aguardando_cotacao' and status_destino = 'aguardando_conferencia'),
     'o envio da cotação deveria ficar no histórico');
   perform pg_temp.conferir(exists (
     select 1 from public.notificacoes n
-     where n.entidade_tipo = 'pedido_interno' and n.entidade_id = v.id
-       and n.usuario_destino = pg_temp.uid('coord') and n.titulo like '%coordenador do projeto%'),
-    'o coordenador do projeto deveria ser avisado');
+     where n.entidade_tipo = 'pedido_interno' and n.entidade_id = v.id and n.titulo like 'Cotação recebida%'),
+    'o financeiro deveria ser avisado da cotação');
 end $$;
+select pg_temp.como('fin');
+set local role authenticated;
+select pg_temp.conferir(exists (
+  select 1 from jsonb_array_elements(public.aguardando_voce()) e
+   where e ->> 'chave' = 'pedidos_administrativo' and (e ->> 'quantidade')::int >= 1),
+  'a conferência deveria aparecer em "Aguardando você" do financeiro');
+reset role;
 
--- ---- 6. Coordenador do projeto aprova: compra criada e aprovada, ciclo definido -------------
+-- ---- 7. Conferência do financeiro: devolve a cotação, confere e libera a compra -------------
 select pg_temp.como('coord');
 set local role authenticated;
+select pg_temp.exigir_erro(format($$select public.decidir_aprovacao_pedido(%s, 'aprovado')$$, pg_temp.id('p1')),
+  '42501', 'A conferência da cotação é do financeiro');
+reset role;
+select pg_temp.como('fin');
+set local role authenticated;
+select public.decidir_aprovacao_pedido(pg_temp.id('p1'), 'devolvido', 'O orçamento da Loja A venceu: peça um novo');
+reset role;
+select pg_temp.conferir((select status = 'aguardando_cotacao' and devolvido_na_etapa is null
+                                and aprovacao_area_em is not null and aprovacao_financeiro_em is not null
+                                and aprovado_coordenador_em is not null
+                           from public.pedidos_internos where id = pg_temp.id('p1')),
+  'devolvida na conferência, a cotação volta a quem pediu com as três aprovações mantidas');
+select pg_temp.conferir(exists (
+  select 1 from public.notificacoes n
+   where n.entidade_tipo = 'pedido_interno' and n.entidade_id = pg_temp.id('p1')
+     and n.usuario_destino = pg_temp.uid('solic') and n.titulo like 'O financeiro devolveu a cotação%'),
+  'quem pediu deveria ser avisado da cotação devolvida');
+
+select pg_temp.como('solic');
+set local role authenticated;
+delete from public.pedidos_internos_cotacoes where pedido_interno_id = pg_temp.id('p1') and fornecedor_nome = 'Loja A';
+select pg_temp.orcamento(pg_temp.id('p1'), 'Loja A', 290);
+select public.enviar_cotacao_pedido(pg_temp.id('p1'));
+reset role;
+select pg_temp.conferir(pg_temp.status(pg_temp.id('p1')) = 'aguardando_conferencia', 'a cotação corrigida volta à conferência');
+
+select pg_temp.como('fin');
+set local role authenticated;
+-- o financeiro pode trocar o escolhido na conferência (com justificativa, se não for o mais barato)
+select pg_temp.exigir_erro(
+  format('select public.escolher_orcamento_pedido_interno(%s)',
+         (select id from public.pedidos_internos_cotacoes where pedido_interno_id = pg_temp.id('p1') and fornecedor_nome = 'Loja C')),
+  '22023', 'não é o orçamento mais barato');
+select public.escolher_orcamento_pedido_interno(
+  (select id from public.pedidos_internos_cotacoes where pedido_interno_id = pg_temp.id('p1') and fornecedor_nome = 'Loja C'),
+  'Prazo de entrega menor que o das outras lojas');
+select public.escolher_orcamento_pedido_interno(
+  (select id from public.pedidos_internos_cotacoes where pedido_interno_id = pg_temp.id('p1') and fornecedor_nome = 'Loja B'));
 select public.decidir_aprovacao_pedido(pg_temp.id('p1'), 'aprovado');
 reset role;
 do $$
@@ -352,19 +440,30 @@ declare
   c record;
 begin
   select * into v from public.pedidos_internos where id = pg_temp.id('p1');
-  perform pg_temp.conferir(v.status = 'aprovado_para_compra', 'com as três aprovações, o pedido fica aprovado para compra: ' || v.status);
+  perform pg_temp.conferir(v.status = 'aprovado_para_compra', 'conferida a cotação, o pedido fica aprovado para compra: ' || v.status);
   perform pg_temp.conferir(v.ciclo_pagamento = kontrol_private.ciclo_para(now(), false),
-    'a aprovação do projeto deveria definir o ciclo de pagamento');
-  perform pg_temp.conferir(v.aprovador_coordenador = 'ts-no-coord@example.invalid' and v.aprovacao_final_em is not null,
-    'a aprovação do projeto deveria ficar gravada');
+    'a conferência do financeiro deveria definir o ciclo de pagamento');
+  perform pg_temp.conferir(v.cotacao_conferida_por = 'ts-no-fin@example.invalid' and v.cotacao_conferida_em is not null
+                           and v.aprovacao_final_em is not null,
+    'a conferência deveria ficar gravada');
   select * into c from public.pedidos_compra where id = v.pedido_compra_id;
-  perform pg_temp.conferir(c.id is not null and c.status = 'aprovado', 'a compra formal deveria nascer aprovada junto');
+  perform pg_temp.conferir(c.id is not null and c.status = 'aprovado', 'a compra formal deveria nascer aprovada na conferência');
   perform pg_temp.conferir(c.fornecedor_id = pg_temp.id('fornecedor'), 'a compra deveria levar o fornecedor do orçamento escolhido');
   perform pg_temp.conferir((select count(*) from public.pedidos_compra_itens where pedido_id = c.id) = 1,
     'a compra deveria levar o item rastreável');
+  perform pg_temp.conferir(exists (
+    select 1 from public.pedidos_internos_aprovacoes
+     where pedido_interno_id = v.id and etapa = 'Conferência da cotação pelo financeiro' and decisao = 'aprovado'),
+    'a conferência deveria ficar no histórico com o nome da etapa');
 end $$;
+-- ninguém grava a conferência pela API
+select pg_temp.como('solic');
+set local role authenticated;
+select pg_temp.exigir_erro(format('update public.pedidos_internos set cotacao_conferida_por = %L where id = %s', 'eu', pg_temp.id('p1')),
+  '42501', 'só mudam pelos botões');
+reset role;
 
--- ---- 7. Reprovar na vez do laboratório ------------------------------------------------------
+-- ---- 8. Reprovar na vez do laboratório ------------------------------------------------------
 select pg_temp.como('solic');
 set local role authenticated;
 select set_config('tno.p2', pg_temp.novo_pedido('TS-NO reprovado pelo laboratório')::text, true);
@@ -386,7 +485,7 @@ select pg_temp.conferir(exists (
      and etapa = 'Aprovação do laboratório ou campo' and status_origem = 'aguardando_area'),
   'a reprovação deveria ficar gravada na vez do laboratório');
 
--- ---- 8. Devolvido pelo projeto: sem mudança volta ao projeto, com a cotação completa --------
+-- ---- 9. Devolvido pelo projeto sem mudança: volta direto ao projeto -------------------------
 create function pg_temp.ate_o_projeto(p_pedido bigint) returns void language plpgsql as $$
 begin
   perform pg_temp.como('solic');
@@ -401,37 +500,26 @@ begin
   set local role authenticated;
   perform public.decidir_aprovacao_pedido(p_pedido, 'aprovado', null, '{"fonte_recurso": "ATGC"}');
   reset role;
-  perform pg_temp.como('solic');
-  set local role authenticated;
-  perform pg_temp.orcamento(p_pedido, 'Loja A', 300);
-  perform pg_temp.orcamento(p_pedido, 'Loja B', 250);
-  perform pg_temp.orcamento(p_pedido, 'Loja C', 280);
-  perform public.enviar_cotacao_pedido(p_pedido);
-  reset role;
 end $$;
 
 select pg_temp.como('solic');
 set local role authenticated;
-select set_config('tno.p4', pg_temp.novo_pedido('TS-NO cotação refeita')::text, true);
+select set_config('tno.p4', pg_temp.novo_pedido('TS-NO justificativa refeita')::text, true);
 reset role;
 select pg_temp.ate_o_projeto(pg_temp.id('p4'));
 select pg_temp.como('coord');
 set local role authenticated;
-select public.decidir_aprovacao_pedido(pg_temp.id('p4'), 'devolvido', 'Troque a Loja A por um fornecedor com prazo menor');
+select public.decidir_aprovacao_pedido(pg_temp.id('p4'), 'devolvido', 'Anexe o termo de referência assinado');
 reset role;
 select pg_temp.como('solic');
 set local role authenticated;
-delete from public.pedidos_internos_cotacoes where pedido_interno_id = pg_temp.id('p4') and fornecedor_nome = 'Loja A';
-select pg_temp.exigir_erro(format('select public.enviar_pedido_interno(%s)', pg_temp.id('p4')),
-  '22023', 'Este pedido tem 2');
-select pg_temp.orcamento(pg_temp.id('p4'), 'Loja D', 260);
 select public.enviar_pedido_interno(pg_temp.id('p4'));
 reset role;
 select pg_temp.conferir((select status = 'aguardando_projeto' and aprovacao_area_em is not null and aprovacao_financeiro_em is not null
                            from public.pedidos_internos where id = pg_temp.id('p4')),
-  'com a cotação refeita e nada mais mudado, volta direto ao coordenador do projeto com as aprovações anteriores');
+  'corrigido sem mudar o que foi aprovado, volta direto ao coordenador do projeto, sem pedir a cotação');
 
--- ---- 9. Devolvido pelo projeto com item mudado: recomeça pelo laboratório -------------------
+-- ---- 10. Devolvido pelo projeto com item mudado: recomeça pelo laboratório ------------------
 select pg_temp.como('solic');
 set local role authenticated;
 select set_config('tno.p3', pg_temp.novo_pedido('TS-NO item mudado')::text, true);
@@ -451,7 +539,87 @@ select pg_temp.conferir((select status = 'aguardando_area' and aprovacao_area_em
                            from public.pedidos_internos where id = pg_temp.id('p3')),
   'com a quantidade mudada, as três aprovações recomeçam pelo laboratório e a foto é refeita');
 
--- ---- 10. Pedido da ordem antiga não entra nas vezes novas -----------------------------------
+-- ---- 11. Reprovar na conferência: o pedido acaba sem compra ----------------------------------
+select pg_temp.como('solic');
+set local role authenticated;
+select set_config('tno.p5', pg_temp.novo_pedido('TS-NO reprovado na conferência')::text, true);
+reset role;
+select pg_temp.ate_o_projeto(pg_temp.id('p5'));
+select pg_temp.como('coord');
+set local role authenticated;
+select public.decidir_aprovacao_pedido(pg_temp.id('p5'), 'aprovado');
+reset role;
+select pg_temp.como('solic');
+set local role authenticated;
+select pg_temp.orcamento(pg_temp.id('p5'), 'Loja A', 300);
+select pg_temp.orcamento(pg_temp.id('p5'), 'Loja B', 250);
+select pg_temp.orcamento(pg_temp.id('p5'), 'Loja C', 280);
+select public.enviar_cotacao_pedido(pg_temp.id('p5'));
+reset role;
+select pg_temp.como('lab2');
+set local role authenticated;
+select pg_temp.exigir_erro(format('select public.reprovar_pedido_interno(%s, %L)', pg_temp.id('p5'), 'não'),
+  '42501', 'A conferência da cotação é do financeiro');
+reset role;
+select pg_temp.como('fin');
+set local role authenticated;
+select public.reprovar_pedido_interno(pg_temp.id('p5'), 'Os três orçamentos passam do teto do projeto');
+reset role;
+select pg_temp.conferir((select status = 'cancelado' and pedido_compra_id is null
+                           from public.pedidos_internos where id = pg_temp.id('p5')),
+  'reprovado na conferência, o pedido acaba sem compra');
+select pg_temp.conferir(exists (
+  select 1 from public.pedidos_internos_aprovacoes
+   where pedido_interno_id = pg_temp.id('p5') and decisao = 'reprovado'
+     and etapa = 'Conferência da cotação pelo financeiro' and status_origem = 'aguardando_conferencia'),
+  'a reprovação deveria ficar gravada na conferência');
+
+-- ---- 11b. Cotação já enviada na ordem da 0189: depois do projeto, vai direto à conferência ---
+select pg_temp.como('solic');
+set local role authenticated;
+select set_config('tno.p6', pg_temp.novo_pedido('TS-NO cotação da 0189')::text, true);
+reset role;
+select pg_temp.ate_o_projeto(pg_temp.id('p6'));
+-- simula o que a 0189 gravava: cotação enviada antes do projeto (aguardando_cotacao -> aguardando_projeto)
+do $$
+begin
+  perform set_config('app.pedido_interno_transicao', 'permitida', true);
+  update public.pedidos_internos set status = 'aguardando_cotacao' where id = pg_temp.id('p6');
+  perform set_config('app.pedido_interno_transicao', '', true);
+end $$;
+select pg_temp.como('solic');
+set local role authenticated;
+select pg_temp.orcamento(pg_temp.id('p6'), 'Loja A', 300);
+select pg_temp.orcamento(pg_temp.id('p6'), 'Loja B', 250);
+select pg_temp.orcamento(pg_temp.id('p6'), 'Loja C', 280);
+reset role;
+do $$
+begin
+  perform set_config('app.pedido_interno_transicao', 'permitida', true);
+  update public.pedidos_internos set status = 'aguardando_projeto', orcamentos_em = now() where id = pg_temp.id('p6');
+  perform set_config('app.pedido_interno_transicao', '', true);
+  update public.pedidos_internos_cotacoes set escolhida = true, escolhida_por = 'menor valor', escolhida_em = now()
+   where pedido_interno_id = pg_temp.id('p6') and fornecedor_nome = 'Loja B';
+  insert into public.pedidos_internos_aprovacoes (
+    pedido_interno_id, etapa, decisao, responsavel, papel, comentario, status_origem, status_destino, criado_em)
+  values (pg_temp.id('p6'), 'Cotação do solicitante', 'registrado', 'ts-no-solic@example.invalid', null,
+          '3 orçamentos; escolhido: Loja B.', 'aguardando_cotacao', 'aguardando_projeto', clock_timestamp());
+end $$;
+select pg_temp.como('coord');
+set local role authenticated;
+select public.decidir_aprovacao_pedido(pg_temp.id('p6'), 'aprovado');
+reset role;
+select pg_temp.conferir(pg_temp.status(pg_temp.id('p6')) = 'aguardando_conferencia',
+  'com a cotação já enviada na ordem da 0189, a aprovação do projeto leva direto à conferência do financeiro');
+select pg_temp.como('fin');
+set local role authenticated;
+select public.decidir_aprovacao_pedido(pg_temp.id('p6'), 'aprovado');
+reset role;
+select pg_temp.conferir((select status = 'aprovado_para_compra' and pedido_compra_id is not null
+                           from public.pedidos_internos where id = pg_temp.id('p6')),
+  'conferida a cotação da 0189, a compra é liberada');
+
+-- ---- 12. Pedido da ordem antiga não entra nas vezes novas -----------------------------------
 do $$
 declare
   v_antigo bigint;

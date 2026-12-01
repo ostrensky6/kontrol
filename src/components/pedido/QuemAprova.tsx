@@ -17,7 +17,15 @@ const MARCA: Record<EtapaAprovacao["situacao"], { simbolo: string; cls: string }
  */
 export function QuemAprova({ etapas }: { etapas: EtapaAprovacao[] }) {
   const explicacoes = etapas.filter((etapa) => etapa.detalhe && etapa.situacao !== "travada");
-  const colunas = etapas.length >= 3 ? "sm:grid-cols-3" : etapas.length === 2 ? "sm:grid-cols-2" : "";
+  // 0190: na ordem nova são quatro (as três aprovações e a conferência do financeiro)
+  const colunas =
+    etapas.length >= 4
+      ? "sm:grid-cols-2 lg:grid-cols-4"
+      : etapas.length === 3
+        ? "sm:grid-cols-3"
+        : etapas.length === 2
+          ? "sm:grid-cols-2"
+          : "";
   return (
     <section aria-labelledby="quem-aprova-titulo" className="mt-3 rounded-md border border-border bg-muted/20 p-3" data-testid="quem-aprova">
       <div className="flex items-center gap-1">

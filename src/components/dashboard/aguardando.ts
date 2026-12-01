@@ -45,15 +45,15 @@ const CATALOGO: Record<
     titulo: "Pedidos para você aprovar",
     acao: "aprovar ou devolver ao solicitante",
     frase: ["pedido espera a sua aprovação", "pedidos esperam a sua aprovação"],
-    // 0189: a aprovação do coordenador do projeto fica na etapa Cotação; o
-    // quadro de aprovações mostra as três vezes, em qualquer etapa
+    // 0190: o coordenador do projeto dá a última das três aprovações; o
+    // quadro de aprovações mostra as três vezes, a cotação e a conferência
     lista: "/pedido?ver=aprovacoes",
     item: (id) => `/pedido/${id}`,
   },
-  // 0189: depois do financeiro, quem pediu faz a cotação
+  // 0190: depois das três aprovações, quem pediu faz a cotação
   pedidos_cotacao: {
     titulo: "Pedidos para você cotar",
-    acao: "registrar 3 orçamentos de fornecedores diferentes, com o documento, e enviar ao coordenador do projeto",
+    acao: "registrar 3 orçamentos de fornecedores diferentes, com o documento, e enviar ao financeiro",
     frase: ["pedido espera a sua cotação", "pedidos esperam a sua cotação"],
     lista: "/pedido?etapa=cotacao",
     item: (id) => `/pedido/${id}`,
@@ -67,7 +67,7 @@ const CATALOGO: Record<
   },
   pedidos_administrativo: {
     titulo: "Pedidos para formalizar e autorizar",
-    acao: "formalizar, definir fonte e rubrica e autorizar",
+    acao: "formalizar, definir fonte e rubrica, autorizar e conferir a cotação",
     frase: ["pedido espera você formalizar e autorizar", "pedidos esperam você formalizar e autorizar"],
     lista: "/pedido?etapa=administrativo",
     item: (id) => `/pedido/${id}`,

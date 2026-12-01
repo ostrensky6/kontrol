@@ -518,8 +518,9 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Quem pede clica em 'Novo pedido', preenche título, projeto (ou 'sem projeto'), laboratório ou campo, tipo de material, objetivo e justificativa, adiciona os itens e anexa o orçamento prévio (e o termo de referência, quando houver). 'Enviar para aprovação' manda para a primeira aprovação.",
           "A coordenação do laboratório (Genética, LQA, LHM, LAPOA) ou do campo aprova com 'Aprovar pelo laboratório ou campo'.",
           "O financeiro (função Administrativo) escolhe a fonte de pagamento (Ineo, Funpar, ATGC, CNPq ou outra cadastrada) e aprova com 'Aprovar com esta fonte'. A rubrica é opcional.",
-          "Quem pediu faz a cotação: no quadro 'Cotação: 3 orçamentos', registra 3 orçamentos de fornecedores diferentes, cada um com o documento, e usa 'Enviar cotação ao coordenador do projeto'. Sem escolha, fica o de menor valor.",
-          "O coordenador do projeto (sem projeto, a Supervisão) vê os 3 orçamentos e dá a última aprovação; pode trocar o escolhido, com justificativa. Essa aprovação cria a compra e a deixa liberada.",
+          "O coordenador do projeto (sem projeto, a Supervisão) dá a última das três aprovações com 'Aprovar pedido'.",
+          "O pedido volta para quem pediu fazer a cotação: no quadro 'Cotação: 3 orçamentos', registra 3 orçamentos de fornecedores diferentes, cada um com o documento, e usa 'Enviar cotação ao financeiro'. Sem escolha, fica o de menor valor.",
+          "O financeiro confere a cotação e usa 'Liberar a compra'; pode trocar o escolhido, com justificativa, ou usar 'Devolver a cotação' para quem pediu corrigir (as três aprovações continuam valendo). Liberar cria a compra.",
           "Quem conduz a compra usa, no quadro 'Compra' do pedido, 'Fechar com fornecedor' ou 'Encaminhar à instituição'. Quando o material chega, 'Registrar chegada'; serviço pede 'Confirmar entrega (serviço prestado)'.",
           "O pagamento vem depois da entrega: quem paga anexa a nota fiscal e conclui a compra.",
         ],
@@ -527,12 +528,12 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
       {
         titulo: "Aprovar, devolver ou reprovar",
         itens: [
-          "Em cada uma das três aprovações há três botões: Aprovar (verde) passa para a próxima; 'Devolver ao solicitante' (amarelo) volta para quem pediu corrigir, sem recomeçar; Reprovar (vermelho) encerra o pedido e avisa quem pediu. O campo do motivo abre depois do clique e é obrigatório para devolver.",
+          "Em cada uma das três aprovações há três botões: Aprovar (verde) passa para a próxima; 'Devolver ao solicitante' (amarelo) volta para quem pediu corrigir, sem recomeçar; Reprovar (vermelho) encerra o pedido e avisa quem pediu. O campo do motivo abre depois do clique e é obrigatório para devolver. Na conferência da cotação, o financeiro tem 'Liberar a compra', 'Devolver a cotação' e Reprovar.",
           "Devolvido e corrigido sem mudar itens, valor, justificativa e projeto, o pedido volta direto para quem devolveu. Se algo mudou, passa de novo pelas três aprovações. O pedido avisa antes, por escrito, o que vai acontecer.",
           "O pedido enviado aparece para quem aprova em 'Aguardando você' (Início, sino do topo e visão geral de Compras e de Pedidos), em Notificações e por e-mail.",
           "Na página do pedido, logo abaixo do cabeçalho, ficam a trilha das seis etapas e o quadro 'O que falta agora', com o próximo passo, com quem está e o selo 'Sua vez' quando depende de você. Os botões ficam ali mesmo; os itens para conferir vêm logo abaixo.",
           "O quadro 'Quem aprova' mostra as três aprovações lado a lado e a situação de cada uma; o '?' explica o detalhe. Se o projeto não tem coordenador ou o laboratório não tem coordenação, o envio trava e o quadro diz o que falta.",
-          "O 'Quadro de aprovações', na lista de Pedidos, mostra um pedido por linha com as três bolinhas (laboratório ou campo, financeiro e projeto). Clique na bolinha para ver quem decidiu e o motivo; quem decide aprova, devolve ou reprova ali mesmo.",
+          "O 'Quadro de aprovações', na lista de Pedidos, mostra um pedido por linha com as três bolinhas (laboratório ou campo, financeiro e projeto) e a da cotação. Clique na bolinha para ver quem decidiu e o motivo; quem decide aprova, devolve ou reprova ali mesmo. A cotação e a conferência do financeiro abrem o pedido, onde estão os 3 orçamentos.",
           "Na ausência de quem aprova, o Administrador ou quem tem 'Conduzir a compra inteira' decide no lugar, e isso fica registrado. Na ausência de quem pediu, eles também fazem a cotação.",
           "Quem pediu não dá a aprovação final do próprio pedido, a não ser que coordene o projeto ou tenha 'Conduzir a compra inteira'.",
         ],
@@ -540,11 +541,11 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
       {
         titulo: "Regras e exceções em resumo",
         itens: [
-          "Ciclo de compras: vale a data da última aprovação (a do coordenador do projeto). Aprovado até o dia 10, entra no ciclo do mês; depois, no ciclo seguinte. Dia 10 no sábado ou no domingo vale até a segunda. Feriado ainda não entra na conta. A etiqueta do ciclo fica no topo do pedido; o '?' ao lado dá a frase inteira.",
+          "Ciclo de compras: vale a data em que o financeiro libera a compra, depois de conferir a cotação. Liberada até o dia 10, entra no ciclo do mês; depois, no ciclo seguinte. Dia 10 no sábado ou no domingo vale até a segunda. Feriado ainda não entra na conta. A etiqueta do ciclo fica no topo do pedido; o '?' ao lado dá a frase inteira.",
           "Pedido do ciclo seguinte fica em 'Aprovado para compra' e a compra só fecha a partir do dia 1 do mês do ciclo. Urgência Alta ou Crítica, com justificativa, fura o ciclo; quem tem 'Conduzir a compra inteira' também segue antes, e a passagem fica na linha do tempo.",
           "Quem pede não define a urgência: o pedido nasce Normal. Quem tem a permissão 'Definir urgência do pedido' (a função Administrativo e o Administrador) muda pelo botão 'Definir urgência', no topo do pedido, com justificativa. A mudança fica na linha do tempo.",
           "Pedido gerado pelo Kontrol por falta de estoque (reposição de insumo crítico ou falta para iniciar um planejamento) nasce urgente, com o motivo escrito; o administrativo pode baixar a urgência.",
-          "Todo pedido precisa de 3 orçamentos de fornecedores diferentes, registrados por quem pede na cotação, depois da aprovação financeira. Não há dispensa por tipo de despesa (inclusive FUNPAR e Petrobras).",
+          "Todo pedido precisa de 3 orçamentos de fornecedores diferentes, registrados por quem pede na cotação, depois das três aprovações, e conferidos pelo financeiro. Não há dispensa por tipo de despesa (inclusive FUNPAR e Petrobras).",
           "Se o escolhido não é o de menor valor, a justificativa é obrigatória (prazo, qualidade, exclusividade). Quem escolheu, quando e por quê ficam registrados, e o fornecedor escolhido vai para a compra.",
           "Pagamento: produto depois da entrega, serviço depois da prestação, diária antes da viagem. Outra exceção só com acordo registrado no pedido ('Registrar exceção (pagar antes)').",
           "Produto controlado (clorofórmio, acetona) só pela FUNPAR, em projeto com recurso na fundação.",
@@ -626,7 +627,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
       {
         titulo: "Passo a passo",
         itens: [
-          "A compra nasce no pedido, quando o coordenador do projeto dá a última aprovação (nos pedidos da ordem antiga, pelo botão 'Formalizar em compras'). Em Compras → Compras com fornecedor, a linha abre o pedido, já no quadro 'Compra'. Não há compra avulsa: se faltar o pedido, crie um em 'Novo pedido'.",
+          "A compra nasce no pedido, quando o financeiro confere a cotação e usa 'Liberar a compra' (nos pedidos da ordem antiga, pelo botão 'Formalizar em compras'). Em Compras → Compras com fornecedor, a linha abre o pedido, já no quadro 'Compra'. Não há compra avulsa: se faltar o pedido, crie um em 'Novo pedido'.",
           "No pedido, confira o fornecedor no quadro 'Compra' e use 'Fechar com fornecedor': a compra já fica como enviada, com a previsão de entrega.",
           "Ao chegar, clique em 'Registrar chegada' na linha do item, em Compras → Recebimento, no pedido ou na compra. É o mesmo registro nos três lugares: dá entrada no estoque e marca o item do pedido como recebido.",
           "Se faltar algo, use 'Encerrar com pendência' no quadro 'Compra' do pedido e escolha, nos cartões, o destino do que faltou: comprar de novo, desistir ou já atendido de outra forma. O '?' explica cada um.",
@@ -1048,8 +1049,9 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         itens: [
           "Enviado para aprovação: a coordenação do laboratório ou do campo (ou o substituto cadastrado).",
           "Aprovado pelo laboratório ou campo: o financeiro, isto é, o responsável do administrativo, para escolher a fonte de pagamento.",
-          "Aprovado pelo financeiro: quem pediu, para fazer a cotação com os 3 orçamentos.",
-          "Cotação enviada: o coordenador do projeto (sem projeto, a Supervisão), para a última aprovação.",
+          "Aprovado pelo financeiro: o coordenador do projeto (sem projeto, a Supervisão), para a última das três aprovações.",
+          "Aprovado pelo coordenador do projeto: quem pediu, para fazer a cotação com os 3 orçamentos.",
+          "Cotação enviada: o financeiro, para conferir e liberar a compra. Se ele devolver a cotação, quem pediu é avisado para corrigir.",
           "Aprovado para compra: o responsável do administrativo, para fechar com o fornecedor ou encaminhar à instituição.",
           "Entrega registrada: o responsável do pagamento, para pagar e anexar a nota fiscal.",
           "Quem pediu é avisado quando o pedido volta para corrigir, é aprovado para compra, está a caminho, é concluído, cancelado ou reprovado.",

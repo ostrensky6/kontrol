@@ -1351,7 +1351,7 @@ function mockAguardandoVoce(sessao: SessaoMock) {
       quantidade: rows.length,
       itens: rows.slice(0, 3).map((row) => ({ id: row.id, rotulo: rotulo(row) })),
     });
-  // 0189: a cotação é de quem pediu (no mock, o usuário é admin@example.com)
+  // 0189/0190: a cotação é de quem pediu (no mock, o usuário é admin@example.com)
   const paraCotar = (store.pedidos_internos ?? []).filter(
     (row) => row.status === "aguardando_cotacao" && String(row.solicitante ?? "").trim().toLowerCase() === "admin@example.com",
   );
@@ -1374,7 +1374,8 @@ function mockAguardandoVoce(sessao: SessaoMock) {
         "pedidos_administrativo",
         pedidos.filter(
           (row) =>
-            ["formalizado", "analise_administrativa"].includes(String(row.status)) ||
+            // 0188/0190: na ordem nova, o financeiro aprova e depois confere a cotação
+            ["formalizado", "analise_administrativa", "aguardando_financeiro", "aguardando_conferencia"].includes(String(row.status)) ||
             (row.status === "validado" &&
               !esperaLab(row) &&
               // 0185: quem conduz a compra inteira vê já o pedido travado no ciclo seguinte
@@ -2684,16 +2685,12 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
           const trava = ap.falta_laboratorio ?? ap.falta_coordenador;
           if (trava) return erro(String(trava));
         }
-        // 0189: os orçamentos não vão no pedido; só a volta ao coordenador do projeto pede a cotação completa
+        // 0189/0190: os orçamentos não vão no pedido; vêm na cotação, depois das três aprovações
         const origem = String(pedido.status);
         const volta = origem === "ajuste_solicitante" && pedido.devolvido_na_etapa && pedido.devolvido_na_etapa !== "aguardando_area"
           ? String(pedido.devolvido_na_etapa)
           : null;
         const destino = volta ?? "aguardando_area";
-        if (destino === "aguardando_projeto") {
-          const falta = mockFaltaNaCotacao(pedido.id, "no reenvio");
-          if (falta) return erro(falta);
-        }
         if (!volta) Object.assign(pedido, { aprovacao_area_em: null, aprovacao_area_por: null, aprovacao_financeiro_em: null, aprovacao_financeiro_por: null });
         const agora = new Date().toISOString();
         Object.assign(pedido, { status: destino, devolvido_na_etapa: null, enviado_validacao_em: agora, atualizado_em: agora });
@@ -2708,7 +2705,8 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
         }];
         return { data: { status_origem: origem, status_destino: destino, aprovacoes_mantidas: Boolean(volta), mudou: [] }, error: null };
       }
-      // 0188: aprovar ou devolver na vez do laboratório ou campo, do financeiro ou do projeto
+      // 0188/0190: aprovar ou devolver na vez do laboratório ou campo, do financeiro,
+      // do projeto ou na conferência da cotação pelo financeiro
       if (fn === "decidir_aprovacao_pedido") {
         const pedido = (store.pedidos_internos ?? []).find((row) => Number(row.id) === Number(args.p_pedido_id));
         if (!pedido) return { data: null, error: { message: "Pedido interno não encontrado.", code: "P0002" } };
@@ -2717,11 +2715,12 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
           aguardando_area: "Aprovação do laboratório ou campo",
           aguardando_financeiro: "Aprovação financeira",
           aguardando_projeto: "Aprovação do coordenador do projeto",
+          aguardando_conferencia: "Conferência da cotação pelo financeiro",
         };
         const origem = String(pedido.status);
         const etapa = etapas[origem];
         if (Number(pedido.fluxo ?? 1) !== 2 || !etapa) {
-          return erro("Este pedido não está esperando uma das três aprovações (laboratório ou campo, financeiro, projeto). A tela foi atualizada.");
+          return erro("Este pedido não está esperando uma aprovação (laboratório ou campo, financeiro, projeto ou conferência da cotação). A tela foi atualizada.");
         }
         const obs = String(args.p_observacao ?? "").trim() || null;
         const agora = new Date().toISOString();
@@ -2737,6 +2736,12 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
         };
         if (args.p_decisao === "devolvido") {
           if (!obs) return erro("Escreva o que precisa ser corrigido: quem pediu recebe este texto.");
+          // 0190: na conferência, volta só a cotação; as três aprovações ficam
+          if (origem === "aguardando_conferencia") {
+            Object.assign(pedido, { status: "aguardando_cotacao", atualizado_em: agora });
+            registrar("devolvido", "aguardando_cotacao", obs);
+            return { data: { pedido_id: pedido.id, decisao: "devolvido", etapa, status_origem: origem, status_destino: "aguardando_cotacao" }, error: null };
+          }
           Object.assign(pedido, { status: "ajuste_solicitante", devolvido_na_etapa: origem, atualizado_em: agora });
           registrar("devolvido", "ajuste_solicitante", obs);
           return { data: { pedido_id: pedido.id, decisao: "devolvido", etapa, status_origem: origem, status_destino: "ajuste_solicitante" }, error: null };
@@ -2753,16 +2758,23 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
           if (!pedida) return erro("Escolha a fonte de pagamento (Ineo, Funpar, ATGC, CNPq ou outra cadastrada).");
           if (!achada) return erro("Fonte de pagamento fora da lista. Cadastre-a em Cadastros > Fontes de pagamento.");
           fonte = String(achada.nome);
-          // 0189: depois do financeiro, quem pediu faz a cotação
-          destino = "aguardando_cotacao";
+          // 0190: depois do financeiro, o coordenador do projeto
+          destino = "aguardando_projeto";
           Object.assign(pedido, {
             fonte_recurso: fonte, rubrica: String(dados.rubrica ?? "").trim() || pedido.rubrica || null,
             analisado_em: agora, aprovacao_financeiro_em: agora, aprovacao_financeiro_por: "admin@example.com",
           });
+        } else if (origem === "aguardando_projeto") {
+          // 0190: a última das três aprovações; depois, quem pediu faz a cotação
+          destino = "aguardando_cotacao";
+          Object.assign(pedido, { validado_em: agora, aprovado_coordenador_em: agora, aprovador_coordenador: "admin@example.com" });
         } else {
-          // 0189: o coordenador do projeto aprova vendo a cotação completa
+          // 0190: o financeiro confere a cotação e libera a compra
           const falta = mockFaltaNaCotacao(pedido.id, null);
-          if (falta) return erro("A cotação está incompleta: são precisos 3 orçamentos de fornecedores diferentes, cada um com o documento. Devolva ao solicitante para completar.");
+          if (falta) return erro("A cotação está incompleta: são precisos 3 orçamentos de fornecedores diferentes, cada um com o documento. Devolva a cotação a quem pediu para completar.");
+          if (!((store.pedidos_internos_cotacoes ?? []) as Row[]).some((row) => Number(row.pedido_interno_id) === Number(pedido.id) && row.escolhida)) {
+            return erro("Escolha um dos orçamentos antes de liberar a compra.");
+          }
           destino = "aprovado_para_compra";
           // a compra formal nasce aprovada, com o fornecedor do orçamento escolhido
           const escolhida = ((store.pedidos_internos_cotacoes ?? []) as Row[]).find(
@@ -2779,13 +2791,13 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
             }];
             pedido.pedido_compra_id = compraId;
           }
-          Object.assign(pedido, { validado_em: agora, aprovado_coordenador_em: agora, aprovador_coordenador: "admin@example.com", aprovacao_final_em: agora });
+          Object.assign(pedido, { aprovacao_final_em: agora, cotacao_conferida_em: agora, cotacao_conferida_por: "admin@example.com" });
         }
         Object.assign(pedido, { status: destino, atualizado_em: agora });
         registrar("aprovado", destino, [fonte ? `Fonte: ${fonte}.` : null, obs].filter(Boolean).join(" ") || null);
         return { data: { pedido_id: pedido.id, decisao: "aprovado", etapa, status_origem: origem, status_destino: destino, pedido_compra_id: pedido.pedido_compra_id ?? null }, error: null };
       }
-      // 0189: quem pediu envia a cotação (3 orçamentos com documento) ao coordenador do projeto
+      // 0190: quem pediu envia a cotação (3 orçamentos com documento) ao financeiro, que confere
       if (fn === "enviar_cotacao_pedido") {
         const pedido = (store.pedidos_internos ?? []).find((row) => Number(row.id) === Number(args.p_pedido_id));
         if (!pedido) return { data: null, error: { message: "Pedido interno não encontrado.", code: "P0002" } };
@@ -2798,17 +2810,17 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
           (row) => Number(row.pedido_interno_id) === Number(pedido.id) && row.escolhida,
         );
         const agora = new Date().toISOString();
-        Object.assign(pedido, { status: "aguardando_projeto", orcamentos_em: agora, atualizado_em: agora });
+        Object.assign(pedido, { status: "aguardando_conferencia", orcamentos_em: agora, atualizado_em: agora });
         const comentario = `3 orçamentos; escolhido: ${escolhida?.fornecedor_nome ?? "—"}.`;
         store.pedidos_internos_aprovacoes = [...(store.pedidos_internos_aprovacoes ?? []), {
           id: nextId("pedidos_internos_aprovacoes"), pedido_interno_id: pedido.id, etapa: "Cotação do solicitante", decisao: "registrado",
-          responsavel: "admin@example.com", papel: "admin", comentario, status_origem: "aguardando_cotacao", status_destino: "aguardando_projeto", criado_em: agora,
+          responsavel: "admin@example.com", papel: "admin", comentario, status_origem: "aguardando_cotacao", status_destino: "aguardando_conferencia", criado_em: agora,
         }];
         store.eventos_status = [...(store.eventos_status ?? []), {
           id: nextId("eventos_status"), entidade: "pedido_interno", entidade_id: pedido.id, de_status: "aguardando_cotacao",
-          para_status: "aguardando_projeto", usuario: "admin@example.com", criado_em: agora, observacao: comentario,
+          para_status: "aguardando_conferencia", usuario: "admin@example.com", criado_em: agora, observacao: comentario,
         }];
-        return { data: { pedido_id: pedido.id, status_origem: "aguardando_cotacao", status_destino: "aguardando_projeto", fornecedor: escolhida?.fornecedor_nome ?? null }, error: null };
+        return { data: { pedido_id: pedido.id, status_origem: "aguardando_cotacao", status_destino: "aguardando_conferencia", fornecedor: escolhida?.fornecedor_nome ?? null }, error: null };
       }
       if (fn === "decidir_coordenacao_laboratorio") {
         const pedido = (store.pedidos_internos ?? []).find((row) => Number(row.id) === Number(args.p_pedido_id));
@@ -2835,8 +2847,9 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
         const etapasFluxo2: Record<string, string> = {
           aguardando_area: "Aprovação do laboratório ou campo",
           aguardando_financeiro: "Aprovação financeira",
-          aguardando_cotacao: "Cotação do solicitante",
           aguardando_projeto: "Aprovação do coordenador do projeto",
+          aguardando_cotacao: "Cotação do solicitante",
+          aguardando_conferencia: "Conferência da cotação pelo financeiro",
         };
         const etapa = etapasFluxo2[String(pedido.status)] ?? (
           pedido.status === "em_validacao"
@@ -3032,7 +3045,7 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
         const cotacao = cotacoes.find((row) => Number(row.id) === Number(args.p_cotacao_id));
         if (!cotacao) return { data: null, error: { message: "Orçamento não encontrado.", code: "P0002" } };
         const pedido = (store.pedidos_internos ?? []).find((row) => Number(row.id) === Number(cotacao.pedido_interno_id));
-        const naAprovacaoNova = Number(pedido?.fluxo ?? 1) === 2 && ["aguardando_cotacao", "ajuste_solicitante", "aguardando_projeto"].includes(String(pedido?.status));
+        const naAprovacaoNova = Number(pedido?.fluxo ?? 1) === 2 && ["aguardando_cotacao", "ajuste_solicitante", "aguardando_conferencia"].includes(String(pedido?.status));
         if (!pedido || (pedido.status !== "orcamentos_recebidos" && !naAprovacaoNova)) {
           return { data: null, error: { message: 'O orçamento é escolhido com o pedido em "Cotações recebidas".', code: "22023" } };
         }
