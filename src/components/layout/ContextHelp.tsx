@@ -139,7 +139,7 @@ export const HELP: Array<{ match: (path: string) => boolean; content: HelpConten
       checks: [
         "A trilha no topo mostra as seis etapas: as cumpridas levam um visto e a atual fica em destaque.",
         "O quadro O que falta agora diz o próximo passo, com quem está e o que vem depois. Com Sua vez, os botões ficam ali: aprovar ou devolver.",
-        "Os itens ficam logo abaixo; documentos, aprovações e a linha do tempo, no fim da página.",
+        "Os itens ficam logo abaixo; documentos, aprovações e os outros registros do pedido, no fim da página.",
       ],
     },
   },

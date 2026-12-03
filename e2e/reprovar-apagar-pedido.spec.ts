@@ -59,7 +59,11 @@ test("reprovar no quadro encerra o pedido, com a bolinha vermelha e o motivo", a
   await expect(page.getByRole("row", { name: new RegExp(titulo) })).toContainText("Reprovado");
   await page.goto(endereco);
   await expect(page.getByText("Reprovado", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Reprovado: Já há frascos sobrando no almoxarifado.").first()).toBeVisible();
+  // 02/12 (ajuste 5): sem a "Linha do tempo", a reprovação e o motivo ficam em "Aprovações e decisões"
+  const decisoes = page.locator("section", { has: page.getByRole("heading", { name: "Aprovações e decisões" }) });
+  await expect(decisoes.getByText("Reprovado", { exact: true })).toBeVisible();
+  await expect(decisoes.getByText("Já há frascos sobrando no almoxarifado.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Linha do tempo" })).toHaveCount(0);
 });
 
 test("apagar vale para pedido em andamento e volta para a lista", async ({ page }) => {

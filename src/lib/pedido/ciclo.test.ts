@@ -80,7 +80,7 @@ describe("trava do ciclo seguinte (0176)", () => {
 
   it("0184: quem conduz a compra inteira vê o aviso e segue antes do ciclo abrir", () => {
     expect(avisoCicloParaQuemConduz("2026-12-01", "normal", null, "2026-11-24")).toBe(
-      "Pelo ciclo do dia 10, este pedido seguiria para compras em 01/12/2026. Como você conduz a compra inteira, pode seguir agora; fica registrado na linha do tempo do pedido.",
+      "Pelo ciclo do dia 10, este pedido seguiria para compras em 01/12/2026. Como você conduz a compra inteira, pode seguir agora; fica registrado no pedido, em Aprovações e decisões.",
     );
     expect(avisoCicloParaQuemConduz("2026-12-01", "normal", null, "2026-12-01")).toBeNull();
     expect(avisoCicloParaQuemConduz("2026-12-01", "alta", "Reagente acabou e a coleta é amanhã.", "2026-11-24")).toBeNull();
