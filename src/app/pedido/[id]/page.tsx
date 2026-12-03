@@ -31,12 +31,10 @@ import {
 import { PedidoTrilha } from "@/components/pedido/PedidoTrilha";
 import { etapaDoPedido } from "@/lib/pedido/etapas";
 import { proximoPasso } from "@/lib/pedido/proximo-passo";
-import { Timeline } from "@/components/common/Timeline";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { avisoControlados, itensControlados } from "@/lib/pedido/controlados";
 import { motivoItensSemCadastro } from "@/lib/pedido/item-novo";
 import { STATUS_DE_AJUSTE, lerSituacaoReenvio, textoReenvio } from "@/lib/pedido/reenvio";
-import { listarEventos } from "@/lib/actions/eventos";
 import { vezFluxoNovo } from "@/lib/pedido/vez-fluxo-novo";
 import {
   pedidoInternoNumero,
@@ -76,6 +74,9 @@ import { PedidoItens } from "@/components/pedido/detalhe/PedidoItens";
 import { PedidoDocumentos } from "@/components/pedido/detalhe/PedidoDocumentos";
 import { PedidoComunicacoes } from "@/components/pedido/detalhe/PedidoComunicacoes";
 import { PedidoAprovacoes } from "@/components/pedido/detalhe/PedidoAprovacoes";
+import { listarEventos } from "@/lib/actions/eventos";
+import { fechamentoDoPedido, vezNoFechamento } from "@/lib/pedido/fechamento";
+import { registrosSemAprovacao } from "@/lib/pedido/outros-registros";
 
 export const dynamic = "force-dynamic";
 
@@ -204,6 +205,9 @@ export default async function PedidoInternoDetalhe({
     emailUsuario: usuario?.email,
   });
   const { fluxoNovo, podeDecidir: podeDecidirVez, podeCotar, motivoSemDecisao: motivoSemDecisaoVez } = ordemNova;
+  // 0191 (ajuste 7 de 02/12/2026): do fechamento à conclusão, a etapa é do financeiro
+  const fechamento = fechamentoDoPedido({ status: pedido.status, aprovadores, usuarioId: usuario?.id, substituto, podeGerir });
+  const { podeFechar, motivoSemFechamento } = fechamento;
   const podeDecidirLaboratorio = esperaLaboratorio && usuarioDecide(aprovadores?.laboratorio?.ids, usuario?.id, substituto);
   // 0136 (D2), mesma regra do banco: quem pediu não dá a aprovação final do próprio pedido
   const motivoProprio = motivoProprioPedido({
@@ -427,9 +431,8 @@ export default async function PedidoInternoDetalhe({
             ? { tom: "sua", rotulo: "Você pode agir", texto: avisoCicloConduz }
             : cicloTravadoAte
             ? { tom: "espera", rotulo: "Aguardando o ciclo abrir", texto: null }
-            : podeGerir || (aguardandoChegada && (podeReceberCompra || podeConfirmar))
-              ? { tom: "sua", rotulo: "Você pode agir", texto: null }
-              : { tom: "espera", rotulo: "Em andamento", texto: null };
+            : // 0191: do fechamento à conclusão quem age é o financeiro; a chegada segue com quem recebe
+              vezNoFechamento({ status: pedido.status, naEtapa: fechamento.naEtapa, podeFechar, podeGerir, podeAgirNaChegada: aguardandoChegada && (podeReceberCompra || podeConfirmar) });
 
   return (
     <div className="min-h-dvh bg-transparent font-sans text-foreground">
@@ -481,6 +484,8 @@ export default async function PedidoInternoDetalhe({
             pedidoId={pedidoId}
             pedido={pedido}
             podeGerir={podeGerir}
+            podeFechar={podeFechar}
+            motivoSemFechamento={motivoSemFechamento}
             rascunhoCompleto={rascunhoCompleto}
             compraFormal={compraFormal}
             podeValidar={podeValidar}
@@ -577,14 +582,8 @@ export default async function PedidoInternoDetalhe({
           <PedidoComunicacoes comunicacaoRows={comunicacaoRows} pedidoId={pedidoId} />
         </section>
 
-        <PedidoAprovacoes aprovacaoRows={aprovacaoRows} />
-
-        <section className="mt-4 rounded-lg border border-border bg-card p-4 shadow-sm">
-          <h2 className="text-sm font-semibold">Linha do tempo</h2>
-          <div className="mt-3">
-            <Timeline eventos={eventos} />
-          </div>
-        </section>
+        {/* ajuste 5 de 02/12/2026: a "Linha do tempo" repetia este quadro e saiu da tela; o que só ela mostrava fica aqui, em "Outros registros" */}
+        <PedidoAprovacoes aprovacaoRows={aprovacaoRows} outrosRegistros={registrosSemAprovacao(eventos, aprovacaoRows)} />
       </main>
     </div>
   );

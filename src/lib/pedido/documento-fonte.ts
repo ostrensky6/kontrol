@@ -132,16 +132,23 @@ export function especificacaoDoItem(item: ItemDoDocumento): string {
 const arredondar = (valor: number) => Math.round(valor * 100) / 100;
 
 /**
- * Linhas da tabela de itens. `base` diz de onde vem o valor: na Solicitação, o
- * orçamento escolhido; no Termo de Referência, a média dos orçamentos (o "Mapa
- * de pesquisa de preços"). Com um item só, o valor do orçamento é do item;
- * com vários, cada item fica com o preço estimado e o total segue o orçamento.
+ * Linhas da tabela de itens. `base` diz de onde vem o valor: nos dois
+ * documentos, o orçamento escolhido na cotação (no Termo de Referência desde
+ * 02/12/2026, ajuste 3; antes saía a média). A média segue disponível para o
+ * mapa de pesquisa de preços.
+ *
+ * A cotação guarda um valor só por fornecedor (o total). Com um item, esse
+ * valor é do item. Com vários, o total do orçamento é repartido entre os itens
+ * na proporção do orçamento prévio de cada um, para a soma das linhas fechar
+ * com o total (`rateado` avisa a tela, que pede a conferência com o orçamento
+ * escolhido). Sem orçamento prévio em algum item, não há como repartir: as
+ * linhas ficam com o que se sabe e o total segue o orçamento.
  */
 export function linhasDoDocumento(
   itens: readonly ItemDoDocumento[],
   orcamentos: readonly OrcamentoDoDocumento[],
   base: "escolhido" | "media",
-): { linhas: LinhaDocumento[]; total: number | null; valorDoOrcamento: number | null } {
+): { linhas: LinhaDocumento[]; total: number | null; valorDoOrcamento: number | null; rateado: boolean } {
   const valores = orcamentos.map((o) => Number(o.valor_total)).filter((v) => Number.isFinite(v) && v > 0);
   const escolhido = orcamentos.find((o) => o.escolhida);
   const valorDoOrcamento =
@@ -153,22 +160,63 @@ export function linhasDoDocumento(
         ? Number(escolhido.valor_total)
         : null;
 
+  // total de cada linha pelo orçamento prévio (quantidade x valor estimado)
+  const previos = itens.map((item) => {
+    const quantidade = Number(item.quantidade) || 0;
+    const previo = Number(item.orcamento_previo);
+    return item.orcamento_previo != null && previo > 0 && quantidade > 0 ? arredondar(previo * quantidade) : null;
+  });
+  const somaPrevia = previos.every((v) => v != null) ? arredondar(previos.reduce<number>((t, v) => t + (v ?? 0), 0)) : null;
+  const repartir = itens.length > 1 && valorDoOrcamento != null && somaPrevia != null && somaPrevia > 0;
+  let resto = valorDoOrcamento ?? 0;
+
   const linhas = itens.map((item, indice) => {
     const quantidade = Number(item.quantidade) || 0;
     let unitario: number | null = null;
-    if (itens.length === 1 && valorDoOrcamento != null && quantidade > 0) unitario = arredondar(valorDoOrcamento / quantidade);
-    else if (item.orcamento_previo != null && Number(item.orcamento_previo) > 0) unitario = Number(item.orcamento_previo);
+    let totalDaLinha: number | null = null;
+    if (itens.length === 1 && valorDoOrcamento != null) {
+      totalDaLinha = valorDoOrcamento;
+      if (quantidade > 0) unitario = arredondar(valorDoOrcamento / quantidade);
+    } else if (repartir) {
+      // o último item fica com o que sobrou, para a soma fechar com o total nos centavos
+      totalDaLinha = indice === itens.length - 1 ? arredondar(resto) : arredondar((valorDoOrcamento! * previos[indice]!) / somaPrevia!);
+      resto -= totalDaLinha;
+      unitario = arredondar(totalDaLinha / quantidade);
+    } else if (item.orcamento_previo != null && Number(item.orcamento_previo) > 0) {
+      unitario = Number(item.orcamento_previo);
+      totalDaLinha = arredondar(unitario * quantidade);
+    }
     return {
       numero: indice + 1,
       especificacao: especificacaoDoItem(item),
       unidade: texto(item.unidade) || texto(item.insumos?.unidade) || "un.",
       quantidade,
       valorUnitario: unitario,
-      valorTotal: itens.length === 1 && valorDoOrcamento != null ? valorDoOrcamento : unitario != null ? arredondar(unitario * quantidade) : null,
+      valorTotal: totalDaLinha,
     };
   });
   const soma = linhas.every((l) => l.valorTotal != null) ? arredondar(linhas.reduce((t, l) => t + (l.valorTotal ?? 0), 0)) : null;
-  return { linhas, total: valorDoOrcamento ?? soma, valorDoOrcamento };
+  return {
+    linhas,
+    total: valorDoOrcamento ?? soma,
+    valorDoOrcamento,
+    rateado: repartir && somaPrevia !== valorDoOrcamento,
+  };
+}
+
+/**
+ * Objeto do Termo de Referência: os itens que estão sendo comprados, pelo nome
+ * (ajuste 2 de 02/12/2026; antes saía o título do pedido, que fica de reserva
+ * para pedido sem itens).
+ */
+export function objetoDosItens(itens: readonly ItemDoDocumento[], titulo?: string | null): string {
+  const nomes: string[] = [];
+  for (const item of itens) {
+    const nome = texto(item.insumos?.especificacao) || texto(item.especificacao);
+    if (nome && !nomes.some((n) => n.toLowerCase() === nome.toLowerCase())) nomes.push(nome);
+  }
+  if (!nomes.length) return texto(titulo);
+  return `Aquisição de ${nomes.length === 1 ? nomes[0] : nomes.map((n, i) => `(${i + 1}) ${n}`).join("; ")}.`;
 }
 
 /**

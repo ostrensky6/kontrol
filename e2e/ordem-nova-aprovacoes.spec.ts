@@ -94,6 +94,32 @@ test("pedido novo passa pelo laboratório ou campo, pelo financeiro com a fonte,
   await page.getByRole("button", { name: "Liberar a compra" }).click();
   await expect(status(page, "Aprovado para compra")).toBeVisible();
   await expect(page.getByRole("button", { name: "Liberar a compra" })).toHaveCount(0);
+
+  // ajuste 5 de 02/12/2026: a "Linha do tempo" repetia "Aprovações e decisões" e saiu;
+  // o que só ela mostrava (o registro do pedido) fica no mesmo quadro
+  await expect(page.getByRole("heading", { name: "Linha do tempo" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Aprovações e decisões" })).toBeVisible();
+  await expect(page.getByTestId("outros-registros")).toContainText("Pedido registrado.");
+
+  // ajuste 6: um botão só no fechamento; o contato com o fornecedor ou a instituição é feito fora do sistema
+  await expect(page.getByRole("button", { name: "Fechar com fornecedor" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Encaminhar à instituição" })).toHaveCount(0);
+  await expect(page.getByTestId("vez")).toHaveText("Você pode agir");
+  // a forma já vem pela fonte de pagamento (Ineo compra pela instituição) e pode ser trocada
+  const forma = page.getByRole("combobox", { name: "Como a compra foi feita" });
+  await expect(forma.getByRole("option")).toHaveText(["Direto com o fornecedor", "Pela fundação", "Pela universidade", "Por outra instituição"]);
+  await expect(forma).toHaveValue("outra");
+  await expect(page.getByRole("textbox", { name: "Instituição", exact: true })).toHaveValue("Ineo");
+  await forma.selectOption("compra_direta");
+  await expect(page.getByRole("textbox", { name: "Instituição", exact: true })).toHaveCount(0);
+  await forma.selectOption("outra");
+
+  // ajuste 7 (0191): só o financeiro fecha (aqui, o Administrador como substituto). Quem só aprova
+  // pedidos é recusado: a regra está no teste SQL da 0191 e em src/lib/pedido/fechamento.test.ts
+  await expect(page.getByTestId("motivo-sem-fechamento")).toHaveCount(0);
+  await page.getByRole("button", { name: "Registrar compra feita" }).click();
+  await expect(status(page, "Enviado à Fundação/Universidade")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Registrar compra feita" })).toHaveCount(0);
 });
 
 test("na conferência, o financeiro devolve a cotação; quem pediu reenvia sem repetir as três aprovações", async ({ page }) => {
@@ -188,16 +214,41 @@ test("documento para a fonte de pagamento: Termo de Referência da Funpar e Soli
   await expect(page).toHaveURL(`${endereco}/documento`);
   const termo = page.getByTestId("documento-termo-referencia");
   await expect(termo.getByRole("heading", { name: "Termo de referência", level: 1 })).toBeVisible();
-  await expect(termo).toContainText(titulo);
+  // ajuste 2 de 02/12/2026: o objeto lista os itens da compra, não o título do pedido
+  const objeto = termo.getByRole("textbox", { name: "Objeto", exact: true });
+  await expect(objeto).toHaveText("Aquisição de Kit extração E2E.");
+  await expect(termo).not.toContainText(titulo);
   await expect(termo).toContainText("Extração de DNA das amostras da campanha de dezembro.");
-  // o mapa de pesquisa de preços: os 3 orçamentos e a média
-  const mapa = termo.getByRole("region", { name: "Planilha de custo / mapa de pesquisa de preços" });
+  // ajuste 3: a tabela de itens usa o valor do orçamento escolhido na cotação (não a média nem o orçamento prévio)
+  const itens = termo.getByRole("table").first();
+  await expect(itens.getByRole("columnheader", { name: "Valor unitário (R$)" })).toBeVisible();
+  await expect(itens.getByRole("row", { name: /^Total/ })).toContainText("R$ 120,00");
+  // ajuste 4: o mapa de pesquisa de preços (os 3 orçamentos e a média) fica no item 3, logo abaixo da tabela de itens
+  const mapa = termo.getByTestId("mapa-precos");
   await expect(mapa.getByRole("row")).toHaveCount(5);
   await expect(mapa).toContainText("Loja Alfa E2E (escolhido)");
   await expect(mapa.getByRole("row", { name: /Média dos orçamentos/ })).toContainText("R$ 150,00");
+  const ordem = await termo.evaluate((artigo) => {
+    const posicao = (texto: string) => (artigo.textContent ?? "").indexOf(texto);
+    return {
+      tabela: posicao("Valor unitário (R$)"),
+      mapa: posicao("Mapa de pesquisa de preços"),
+      item4: posicao("4 – Locais de entrega"),
+      ordenador: posicao("ORDENADOR DE DESPESA"),
+      aposAssinaturas: (artigo.textContent ?? "").slice(posicao("ORDENADOR DE DESPESA")),
+    };
+  });
+  expect(ordem.tabela).toBeLessThan(ordem.mapa);
+  expect(ordem.mapa).toBeLessThan(ordem.item4);
+  // nada depois das assinaturas finais (só o rodapé da fundação, que é imagem)
+  expect(ordem.aposAssinaturas).not.toContain("Fornecedor");
+  expect(ordem.aposAssinaturas).not.toContain("Média dos orçamentos");
+  // ajuste 1: sem o bloco de assinatura abaixo da tabela do item 3
+  await expect(termo.getByText("Responsável pela elaboração das Especificações")).toHaveCount(0);
+  await expect(termo.getByRole("textbox", { name: "Matrícula UFPR do coordenador" })).toHaveCount(0);
   // o que o Kontrol não guarda se escreve na tela, antes de imprimir
-  await termo.getByRole("textbox", { name: "Matrícula UFPR do coordenador" }).fill("147672");
-  await expect(termo.getByRole("textbox", { name: "Matrícula UFPR do coordenador" })).toHaveText("147672");
+  await termo.getByRole("textbox", { name: "Matrícula UFPR do ordenador de despesa" }).fill("147672");
+  await expect(termo.getByRole("textbox", { name: "Matrícula UFPR do ordenador de despesa" })).toHaveText("147672");
   await expect(page.getByRole("button", { name: "Imprimir / PDF" })).toBeVisible();
 
   await page.getByRole("link", { name: "Abrir como Solicitação de Compras (Ineo)" }).click();

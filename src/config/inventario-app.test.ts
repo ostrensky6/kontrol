@@ -86,7 +86,7 @@ const INVENTARIO: ItemDoInventario[] = [
   { area: "Compras", item: "Pedido: Instituição enviou ao fornecedor", onde: [tela("components/pedido/detalhe/PedidoCompraPainel.tsx", '"Instituição enviou ao fornecedor"'), tela("components/pedido/detalhe/PedidoCompraPainel.tsx", "<MarcarCompraEnviada")] },
   { area: "Compras", item: "Pedido: Encerrar com pendência", onde: [tela("components/pedido/detalhe/PedidoCompraPainel.tsx", "<EncerrarComPendencia")] },
   { area: "Compras", item: "Pedido: Imprimir / PDF da compra", onde: [tela("components/pedido/detalhe/PedidoCompraPainel.tsx", "/imprimir`")] },
-  { area: "Compras", item: "Pedido: Fechar com fornecedor e Encaminhar à instituição", onde: [tela("components/pedido/PedidoInternoAcoes.tsx", 'label="Fechar com fornecedor"'), tela("components/pedido/PedidoInternoAcoes.tsx", 'label="Encaminhar à instituição"')] },
+  { area: "Compras", item: "Pedido: Registrar compra feita (direto com o fornecedor ou pela instituição), só do financeiro", onde: [tela("components/pedido/PedidoInternoAcoes.tsx", 'label="Registrar compra feita"'), tela("lib/pedido/compra-feita.ts", "Pela fundação")] },
   // a compra sem pedido (pendência de outra compra) segue na própria tela, com os botões dela
   { area: "Compras", item: "Compra sem pedido: Aprovar, Marcar enviado e Encerrar com pendência", onde: [tela("components/compras/PedidoAcoes.tsx", 'label="Aprovar"'), tela("components/compras/PedidoAcoes.tsx", 'label="Marcar enviado"'), tela("components/compras/PedidoAcoes.tsx", "<EncerrarComPendencia pedidoId={pedidoId} />"), tela("app/compras/[id]/page.tsx", "<PedidoAcoes")] },
   { area: "Compras", item: "Compra sem pedido: Definir fornecedor", onde: [tela("app/compras/[id]/page.tsx", "action={definirFornecedorCompra}")] },

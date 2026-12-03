@@ -119,7 +119,7 @@ select pg_temp.exigir_erro(
   '22023', 'Não pode ser compra direta');
 select pg_temp.exigir_erro(
   format('select pg_temp.etapa(%s, ''encaminhado_instituicao'', '', instituicao_destino = ''''UFPR'''''')', current_setting('t0174.pedido')),
-  '22023', 'Encaminhe à FUNPAR');
+  '22023', 'a instituição tem que ser a FUNPAR');
 select pg_temp.etapa(current_setting('t0174.pedido')::bigint, 'encaminhado_instituicao', ', instituicao_destino = ''FUNPAR''');
 
 -- ---- compra avulsa com controlado não é aprovada ----------------------------------------

@@ -21,6 +21,7 @@ const bruto = {
   falta_laboratorio: null,
   financeiro: { nome: "Nathieli Cozer", ids: ["fin"] },
   falta_financeiro: null,
+  fechamento: { nome: "Nathieli Cozer", ids: ["fin"] },
 };
 const aprovadores = normalizarAprovadores(bruto)!;
 

@@ -2665,7 +2665,9 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
       if (fn === "aprovadores_pedido_interno") {
         const pedido = (store.pedidos_internos ?? []).find((row) => Number(row.id) === Number(args.p_pedido_id));
         if (!pedido) return { data: null, error: null };
-        return { data: Number(pedido.fluxo ?? 1) === 2 ? mockAprovadoresFluxo2(pedido) : mockAprovadoresPedido(pedido), error: null };
+        const aprovadores = Number(pedido.fluxo ?? 1) === 2 ? mockAprovadoresFluxo2(pedido) : mockAprovadoresPedido(pedido);
+        // 0191: nas duas ordens, a tela recebe quem fecha a compra (o financeiro)
+        return { data: { ...aprovadores, fechamento: mockFinanceiroCompras(sessao) }, error: null };
       }
       // 0188: envio do pedido da ordem nova (versão simples; as regras completas estão no teste SQL)
       if (fn === "enviar_pedido_interno") {
@@ -2948,6 +2950,21 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
           if (["alta", "critica"].includes(String(pedido.urgencia)) && String(pedido.urgencia_justificativa ?? "").trim().length < 15) {
             return { data: null, error: { message: "Pedido urgente fura o ciclo do dia 10 e precisa de justificativa: escreva por que não pode esperar o próximo ciclo.", code: "22023" } };
           }
+        }
+        // 0191: do fechamento da compra à conclusão, a etapa é do financeiro
+        if (
+          ["aprovado_para_compra", "compra_fechada", "encaminhado_instituicao", "aguardando_pagamento_nf"].includes(String(pedido.status)) &&
+          ["compra_fechada", "encaminhado_instituicao", "aguardando_pagamento_nf", "compra_concluida"].includes(destino) &&
+          !mockTemPermissao("compras.conduzir", sessao) &&
+          !(mockFinanceiroCompras(sessao)?.ids ?? []).includes(MOCK_USER_ID)
+        ) {
+          return {
+            data: null,
+            error: {
+              message: `O fechamento da compra é do financeiro (${mockFinanceiroCompras(sessao)?.nome ?? "função Administrativo"}). Na ausência, o Administrador ou quem tem "Conduzir a compra inteira" registra.`,
+              code: "42501",
+            },
+          };
         }
         const agora = new Date().toISOString();
         const origem = pedido.status;
@@ -3718,6 +3735,26 @@ function mockAprovadoresPedido(pedido: Row) {
     laboratorio,
     falta_laboratorio: faltaLaboratorio,
   };
+}
+
+/**
+ * 0191: quem fecha a compra (kontrol_private.financeiro_compras): a função
+ * Administrativo e os responsáveis do administrativo e do pagamento. Com o
+ * papel simulado "administrativo", o usuário do teste entra na lista.
+ */
+function mockFinanceiroCompras(sessao: SessaoMock): { nome: string; ids: unknown[] } | null {
+  const perfis = (store.perfis ?? []) as Row[];
+  const responsaveis = ((store.responsaveis_compras ?? []) as Row[]).map((row) => row.usuario_id).filter(Boolean);
+  const financeiros = perfis.filter(
+    (row) =>
+      !row.suspenso &&
+      (row.id === MOCK_USER_ID && sessao.papel
+        ? sessao.papel === "administrativo"
+        : row.papel === "administrativo" || responsaveis.includes(row.id)),
+  );
+  return financeiros.length
+    ? { nome: financeiros.map((row) => String(row.nome ?? row.email)).join(", "), ids: financeiros.map((row) => row.id) }
+    : null;
 }
 
 /** 0188: quem aprova na ordem nova (mesma forma do JSON do banco, kontrol_private.aprovadores_fluxo2). */

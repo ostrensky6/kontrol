@@ -13,6 +13,7 @@ import { registrarEvento } from "./eventos";
 import { enviarAvisosDoPedidoAgora } from "@/lib/notifications/envio-imediato";
 import { naturezaValida, objetivoValido } from "@/lib/pedido/natureza";
 import { lerAprovadores, travaDoEnvio, usuarioDecide } from "@/lib/pedido/aprovadores";
+import { recusaDoFechamento } from "@/lib/pedido/fechamento";
 import { pedidoDoFluxoNovo } from "@/lib/pedido/status";
 import { lerPendenciaPagamento } from "@/lib/pedido/pagamento";
 import { ehUrgente, faltaJustificativaUrgencia } from "@/lib/pedido/ciclo";
@@ -1168,48 +1169,76 @@ export async function aprovarCompraFinal(_prev: FormState, formData: FormData): 
   });
 }
 
-export async function fecharComFornecedor(_prev: FormState, formData: FormData): Promise<FormState> {
+/** Formas de registrar a compra feita: direto com o fornecedor ou por uma instituição. */
+const FORMAS_COMPRA_FEITA = ["compra_direta", "fundacao", "universidade", "outra"] as const;
+
+/**
+ * 0191 (ajuste 7 de 02/12/2026): do fechamento à conclusão, a etapa é do
+ * financeiro; na ausência, o Administrador ou quem conduz a compra inteira.
+ * O banco recusa do mesmo jeito (exigir_competencia_pedido); aqui a resposta
+ * sai antes, com o nome de quem responde.
+ */
+async function recusaFechamento(pedidoId: number): Promise<FormState | null> {
   if (!(await pode("pedido.aprovar"))) return SEM_PERMISSAO;
-  const u = await usuarioAtual();
-  const resultado = await mudarStatus({
-    pedidoId: Number(formData.get("pedido_interno_id")),
-    para: "compra_fechada",
-    permitidoDe: ["aprovado_para_compra"],
-    observacao: texto(formData, "observacao") ?? "Compra fechada com fornecedor; documentos enviados por e-mail.",
-    etapa: "Fechamento da compra",
-    decisao: "aprovado",
-    dados: { modalidade_definida_por: u?.nome ?? u?.email ?? null },
-  });
-  if (resultado.ok) {
-    // 0182: o banco marca a compra ligada como enviada na mesma gravação
-    revalidatePath("/compras");
-    revalidatePath("/recebimento");
-    revalidatePath("/suprimentos");
-  }
-  return resultado;
+  const [u, conduz, aprovadores] = await Promise.all([
+    usuarioAtual(),
+    pode("compras.conduzir"),
+    lerAprovadores((await createClientUntyped()) as never, pedidoId),
+  ]);
+  if (usuarioDecide(aprovadores?.fechamento?.ids, u?.id, u?.papel === "admin" || conduz)) return null;
+  return { ok: false, message: recusaDoFechamento(aprovadores) };
 }
 
-export async function encaminharInstituicao(_prev: FormState, formData: FormData): Promise<FormState> {
-  if (!(await pode("pedido.aprovar"))) return SEM_PERMISSAO;
+/**
+ * Ajuste 6 de 02/12/2026 (decisão de Antonio em 03/12): um botão só,
+ * "Registrar compra feita". O contato com o fornecedor ou com a instituição é
+ * do financeiro, fora do sistema; aqui fica o registro de que a compra foi
+ * feita e por onde. Direto com o fornecedor, a compra já fica como enviada
+ * (0182); pela instituição, guarda-se qual e o protocolo, e o envio ao
+ * fornecedor é registrado depois, no quadro "Compra".
+ */
+export async function registrarCompraFeita(_prev: FormState, formData: FormData): Promise<FormState> {
+  const pedidoId = Number(formData.get("pedido_interno_id"));
+  const recusa = await recusaFechamento(pedidoId);
+  if (recusa) return recusa;
   const u = await usuarioAtual();
-  const modalidade = texto(formData, "modalidade_compra") ?? "fundacao";
-  const instituicao = texto(formData, "instituicao_destino");
-  if (!["fundacao", "universidade", "outra"].includes(modalidade)) {
-    return { ok: false, message: "Selecione Fundação, Universidade ou outra instituição." };
+  const forma = texto(formData, "forma_compra") ?? "compra_direta";
+  if (!(FORMAS_COMPRA_FEITA as readonly string[]).includes(forma)) {
+    return { ok: false, message: "Diga como a compra foi feita: direto com o fornecedor ou por uma instituição." };
   }
-  if (!instituicao) return { ok: false, message: "Informe a instituição de destino." };
+  const quem = u?.nome ?? u?.email ?? null;
+  if (forma === "compra_direta") {
+    const resultado = await mudarStatus({
+      pedidoId,
+      para: "compra_fechada",
+      permitidoDe: ["aprovado_para_compra"],
+      observacao: texto(formData, "observacao") ?? "Compra feita direto com o fornecedor. O contato foi feito pelo financeiro, fora do sistema.",
+      etapa: "Fechamento da compra",
+      decisao: "aprovado",
+      dados: { modalidade_definida_por: quem },
+    });
+    if (resultado.ok) {
+      // 0182: o banco marca a compra ligada como enviada na mesma gravação
+      revalidatePath("/compras");
+      revalidatePath("/recebimento");
+      revalidatePath("/suprimentos");
+    }
+    return resultado;
+  }
+  const instituicao = texto(formData, "instituicao_destino");
+  if (!instituicao) return { ok: false, message: "Informe a instituição que faz a compra (Funpar, Ineo, UFPR...)." };
   return mudarStatus({
-    pedidoId: Number(formData.get("pedido_interno_id")),
+    pedidoId,
     para: "encaminhado_instituicao",
     permitidoDe: ["aprovado_para_compra"],
     observacao:
       texto(formData, "observacao") ??
-      "Documentos, orçamentos e termos encaminhados para a instituição responsável pela compra.",
-    etapa: "Envio de documentos para instituição compradora",
+      `Compra encaminhada à instituição (${instituicao}). O contato foi feito pelo financeiro, fora do sistema.`,
+    etapa: "Fechamento da compra pela instituição",
     decisao: "aprovado",
     dados: {
-      modalidade_compra: modalidade,
-      modalidade_definida_por: u?.nome ?? u?.email ?? null,
+      modalidade_compra: forma,
+      modalidade_definida_por: quem,
       instituicao_destino: instituicao,
       protocolo_externo: texto(formData, "protocolo_externo"),
     },
@@ -1217,8 +1246,9 @@ export async function encaminharInstituicao(_prev: FormState, formData: FormData
 }
 
 export async function marcarAguardandoPagamentoNf(_prev: FormState, formData: FormData): Promise<FormState> {
-  if (!(await pode("pedido.aprovar"))) return SEM_PERMISSAO;
   const pedidoId = Number(formData.get("pedido_interno_id"));
+  const recusa = await recusaFechamento(pedidoId);
+  if (recusa) return recusa;
   // D6 (0170): pagamento só depois da entrega. O banco também trava.
   const pendencia = await lerPendenciaPagamento((await createClientUntyped()) as never, pedidoId);
   if (pendencia) return { ok: false, message: pendencia };
@@ -1233,8 +1263,9 @@ export async function marcarAguardandoPagamentoNf(_prev: FormState, formData: Fo
 }
 
 export async function concluirCompra(_prev: FormState, formData: FormData): Promise<FormState> {
-  if (!(await pode("pedido.aprovar"))) return SEM_PERMISSAO;
   const pedidoId = Number(formData.get("pedido_interno_id"));
+  const recusa = await recusaFechamento(pedidoId);
+  if (recusa) return recusa;
   const supabase = await createClient();
   const { data: anexos } = await supabase
     .from("pedidos_internos_anexos")
@@ -1272,8 +1303,9 @@ export async function confirmarEntregaPedidoInterno(_prev: FormState, formData: 
 
 /** D6 (0170): pagar antes da entrega só com acordo específico registrado. */
 export async function registrarExcecaoPagamento(_prev: FormState, formData: FormData): Promise<FormState> {
-  if (!(await pode("pedido.aprovar"))) return SEM_PERMISSAO;
   const pedidoId = Number(formData.get("pedido_interno_id"));
+  const recusa = await recusaFechamento(pedidoId);
+  if (recusa) return recusa;
   const justificativa = texto(formData, "observacao");
   if (!justificativa || justificativa.length < 15) {
     return { ok: false, message: "Descreva o acordo que permite pagar antes da entrega (com quem, o quê e por quê)." };

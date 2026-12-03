@@ -5,7 +5,9 @@
 --     do pedido sozinha, do rascunho à compra concluída, pelas mesmas funções
 --     que o app chama (envio, aprovação, formalização, autorização
 --     administrativa, 3 orçamentos, aprovação final, fechamento, chegada pela
---     compra, entrega e pagamento);
+--     compra, entrega e pagamento); desde a 0191, fechamento e pagamento são
+--     do financeiro: ela só passa depois de indicada como responsável do
+--     administrativo;
 --   * cada caixinha manda: sem "Aprovar pedidos" a formalização é recusada;
 --     sem "Registrar chegada de compras" a chegada é recusada; sem "Criar
 --     pedidos" o envio é recusado; sem "Cancelar compras e pedidos" o
@@ -145,7 +147,16 @@ select public.escolher_orcamento_pedido_interno(
 select pg_temp.etapa(pg_temp.id('pedido'), 'aguardando_aprovacao_final');
 -- aprovação final: é o próprio pedido, mas ela coordena o projeto
 select pg_temp.etapa(pg_temp.id('pedido'), 'aprovado_para_compra', 'aprovado');
--- fechar com o fornecedor envia a compra (0182)
+-- 0191: o fechamento é do financeiro; sem ser o financeiro, a gestora é recusada
+select pg_temp.exigir_erro(
+  format($$select pg_temp.etapa(%s, 'compra_fechada', 'aprovado')$$, pg_temp.id('pedido')),
+  '42501', 'O fechamento da compra é do financeiro');
+reset role;
+-- indicada como responsável do administrativo (Cadastros > Responsáveis de compras), ela fecha
+update public.responsaveis_compras set usuario_id = pg_temp.uid('gestora'), substituto_id = null where etapa = 'administrativo';
+select pg_temp.como('gestora');
+set local role authenticated;
+-- registrar a compra feita direto com o fornecedor envia a compra (0182)
 select pg_temp.etapa(pg_temp.id('pedido'), 'compra_fechada', 'aprovado');
 
 reset role;

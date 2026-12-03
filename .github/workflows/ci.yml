@@ -203,6 +203,9 @@ jobs:
       - name: Validar a nova ordem das aprovações e os orçamentos junto com o pedido (0188)
         run: docker exec -i -e PGCLIENTENCODING=UTF8 supabase_db_Estoque psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/nova_ordem_aprovacoes_0188.sql
 
+      - name: Validar o fechamento da compra só pelo financeiro (0191)
+        run: docker exec -i -e PGCLIENTENCODING=UTF8 supabase_db_Estoque psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/fechamento_financeiro_0191.sql
+
   e2e-real:
     # E2E contra banco REAL: Supabase local (Docker) com todas as migrations,
     # Auth, PostgREST e RLS. Nunca toca produção: as chaves são as do Supabase
