@@ -132,6 +132,9 @@ begin
      where id = pg_temp.uid(v_rotulo);
   end loop;
 
+  -- 0191: o fechamento é do financeiro; aqui o coord também responde pelo administrativo
+  update public.responsaveis_compras set usuario_id = pg_temp.uid('coord'), substituto_id = null where etapa = 'administrativo';
+
   insert into public.projetos (nome, coordenador_id) values ('TS-0182 projeto', pg_temp.uid('coord')) returning id into v_projeto;
   if to_regclass('kontrol_private.projetos_vinculos') is not null then
     execute 'insert into kontrol_private.projetos_vinculos (projeto_id, usuario_id) values ($1, $2) on conflict do nothing'

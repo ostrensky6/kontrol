@@ -21,8 +21,9 @@ const caixa = "border border-slate-400 px-2 py-0.5 align-top";
 
 /**
  * Termo de Referência da Funpar (projetos Petrobras), no desenho do modelo da
- * fundação: nove partes, a tabela com a média dos orçamentos e, na segunda
- * folha, o mapa de pesquisa de preços que o termo diz ir "em anexo".
+ * fundação: nove partes. No item 3, a tabela de itens com o valor do orçamento
+ * escolhido na cotação e, logo abaixo, o mapa de pesquisa de preços (ajustes
+ * de 02/12/2026). Nada vem depois das assinaturas finais.
  */
 export function TermoReferenciaFunpar({ dados }: { dados: DadosTermo }) {
   const texto = (textos: string[], rotulo: string) =>
@@ -66,16 +67,41 @@ export function TermoReferenciaFunpar({ dados }: { dados: DadosTermo }) {
         linhas={dados.linhas}
         total={dados.total}
         colunaEspecificacao="Especificação/Descrição (Especificação Técnica)"
-        colunaUnitario="Média/Valor unitário (R$)"
-        colunaTotal="Média/Valor total (R$)"
+        colunaUnitario="Valor unitário (R$)"
+        colunaTotal="Valor total (R$)"
       />
-      <div className="mt-3 text-sm">
-        <p>Ass.:</p>
-        <p>Responsável pela elaboração das Especificações</p>
-        <p>Coordenador: {dados.coordenador.nome ?? <Preencher rotulo="Coordenador responsável pelas especificações" largo />}</p>
-        <p>
-          Matrícula/UFPR <Preencher rotulo="Matrícula UFPR do coordenador" />
-        </p>
+      {/* ajuste 4 de 02/12/2026: o mapa de preços fica no item 3, abaixo da tabela de itens; nada depois das assinaturas */}
+      <div className="mt-3 break-inside-avoid" data-testid="mapa-precos">
+        <p className="mb-1.5 font-semibold">Mapa de pesquisa de preços</p>
+        {/* tabela-fora-do-padrao: documento impresso para quem paga, no desenho do formulário da fonte */}
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="bg-slate-100">
+              <th className={`${caixa} w-12 text-center`}>Nº</th>
+              <th className={`${caixa} text-left`}>Fornecedor</th>
+              <th className={`${caixa} w-36 text-right`}>Valor total (R$)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {dados.orcamentos.map((o, i) => (
+              <tr key={`${o.fornecedor}-${i}`}>
+                <td className={`${caixa} text-center`}>{i + 1}</td>
+                <td className={caixa}>
+                  {o.fornecedor}
+                  {o.escolhido ? " (escolhido)" : ""}
+                </td>
+                <td className={`${caixa} text-right tabular-nums`}>{formatCurrency(o.valor)}</td>
+              </tr>
+            ))}
+            <tr className="font-semibold">
+              <td className={caixa} colSpan={2}>
+                Média dos orçamentos
+              </td>
+              <td className={`${caixa} text-right tabular-nums`}>{dados.media == null ? "" : formatCurrency(dados.media)}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p className="mt-2 text-xs">Os orçamentos de cada fornecedor seguem anexos, rubricados por quem os realizou.</p>
       </div>
 
       <TituloSecao>4 – Locais de entrega dos bens ou realização dos serviços</TituloSecao>
@@ -152,43 +178,6 @@ export function TermoReferenciaFunpar({ dados }: { dados: DadosTermo }) {
         alt="Entidade de Direito Privado Declarada de Utilidade Pública. CNPJ/MF nº 78.350.188/0001-95"
         className="mt-6 h-10 w-auto"
       />
-
-      {/* o termo diz que o mapa vai "em anexo": vai na folha seguinte */}
-      <section className="page-break-before mt-10 print:mt-0" aria-labelledby="mapa-precos-titulo">
-        <h2 id="mapa-precos-titulo" className="text-center text-base font-bold uppercase tracking-wide">
-          Planilha de custo / mapa de pesquisa de preços
-        </h2>
-        <p className="mt-2 text-xs">Objeto: {dados.objeto}</p>
-        {/* tabela-fora-do-padrao: documento impresso para quem paga, no desenho do formulário da fonte */}
-        <table className="mt-3 w-full border-collapse">
-          <thead>
-            <tr className="bg-slate-100">
-              <th className={`${caixa} w-12 text-center`}>Nº</th>
-              <th className={`${caixa} text-left`}>Fornecedor</th>
-              <th className={`${caixa} w-36 text-right`}>Valor total (R$)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {dados.orcamentos.map((o, i) => (
-              <tr key={`${o.fornecedor}-${i}`}>
-                <td className={`${caixa} text-center`}>{i + 1}</td>
-                <td className={caixa}>
-                  {o.fornecedor}
-                  {o.escolhido ? " (escolhido)" : ""}
-                </td>
-                <td className={`${caixa} text-right tabular-nums`}>{formatCurrency(o.valor)}</td>
-              </tr>
-            ))}
-            <tr className="font-semibold">
-              <td className={caixa} colSpan={2}>
-                Média dos orçamentos
-              </td>
-              <td className={`${caixa} text-right tabular-nums`}>{dados.media == null ? "" : formatCurrency(dados.media)}</td>
-            </tr>
-          </tbody>
-        </table>
-        <p className="mt-2 text-xs">Os orçamentos de cada fornecedor seguem anexos, rubricados por quem os realizou.</p>
-      </section>
     </article>
   );
 }

@@ -227,8 +227,8 @@ test("pedido vira compra, a compra chega e a chegada vira lote no estoque", asyn
   await expect(painel.getByTestId("painel-compra-sem-fornecedor")).toContainText(
     `traz só o nome “${cotacoes[0].fornecedor}”, que não está no cadastro de fornecedores.`,
   );
-  // antes de fechar não há botão de envio: "Fechar com fornecedor" envia a compra junto
-  await expect(painel.getByTestId("painel-compra-envio")).toContainText("já marca esta compra como enviada");
+  // antes de fechar não há botão de envio: "Registrar compra feita" envia a compra junto
+  await expect(painel.getByTestId("painel-compra-envio")).toContainText("marca esta compra como enviada");
   await expect(painel.getByRole("button", { name: "Marcar compra como enviada" })).toHaveCount(0);
 
   // o fornecedor entra no cadastro com o mesmo nome e um prazo médio: o quadro já o aponta
@@ -253,7 +253,8 @@ test("pedido vira compra, a compra chega e a chegada vira lote no estoque", asyn
   await expect(painel.getByTestId("painel-compra-fornecedor")).toHaveText(cotacoes[0].fornecedor);
   await expect(painel.getByTestId("painel-compra-sem-fornecedor")).toHaveCount(0);
 
-  // "Fechar com fornecedor" fecha o pedido e, pelo gatilho da 0182, envia a compra na mesma gravação
+  // "Registrar compra feita" (ajuste 6 de 02/12/2026), direto com o fornecedor, fecha o pedido e,
+  // pelo gatilho da 0182, envia a compra na mesma gravação
   const hojeEmBrasilia = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
   const somarDias = (dia: string, dias: number) => {
     const data = new Date(`${dia}T12:00:00Z`);
@@ -261,7 +262,13 @@ test("pedido vira compra, a compra chega e a chegada vira lote no estoque", asyn
     return data.toISOString().slice(0, 10);
   };
   const antesDeFechar = hojeEmBrasilia();
-  await avancar(page, cliente, pedidoId, "Fechar com fornecedor", "compra_fechada");
+  // a fonte é a Funpar: a forma vem como "Pela fundação", com a instituição preenchida, e pode ser trocada
+  const forma = page.getByRole("combobox", { name: "Como a compra foi feita" });
+  await expect(forma).toHaveValue("fundacao");
+  await expect(page.getByRole("textbox", { name: "Instituição", exact: true })).toHaveValue("Funpar");
+  await forma.selectOption("compra_direta");
+  await expect(page.getByRole("textbox", { name: "Instituição", exact: true })).toHaveCount(0);
+  await avancar(page, cliente, pedidoId, "Registrar compra feita", "compra_fechada");
   await expect.poll(statusDaCompra, { message: "fechar o pedido envia a compra (0182)", timeout: 30_000 }).toBe("enviado");
   // sem prazo no orçamento nem no insumo, vale o prazo médio do fornecedor da compra
   const previstas = [antesDeFechar, hojeEmBrasilia()].map((dia) => somarDias(dia, prazoDoFornecedor));

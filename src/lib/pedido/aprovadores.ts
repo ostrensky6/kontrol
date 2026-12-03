@@ -36,6 +36,12 @@ export type AprovadoresPedido = {
   financeiro: AprovadorFinanceiro | null;
   /** aviso, não trava: sem função Administrativo, o Administrador aprova */
   falta_financeiro: string | null;
+  /**
+   * 0191: quem fecha a compra, nas duas ordens (função Administrativo e os
+   * responsáveis do administrativo e do pagamento). Do "aprovado para compra"
+   * à conclusão, só eles; na ausência, o Administrador ou quem conduz a compra.
+   */
+  fechamento: AprovadorFinanceiro | null;
 };
 
 type Rpc = {
@@ -57,6 +63,7 @@ export function normalizarAprovadores(bruto: unknown): AprovadoresPedido | null 
   const c = r.coordenador as Record<string, unknown> | null | undefined;
   const l = r.laboratorio as Record<string, unknown> | null | undefined;
   const f = r.financeiro as Record<string, unknown> | null | undefined;
+  const fe = r.fechamento as Record<string, unknown> | null | undefined;
   return {
     fluxo: Number(r.fluxo) === 2 ? 2 : 1,
     coordenador: c
@@ -82,6 +89,7 @@ export function normalizarAprovadores(bruto: unknown): AprovadoresPedido | null 
     falta_laboratorio: texto(r.falta_laboratorio),
     financeiro: f ? { nome: texto(f.nome), ids: ids(f.ids) } : null,
     falta_financeiro: texto(r.falta_financeiro),
+    fechamento: fe ? { nome: texto(fe.nome), ids: ids(fe.ids) } : null,
   };
 }
 

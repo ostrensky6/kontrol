@@ -81,8 +81,9 @@ export function PedidoCompraPainel({
               quadro e na tabela de itens. A tela da compra serve para consulta e impressão.
             </p>
             <p>
-              <b>Fechar com fornecedor</b> já marca a compra como enviada e calcula a previsão de entrega.
-              Pela Fundação ou Universidade são dois momentos: <b>Encaminhar à instituição</b> e, depois,{" "}
+              O financeiro faz a compra com o fornecedor ou com a instituição, fora do sistema, e usa{" "}
+              <b>Registrar compra feita</b>. Direto com o fornecedor, a compra já fica como enviada, com a previsão
+              de entrega. Pela fundação ou universidade são dois momentos: o registro e, depois,{" "}
               <b>Instituição enviou ao fornecedor</b>.
             </p>
           </HelpTip>
@@ -203,8 +204,8 @@ export function PedidoCompraPainel({
 
       {envio === "no_fechamento" && (
         <p className="mt-3 text-xs text-muted-foreground" data-testid="painel-compra-envio">
-          “Fechar com fornecedor” já marca esta compra como enviada e calcula a previsão de entrega. Pela Fundação
-          ou Universidade, use “Encaminhar à instituição”: o envio ao fornecedor é registrado aqui depois.
+          “Registrar compra feita”, do financeiro, marca esta compra como enviada e calcula a previsão de entrega.
+          Pela fundação ou universidade, o envio ao fornecedor é registrado aqui depois.
         </p>
       )}
       {(envio === "instituicao" || envio === "pendente") && (

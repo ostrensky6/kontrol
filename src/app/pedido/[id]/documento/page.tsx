@@ -11,6 +11,7 @@ import {
   dataPorExtenso,
   linhasDoDocumento,
   modeloDocumento,
+  objetoDosItens,
   prazoDeEntrega,
   quantitativoDosItens,
   rubricasMarcadas,
@@ -96,8 +97,11 @@ export default async function DocumentoDaFonte({
   const numero = pedidoInternoNumero(pedidoId);
 
   let documento: ReactNode = null;
+  // vários itens e um total só por orçamento: o valor de cada item é um rateio (a tela pede a conferência)
+  let rateado = false;
   if (modelo === "solicitacao_compras") {
-    const { linhas, total } = linhasDoDocumento(listaItens, listaOrcamentos, "escolhido");
+    const { linhas, total, rateado: repartido } = linhasDoDocumento(listaItens, listaOrcamentos, "escolhido");
+    rateado = repartido;
     const fornecedor = (fornecedores ?? [])[0] as { nome: string; cnpj: string | null } | undefined;
     documento = (
       <SolicitacaoComprasIneo
@@ -114,17 +118,20 @@ export default async function DocumentoDaFonte({
       />
     );
   } else if (modelo === "termo_referencia") {
-    const { linhas, total, valorDoOrcamento } = linhasDoDocumento(listaItens, listaOrcamentos, "media");
+    // ajuste 3 de 02/12/2026: o valor do termo é o do orçamento escolhido na cotação; a média fica só no mapa de preços
+    const { linhas, total, rateado: repartido } = linhasDoDocumento(listaItens, listaOrcamentos, "escolhido");
+    rateado = repartido;
+    const { valorDoOrcamento: media } = linhasDoDocumento(listaItens, listaOrcamentos, "media");
     documento = (
       <TermoReferenciaFunpar
         dados={{
-          objeto: pedido.titulo,
+          objeto: objetoDosItens(listaItens, pedido.titulo),
           justificativas: textosDosItens(listaItens, "justificativa_tr", pedido.justificativa),
           especificacoes: textosDosItens(listaItens, "especificacoes_tr", quantitativoDosItens(linhas)),
           linhas,
           total,
           orcamentos: listaOrcamentos.map((o) => ({ fornecedor: o.fornecedor_nome, valor: Number(o.valor_total), escolhido: o.escolhida })),
-          media: valorDoOrcamento,
+          media,
           prazoDias: prazoDeEntrega(listaOrcamentos),
           criterios: textosDosItens(listaItens, "criterio_aceitabilidade", CRITERIO_PADRAO),
           coordenador: { nome: projeto?.coordenador_nome ?? null, email: projeto?.coordenador_email ?? null },
@@ -159,6 +166,13 @@ export default async function DocumentoDaFonte({
               Os campos com linha pontilhada não ficam no Kontrol (convênio, matrícula, nº do orçamento): escreva neles aqui
               mesmo antes de imprimir. Os textos também podem ser corrigidos na tela.
             </p>
+            {rateado && (
+              <p className="no-print mt-2 rounded-md border border-warning-strong/30 bg-warning-soft px-3 py-2 text-sm" data-testid="aviso-rateio">
+                Este pedido tem vários itens e a cotação guarda só o total de cada orçamento. O valor de cada item foi
+                repartido a partir do total do orçamento escolhido, na proporção do orçamento prévio. Confira com o
+                orçamento escolhido antes de imprimir.
+              </p>
+            )}
             <div className="folha-documento mx-auto mt-4 max-w-[210mm] rounded-lg border border-border p-[15mm] shadow-sm print:p-0">
               {documento}
             </div>

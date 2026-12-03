@@ -59,7 +59,7 @@ const PASSOS: Record<string, ProximoPasso> = {
   aguardando_conferencia: {
     acao: "Conferir a cotação e liberar a compra",
     responsavel: "Financeiro (função Administrativo)",
-    depois: "a compra fica liberada para Compras fechar.",
+    depois: "o financeiro faz a compra e registra no pedido.",
   },
   em_validacao: {
     acao: "Aprovar pedido",
@@ -99,11 +99,12 @@ const PASSOS: Record<string, ProximoPasso> = {
   aguardando_aprovacao_final: {
     acao: "Aprovar compra final",
     responsavel: "Coordenador",
-    depois: "Compras fecha com o fornecedor ou encaminha à instituição.",
+    depois: "o financeiro faz a compra (direto com o fornecedor ou pela instituição) e registra no pedido.",
   },
+  // 0191 (ajustes 6 e 7 de 02/12/2026): o fechamento é do financeiro, que faz o contato fora do sistema
   aprovado_para_compra: {
-    acao: "Fechar a compra (direta ou pela instituição)",
-    responsavel: "Compras",
+    acao: "Fazer a compra e registrar no pedido",
+    responsavel: "Financeiro (função Administrativo)",
     depois: "o Recebimento registra a chegada dos itens.",
   },
   compra_fechada: {
@@ -211,8 +212,8 @@ function proximoPassoFluxoNovo(status: string, contexto: ContextoProximoPasso): 
   if (status === "aprovado_para_compra" && contexto.cicloAbreEm) {
     return {
       acao: `Aguardar o ciclo de ${rotuloCiclo(contexto.cicloAbreEm)}`,
-      responsavel: `Compras, a partir de ${rotuloData(contexto.cicloAbreEm)}`,
-      depois: "quando o ciclo abrir, Compras fecha a compra (direta ou pela instituição).",
+      responsavel: `Financeiro, a partir de ${rotuloData(contexto.cicloAbreEm)}`,
+      depois: "quando o ciclo abrir, o financeiro faz a compra (direto com o fornecedor ou pela instituição) e registra no pedido.",
     };
   }
   if (status === "aguardando_area") {

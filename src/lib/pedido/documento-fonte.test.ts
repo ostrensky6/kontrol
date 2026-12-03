@@ -4,6 +4,7 @@ import {
   especificacaoDoItem,
   linhasDoDocumento,
   modeloDocumento,
+  objetoDosItens,
   prazoDeEntrega,
   quantitativoDosItens,
   rubricasMarcadas,
@@ -52,22 +53,52 @@ describe("documento para a fonte de pagamento (Ineo e Funpar)", () => {
     expect(especificacaoDoItem({ id: 2, especificacao: "Etanol", quantidade: 1, volume: "1 L" })).toBe("Etanol (1 L)");
   });
 
-  it("com um item, a Solicitação usa o orçamento escolhido e o Termo, a média dos três", () => {
-    const solicitacao = linhasDoDocumento([luva], orcamentos, "escolhido");
-    expect(solicitacao.total).toBe(648.5);
-    expect(solicitacao.linhas[0]).toMatchObject({ numero: 1, unidade: "caixa", quantidade: 20, valorUnitario: 32.42, valorTotal: 648.5 });
-    const termo = linhasDoDocumento([luva], orcamentos, "media");
-    expect(termo.valorDoOrcamento).toBe(700);
-    expect(termo.linhas[0]).toMatchObject({ valorUnitario: 35, valorTotal: 700 });
+  it("com um item, os dois documentos usam o orçamento escolhido na cotação; a média fica para o mapa de preços", () => {
+    // ajuste 3 de 02/12/2026: o Termo de Referência saía com a média dos três
+    const escolhido = linhasDoDocumento([luva], orcamentos, "escolhido");
+    expect(escolhido.total).toBe(648.5);
+    expect(escolhido.linhas[0]).toMatchObject({ numero: 1, unidade: "caixa", quantidade: 20, valorUnitario: 32.42, valorTotal: 648.5 });
+    const media = linhasDoDocumento([luva], orcamentos, "media");
+    expect(media.valorDoOrcamento).toBe(700);
+    expect(media.linhas[0]).toMatchObject({ valorUnitario: 35, valorTotal: 700 });
   });
 
-  it("com vários itens, cada linha fica com o preço estimado e o total segue o orçamento", () => {
+  it("o objeto do Termo de Referência lista os itens da compra, não o título do pedido", () => {
+    // ajuste 2 de 02/12/2026
+    expect(objetoDosItens([luva], "Compra do mês")).toBe("Aquisição de Caixa de luva PP Latex Free.");
+    const ponteira: ItemDoDocumento = { id: 3, especificacao: "Ponteira 200 µL", quantidade: 2, unidade: "rack" };
+    expect(objetoDosItens([luva, ponteira, { ...ponteira, id: 4 }], "Compra do mês")).toBe(
+      "Aquisição de (1) Caixa de luva PP Latex Free; (2) Ponteira 200 µL.",
+    );
+    // pedido sem itens: vale o título
+    expect(objetoDosItens([], "Compra do mês")).toBe("Compra do mês");
+  });
+
+  it("com vários itens, o total do orçamento escolhido é repartido na proporção do orçamento prévio e a soma fecha", () => {
     const outro: ItemDoDocumento = { id: 3, especificacao: "Ponteira", quantidade: 2, unidade: "rack", orcamento_previo: 50 };
-    const { linhas, total } = linhasDoDocumento([luva, outro], orcamentos, "escolhido");
-    expect(linhas.map((l) => l.valorTotal)).toEqual([600, 100]);
+    const { linhas, total, rateado } = linhasDoDocumento([luva, outro], orcamentos, "escolhido");
+    // prévio: 600 + 100; escolhido: 648,50
+    expect(linhas.map((l) => l.valorTotal)).toEqual([555.86, 92.64]);
+    expect(linhas.map((l) => l.valorUnitario)).toEqual([27.79, 46.32]);
+    expect(linhas.reduce((t, l) => t + (l.valorTotal ?? 0), 0)).toBeCloseTo(648.5, 2);
     expect(total).toBe(648.5);
-    // sem orçamento, o total é a soma das linhas
-    expect(linhasDoDocumento([luva, outro], [], "media").total).toBe(700);
+    expect(rateado).toBe(true);
+    // sem orçamento, cada linha fica com o orçamento prévio e o total é a soma
+    const semOrcamento = linhasDoDocumento([luva, outro], [], "escolhido");
+    expect(semOrcamento.linhas.map((l) => l.valorTotal)).toEqual([600, 100]);
+    expect(semOrcamento.total).toBe(700);
+    expect(semOrcamento.rateado).toBe(false);
+  });
+
+  it("orçamento escolhido igual ao prévio não é rateio; item sem orçamento prévio não deixa repartir", () => {
+    const outro: ItemDoDocumento = { id: 3, especificacao: "Ponteira", quantidade: 2, unidade: "rack", orcamento_previo: 50 };
+    const igual = linhasDoDocumento([luva, outro], [{ fornecedor_nome: "Loja A", valor_total: 700, escolhida: true }], "escolhido");
+    expect(igual.linhas.map((l) => l.valorTotal)).toEqual([600, 100]);
+    expect(igual.rateado).toBe(false);
+    const semPrevio = linhasDoDocumento([luva, { ...outro, orcamento_previo: null }], orcamentos, "escolhido");
+    expect(semPrevio.linhas.map((l) => l.valorTotal)).toEqual([600, null]);
+    expect(semPrevio.total).toBe(648.5);
+    expect(semPrevio.rateado).toBe(false);
   });
 
   it("textos por item sem repetição; sem texto nos insumos, vale o do pedido", () => {

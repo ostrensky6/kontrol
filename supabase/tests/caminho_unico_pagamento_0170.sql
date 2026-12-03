@@ -71,6 +71,9 @@ begin
      where id = pg_temp.uid(v_rotulo);
   end loop;
 
+  -- 0191: pagamento e exceção são do financeiro; aqui o coord também responde pelo administrativo
+  update public.responsaveis_compras set usuario_id = pg_temp.uid('coord'), substituto_id = null where etapa = 'administrativo';
+
   insert into public.projetos (nome, coordenador_id) values ('TS-0170 projeto', pg_temp.uid('coord')) returning id into v_projeto;
   perform set_config('t0170.projeto', v_projeto::text, true);
 

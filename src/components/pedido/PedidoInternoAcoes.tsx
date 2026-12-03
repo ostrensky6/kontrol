@@ -12,14 +12,13 @@ import {
   decidirCoordenacaoLaboratorio,
   devolverParaCompras,
   devolverParaSolicitante,
-  encaminharInstituicao,
   enviarCotacao,
   enviarParaValidacao,
   enviarAprovacaoFinal,
-  fecharComFornecedor,
   formalizarPedidoInterno,
   marcarAguardandoPagamentoNf,
   marcarOrcamentosRecebidos,
+  registrarCompraFeita,
   registrarExcecaoPagamento,
   reprovarPedidoInterno,
   registrarLevantamentoOrcamentos,
@@ -28,6 +27,7 @@ import {
 import type { FormState } from "@/lib/actions/cadastros";
 import { SubmitButton } from "@/components/common/SubmitButton";
 import { formularioSemPerda } from "@/lib/formulario-sem-perda";
+import { FORMAS_COMPRA_FEITA, formaDaCompraPelaFonte, type FormaCompraFeita } from "@/lib/pedido/compra-feita";
 import { emAprovacaoFluxoNovo, naCotacaoFluxoNovo } from "@/lib/pedido/status";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
@@ -152,6 +152,80 @@ function Botao({
   );
 }
 
+const CAMPO_FECHAMENTO = "h-9 rounded-md border border-input bg-card px-2 text-sm text-foreground";
+
+/**
+ * Ajuste 6 de 02/12/2026: um botão só, no lugar de "Fechar com fornecedor" e
+ * "Encaminhar à instituição". O contato com o fornecedor ou com a instituição é
+ * do financeiro, fora do sistema; aqui fica o registro de por onde a compra
+ * foi feita. A forma já vem pela fonte de pagamento (Funpar e Ineo compram
+ * pela instituição) e pode ser trocada.
+ */
+function RegistrarCompraFeita({
+  pedidoId,
+  controlado,
+  fonte,
+  motivoCicloTravado,
+}: {
+  pedidoId: number;
+  controlado: boolean;
+  fonte: string | null;
+  motivoCicloTravado: string | null;
+}) {
+  const sugestao = formaDaCompraPelaFonte(fonte, controlado);
+  const [forma, setForma] = useState<FormaCompraFeita>(sugestao.forma);
+  const pelaInstituicao = forma !== "compra_direta";
+  return (
+    <Botao
+      pedidoId={pedidoId}
+      action={registrarCompraFeita}
+      label="Registrar compra feita"
+      // 0188: na ordem nova o ciclo do dia 10 trava aqui (antes, na formalização)
+      disabled={Boolean(motivoCicloTravado)}
+      disabledReason={motivoCicloTravado ?? undefined}
+    >
+      <div className="grid w-72 gap-2">
+        <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+          Como a compra foi feita
+          <select
+            name="forma_compra"
+            value={forma}
+            onChange={(evento) => setForma(evento.target.value as FormaCompraFeita)}
+            className={CAMPO_FECHAMENTO}
+          >
+            {FORMAS_COMPRA_FEITA.map((opcao) => (
+              <option key={opcao.valor} value={opcao.valor} disabled={controlado && opcao.valor === "compra_direta"}>
+                {opcao.rotulo}
+              </option>
+            ))}
+          </select>
+        </label>
+        {pelaInstituicao && (
+          <>
+            <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+              Instituição
+              <input
+                name="instituicao_destino"
+                required
+                defaultValue={sugestao.instituicao ?? undefined}
+                placeholder="Funpar, Ineo, UFPR..."
+                className={CAMPO_FECHAMENTO}
+              />
+            </label>
+            <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+              Protocolo ou referência (opcional)
+              <input name="protocolo_externo" className={CAMPO_FECHAMENTO} />
+            </label>
+          </>
+        )}
+        {controlado && (
+          <p className="text-xs text-muted-foreground">Produto controlado: a compra só sai pela FUNPAR.</p>
+        )}
+      </div>
+    </Botao>
+  );
+}
+
 export function PedidoInternoAcoes({
   pedidoId,
   status,
@@ -179,6 +253,8 @@ export function PedidoInternoAcoes({
   fontes = [],
   fonteAtual = null,
   rubricaAtual = null,
+  podeFechar,
+  motivoSemFechamento = null,
 }: {
   pedidoId: number;
   status: string;
@@ -225,7 +301,12 @@ export function PedidoInternoAcoes({
   fontes?: { nome: string; descricao?: string | null }[];
   fonteAtual?: string | null;
   rubricaAtual?: string | null;
+  /** 0191: do fechamento à conclusão, só o financeiro (ou o substituto); sem informar, vale "Aprovar pedidos" */
+  podeFechar?: boolean;
+  /** 0191: tem "Aprovar pedidos", mas o fechamento é do financeiro (o texto diz quem) */
+  motivoSemFechamento?: string | null;
 }) {
+  const fecha = podeFechar ?? podeGerir;
   if (status === "cancelado" || status === "compra_concluida") {
     return null;
   }
@@ -471,48 +552,23 @@ export function PedidoInternoAcoes({
         />
       )}
 
-      {status === "aprovado_para_compra" && podeGerir && (
-        <>
-          <Botao
-            pedidoId={pedidoId}
-            action={fecharComFornecedor}
-            label="Fechar com fornecedor"
-            // 0188: na ordem nova o ciclo do dia 10 trava aqui (antes, na formalização)
-            disabled={controlado || Boolean(motivoCicloTravado)}
-            disabledReason={
-              controlado ? "Produto controlado: não pode ser compra direta. Encaminhe à FUNPAR." : (motivoCicloTravado ?? undefined)
-            }
-          />
-          <Botao
-            pedidoId={pedidoId}
-            action={encaminharInstituicao}
-            label="Encaminhar à instituição"
-            variant="outline"
-            disabled={Boolean(motivoCicloTravado)}
-            disabledReason={motivoCicloTravado ?? undefined}
-          >
-            <div className="grid w-72 gap-2">
-              <select name="modalidade_compra" defaultValue="fundacao" className="h-9 rounded-md border border-input bg-card px-2 text-sm">
-                <option value="fundacao">Fundação</option>
-                <option value="universidade">Universidade</option>
-                <option value="outra">Outra instituição</option>
-              </select>
-              <input
-                name="instituicao_destino"
-                required
-                defaultValue={controlado ? "FUNPAR" : undefined}
-                placeholder="Instituição de destino"
-                className="h-9 rounded-md border border-input bg-card px-2 text-sm"
-              />
-              <input
-                name="protocolo_externo"
-                placeholder="Protocolo/referência externa"
-                className="h-9 rounded-md border border-input bg-card px-2 text-sm"
-              />
-            </div>
-          </Botao>
-        </>
+      {status === "aprovado_para_compra" && fecha && (
+        <RegistrarCompraFeita
+          pedidoId={pedidoId}
+          controlado={controlado}
+          fonte={fonteAtual}
+          motivoCicloTravado={motivoCicloTravado}
+        />
       )}
+
+      {/* 0191: quem aprova pedidos, mas não é o financeiro, lê de quem é a etapa */}
+      {["aprovado_para_compra", "compra_fechada", "encaminhado_instituicao", "aguardando_pagamento_nf"].includes(status) &&
+        !fecha &&
+        motivoSemFechamento && (
+          <p className="basis-full text-xs text-muted-foreground" data-testid="motivo-sem-fechamento">
+            {motivoSemFechamento}
+          </p>
+        )}
 
       {["aprovado_para_compra", "compra_fechada", "encaminhado_instituicao"].includes(status) && podeConfirmarEntrega && (
         <Botao pedidoId={pedidoId} action={confirmarEntregaPedidoInterno} label="Confirmar entrega (serviço prestado)" variant="outline">
@@ -525,7 +581,7 @@ export function PedidoInternoAcoes({
         </Botao>
       )}
 
-      {["compra_fechada", "encaminhado_instituicao"].includes(status) && podeGerir && (
+      {["compra_fechada", "encaminhado_instituicao"].includes(status) && fecha && (
         <Botao
           pedidoId={pedidoId}
           action={marcarAguardandoPagamentoNf}
@@ -535,7 +591,7 @@ export function PedidoInternoAcoes({
         />
       )}
 
-      {["aprovado_para_compra", "compra_fechada", "encaminhado_instituicao"].includes(status) && podeGerir && pendenciaPagamento && (
+      {["aprovado_para_compra", "compra_fechada", "encaminhado_instituicao"].includes(status) && fecha && pendenciaPagamento && (
         <Botao
           pedidoId={pedidoId}
           action={registrarExcecaoPagamento}
@@ -545,7 +601,7 @@ export function PedidoInternoAcoes({
         />
       )}
 
-      {status === "aguardando_pagamento_nf" && podeGerir && (
+      {status === "aguardando_pagamento_nf" && fecha && (
         <>
           <Botao
             pedidoId={pedidoId}

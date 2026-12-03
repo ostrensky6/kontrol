@@ -150,7 +150,7 @@ export function avisoCicloParaQuemConduz(
 ): string | null {
   const libera = cicloLiberaEm(ciclo, urgencia, justificativa, hoje);
   if (!libera) return null;
-  return `Pelo ciclo do dia 10, este pedido seguiria para compras em ${rotuloData(libera)}. Como você conduz a compra inteira, pode seguir agora; fica registrado na linha do tempo do pedido.`;
+  return `Pelo ciclo do dia 10, este pedido seguiria para compras em ${rotuloData(libera)}. Como você conduz a compra inteira, pode seguir agora; fica registrado no pedido, em Aprovações e decisões.`;
 }
 
 /**

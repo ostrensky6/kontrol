@@ -65,12 +65,12 @@ describe("PedidoCompraPainel (compra única na tela)", () => {
     expect(html({ compra: { ...compra, data_prevista_entrega: null } })).toContain("sem previsão");
   });
 
-  it("antes de fechar, o painel explica que 'Fechar com fornecedor' envia a compra", () => {
+  it("antes de fechar, o painel explica que 'Registrar compra feita' envia a compra", () => {
     const saida = html({
       pedidoStatus: "aprovado_para_compra",
       compra: { id: 9401, status: "aprovado", fornecedor_id: 71, data_prevista_entrega: null, fornecedores: { nome: "Sigma Aldrich" } },
     });
-    expect(saida).toContain("“Fechar com fornecedor” já marca esta compra como enviada");
+    expect(saida).toContain("“Registrar compra feita”, do financeiro, marca esta compra como enviada");
     expect(botoes(saida)).toEqual([]);
   });
 

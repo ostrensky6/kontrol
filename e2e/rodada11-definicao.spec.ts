@@ -44,7 +44,6 @@ test.describe("rodada 11: definição (computador)", () => {
       "Nenhum documento registrado.",
       "Nenhuma comunicação registrada.",
       "Nenhuma aprovação formal registrada ainda.",
-      "Sem eventos registrados ainda.",
     ]) {
       const vazio = page.locator("[data-vazio]").filter({ hasText: texto });
       await expect(vazio, texto).toBeVisible();
@@ -53,7 +52,7 @@ test.describe("rodada 11: definição (computador)", () => {
     await expect(page.getByText("0 anexos", { exact: true })).toBeVisible();
     // os títulos das seções têm o mesmo peso e a mesma cor
     const cores = new Set<string>();
-    for (const titulo of ["Documentos", "Comunicações", "Aprovações e decisões", "Linha do tempo", "Materiais, serviços e equipamentos"]) {
+    for (const titulo of ["Documentos", "Comunicações", "Aprovações e decisões", "Materiais, serviços e equipamentos"]) {
       cores.add(await estilo(page.getByRole("heading", { name: titulo, exact: true }), "color"));
     }
     expect([...cores]).toHaveLength(1);

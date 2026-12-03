@@ -69,7 +69,7 @@ test("quem pede não define a urgência; quem tem a permissão define, com justi
   await expect(page.getByText("Urgência: Alta")).toBeVisible();
   await expect(page.getByText("Urgente: Amostras chegam dia 15 e o reagente acabou")).toBeVisible();
   await expect(page.getByTestId("ciclo-pagamento")).toContainText("fura o ciclo do dia 10");
-  // fica na linha do tempo, com o motivo
+  // fica em "Outros registros" (Aprovações e decisões), com o motivo
   await expect(page.getByText("Urgência: Normal → Alta. Motivo: Amostras chegam dia 15 e o reagente acabou")).toBeVisible();
 });
 

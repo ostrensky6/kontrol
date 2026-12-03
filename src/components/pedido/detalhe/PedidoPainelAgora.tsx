@@ -36,6 +36,10 @@ type Props = {
   pedidoId: number;
   pedido: PedidoDetalhe;
   podeGerir: boolean;
+  /** 0191: do fechamento à conclusão, só o financeiro (ou o substituto) */
+  podeFechar?: boolean;
+  /** 0191: tem "Aprovar pedidos", mas o fechamento é do financeiro (o texto diz quem) */
+  motivoSemFechamento?: string | null;
   rascunhoCompleto: boolean;
   compraFormal: { id: number; status: string; } | null;
   podeValidar: boolean;
@@ -76,6 +80,8 @@ export function PedidoPainelAgora({
   pedidoId,
   pedido,
   podeGerir,
+  podeFechar = podeGerir,
+  motivoSemFechamento = null,
   rascunhoCompleto,
   compraFormal,
   podeValidar,
@@ -159,7 +165,7 @@ export function PedidoPainelAgora({
       </div>
       {vez.texto && <p className="mt-2 max-w-2xl text-sm text-foreground">{vez.texto}</p>}
       <div className="mt-3">
-        {pedido.status === "aguardando_pagamento_nf" && podeGerir && (
+        {pedido.status === "aguardando_pagamento_nf" && podeFechar && (
           <PedidoNotaFiscal pedidoId={pedidoId} anexos={anexoRowsBase} />
         )}
         {statusMeta && !editavel && (
@@ -168,6 +174,8 @@ export function PedidoPainelAgora({
             pedidoId={pedidoId}
             status={pedido.status}
             podeGerir={podeGerir}
+            podeFechar={podeFechar}
+            motivoSemFechamento={motivoSemFechamento}
             podeEnviarValidacao={rascunhoCompleto}
             temCompraFormal={Boolean(compraFormal)}
             motivoSemValidacao={

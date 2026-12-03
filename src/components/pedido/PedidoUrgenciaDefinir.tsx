@@ -58,7 +58,7 @@ export function PedidoUrgenciaDefinir({
         <DialogHeader>
           <DialogTitle>Urgência do pedido {numero}</DialogTitle>
           <DialogDescription>
-            Alta ou Crítica furam o ciclo de compras do dia 10 e pedem o motivo por escrito. A mudança fica na linha do tempo.
+            Alta ou Crítica furam o ciclo de compras do dia 10 e pedem o motivo por escrito. A mudança fica registrada no pedido, em Aprovações e decisões.
           </DialogDescription>
         </DialogHeader>
         <FormComMensagem action={definirUrgenciaPedido} onSuccess={() => setAberto(false)} className="grid gap-3">

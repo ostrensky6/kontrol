@@ -56,7 +56,7 @@ export function pedidoQueConduzCompra<T extends { id: number; status: string | n
 }
 
 export type EnvioDaCompra =
-  /** "Fechar com fornecedor" envia a compra junto (0182): o painel só explica. */
+  /** "Registrar compra feita", direto com o fornecedor, envia a compra junto (0182): o painel só explica. */
   | "no_fechamento"
   /** Compra pela Fundação ou Universidade: o envio ao fornecedor é outro momento. */
   | "instituicao"
