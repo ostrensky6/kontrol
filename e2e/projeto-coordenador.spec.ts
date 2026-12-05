@@ -8,9 +8,11 @@ import { expect, test } from "@playwright/test";
 test("Projetos mostra o coordenador que aprova e avisa onde falta", async ({ page }) => {
   await page.goto("/projetos");
   await expect(page.getByTestId("projetos-sem-coordenador")).toContainText("sem coordenador");
-  const comCoordenador = page.getByRole("row", { name: /Projeto com coordenação E2E/ });
+  // a tabela dos projetos (o painel também tem tabelas, escondidas, com os números dos gráficos)
+  const tabela = page.getByTestId("tabela-projetos");
+  const comCoordenador = tabela.getByRole("row", { name: /Projeto com coordenação E2E/ });
   await expect(comCoordenador).toContainText("Coordenação E2E");
-  const semCoordenador = page.getByRole("row", { name: /^Projeto E2E/ });
+  const semCoordenador = tabela.getByRole("row", { name: /^Projeto E2E/ });
   await expect(semCoordenador).toContainText("Sem coordenador");
 
   // o aviso leva ao cadastro, já com o projeto aberto para edição

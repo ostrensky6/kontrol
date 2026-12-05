@@ -8,7 +8,7 @@ import { PlanoLinhaAcoes } from "@/components/planejamento/PlanoGestao";
 import { pode } from "@/lib/auth/permissao-efetiva";
 import { avaliarGestaoPlano } from "@/lib/planejamento/gestao";
 import { criarResolvedorDeTaxas, valorLaboratorioNaProposta, valorProjetoNaProposta } from "@/lib/orcamento/valores-modulos";
-import { formatCurrency as moeda, formatDate as fmtData } from "@/lib/formatters";
+import { formatCurrency as moeda, formatDate as fmtData, hojeIso } from "@/lib/formatters";
 import { rotuloStatusOrcamento } from "@/lib/orcamento/rotulos-status";
 import { STATUS_PROJETO } from "../_lib/status";
 import { coordenadorDoProjeto, responsavelDoProjeto, type UsuarioCoordenador } from "../_lib/responsavel";
@@ -18,7 +18,27 @@ import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EtapaProgresso } from "@/components/pedido/EtapaProgresso";
-import { etapaDoPedido } from "@/lib/pedido/etapas";
+import { etapaDoPedido, etapaEmAndamento } from "@/lib/pedido/etapas";
+import { lerDadosDoPainel } from "@/lib/projetos/painel-leitura";
+import {
+  comprometidoPorMes,
+  insumosMaisCaros,
+  numerosPorProjeto,
+  pedidoCancelado,
+  pedidosPorEtapa,
+  prazoDecorrido,
+  usoDoPrevisto,
+} from "@/lib/projetos/painel";
+import { BarraAndamento } from "@/components/projetos/PainelBlocos";
+import {
+  COR_COMPROMETIDO,
+  COR_CONSUMIDO,
+  COR_CONTAGEM,
+  COR_PREVISTO,
+  GraficoBarrasHorizontais,
+  GraficoPorMes,
+  Quadro,
+} from "@/components/projetos/PainelGraficos";
 import { pedidoInternoNumero, pedidoInternoSituacao } from "@/lib/pedido/status";
 import { quantos } from "@/lib/plural";
 
@@ -59,15 +79,21 @@ function Kpi({
   valor,
   hint,
   ajuda,
+  cor,
 }: {
   label: string;
   valor: string;
-  hint?: string;
+  hint?: React.ReactNode;
   ajuda?: React.ReactNode;
+  cor?: string;
 }) {
   return (
     <div className="min-w-0 rounded-lg border border-border bg-card p-3 shadow-sm sm:p-4">
-      <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">{label}{ajuda}</p>
+      <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+        {cor && <span aria-hidden className="mr-0.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: cor }} />}
+        {label}
+        {ajuda}
+      </p>
       <p className="mt-1 text-lg font-semibold tracking-tight text-foreground tabular-nums sm:text-xl">{valor}</p>
       {hint && <p className="mt-0.5 text-xs text-muted-foreground/80">{hint}</p>}
     </div>
@@ -243,7 +269,7 @@ export default async function ProjetoHubPage({
   const orcLinhas = [...orcAnalises, ...orcProjetoLinhas];
   const orcadoAprovado = (propostasVigentes ?? []).reduce((a, v) => a + Number(v.total_final ?? 0), 0);
 
-  // --- Compras: valor comprometido (estimado), exceto cancelados ---
+  // --- Compras com fornecedor: linhas da tabela (valor estimado dos itens) ---
   const comprasLinhas = (compras ?? []).map((c) => {
     const total = (c.pedidos_compra_itens ?? []).reduce(
       (a, it) => a + Number(it.quantidade) * Number(it.custo_unitario_estimado ?? 0),
@@ -258,9 +284,6 @@ export default async function ProjetoHubPage({
       total,
     };
   });
-  const comprometidoCompras = comprasLinhas
-    .filter((c) => c.status !== "cancelado")
-    .reduce((a, c) => a + c.total, 0);
 
   const pedidosLinhas = (pedidosInternos ?? []).map((p) => ({
     id: p.id,
@@ -289,6 +312,23 @@ export default async function ProjetoHubPage({
     amostras: (p.planejamento_itens ?? []).reduce((a, it) => a + Number(it.n_amostras), 0),
     itens: (p.planejamento_itens ?? []).length,
   }));
+
+  // painel (05/12/2026)
+  const hoje = hojeIso();
+  const dados = await lerDadosDoPainel(supabase, leitura, id);
+  const numeros = numerosPorProjeto(dados.propostas, dados.lancamentos, dados.consumos).get(id) ?? {
+    orcado: 0,
+    custoPrevisto: 0,
+    propostas: 0,
+    comprometido: 0,
+    consumido: 0,
+  };
+  const pedidosValidos = dados.pedidos.filter((p) => !pedidoCancelado(p)).length;
+  const pedidosEmAndamento = dados.pedidos.filter((p) => etapaEmAndamento(etapaDoPedido(p)));
+  const pedidosAndamento = pedidosEmAndamento.length;
+  const etapas = pedidosPorEtapa(pedidosEmAndamento);
+  const insumosCaros = insumosMaisCaros(dados.consumos);
+  const porMes = comprometidoPorMes(dados.lancamentos, hoje);
 
   return (
     <div className="min-h-dvh bg-transparent font-sans text-foreground">
@@ -345,8 +385,8 @@ export default async function ProjetoHubPage({
           </div>
         )}
 
-        {/* KPIs */}
-        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {/* Painel (05/12/2026): só o que o app já registra, sem pedir dado novo */}
+        <div data-testid="painel-projeto" className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Kpi
             label="Orçado (aprovado)"
             valor={moeda(orcadoAprovado)}
@@ -358,17 +398,106 @@ export default async function ProjetoHubPage({
             }
           />
           <Kpi
-            label="Comprometido em compras"
-            valor={moeda(comprometidoCompras)}
-            hint={`${quantos(comprasLinhas.length, "compra")} com fornecedor`}
+            label="Custo previsto"
+            cor={COR_PREVISTO}
+            valor={moeda(numeros.custoPrevisto)}
+            hint={numeros.propostas > 0 ? "custo técnico das propostas aprovadas" : "sem proposta aprovada"}
             ajuda={
-              <HelpTip title="Comprometido em compras">
-                <p>Valor <b>estimado</b> das compras com fornecedor ligadas ao projeto, exceto as canceladas.</p>
+              <HelpTip title="Custo previsto">
+                <p>Custo técnico das <b>propostas aprovadas em vigor</b> (laboratório e custos do projeto), sem impostos nem margem. É o valor com que os gastos do projeto se comparam.</p>
               </HelpTip>
             }
           />
-          <Kpi label="Planejamentos" valor={String(planosLinhas.length)} hint={`${planosLinhas.reduce((a, p) => a + p.amostras, 0)} amostras`} />
-          <Kpi label="Orçamentos" valor={String((demandas ?? []).length)} hint="entradas do projeto" />
+          <Kpi
+            label="Comprometido"
+            cor={COR_COMPROMETIDO}
+            valor={moeda(numeros.comprometido)}
+            hint={
+              <>
+                {quantos(pedidosValidos, "pedido")} · <span>{`${quantos(comprasLinhas.length, "compra")} com fornecedor`}</span>
+              </>
+            }
+            ajuda={
+              <HelpTip title="Comprometido">
+                <p>O que já se pediu para o projeto, exceto o cancelado. Pedido com <b>cotação escolhida</b> vale a cotação; sem ela, o <b>orçamento prévio</b> do pedido.</p>
+                <p>Compra com fornecedor que não nasceu de um pedido entra pelo valor <b>estimado</b> dos itens. A compra que nasceu de um pedido não conta duas vezes.</p>
+                <p>O app não guarda o valor pago na nota fiscal: o comprometido é a leitura do gasto.</p>
+              </HelpTip>
+            }
+          />
+          <Kpi
+            label="Consumido do estoque"
+            cor={COR_CONSUMIDO}
+            valor={moeda(numeros.consumido)}
+            hint={`${planosLinhas.length} ${planosLinhas.length === 1 ? "planejamento" : "planejamentos"} · ${planosLinhas.reduce((a, p) => a + p.amostras, 0)} amostras`}
+            ajuda={
+              <HelpTip title="Consumido do estoque">
+                <p>O que os <b>planejamentos</b> deste projeto já baixaram do estoque, pelo custo do lote (ou do cadastro do insumo, quando o lote não tem custo).</p>
+                <p>Retirada avulsa, fora de planejamento, não fica ligada a projeto e não entra aqui.</p>
+              </HelpTip>
+            }
+          />
+        </div>
+
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <Quadro titulo="Execução do orçamento" descricao="Quanto do custo previsto já foi comprometido e quanto do prazo já passou.">
+            <GraficoBarrasHorizontais
+              linhas={[
+                { nome: "Custo previsto", valor: numeros.custoPrevisto, cor: COR_PREVISTO },
+                { nome: "Comprometido", valor: numeros.comprometido, cor: COR_COMPROMETIDO },
+                { nome: "Consumido do estoque", valor: numeros.consumido, cor: COR_CONSUMIDO },
+              ]}
+              rotuloCategoria="Valor"
+              rotuloValor="Reais (R$)"
+              moeda
+              vazio="Sem proposta aprovada, pedido, compra ou consumo registrado neste projeto."
+            />
+            <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+              <div>
+                <dt className="text-xs text-muted-foreground">Uso do previsto</dt>
+                <dd className="mt-1"><BarraAndamento fracao={usoDoPrevisto(numeros)} rotulo="Uso do custo previsto" semDados="sem proposta aprovada" /></dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Prazo decorrido</dt>
+                <dd className="mt-1">
+                  <BarraAndamento
+                    fracao={["concluido", "cancelado"].includes(projeto.status) ? null : prazoDecorrido(projeto.data_inicio, projeto.data_fim, hoje)}
+                    rotulo="Prazo decorrido"
+                    semDados={["concluido", "cancelado"].includes(projeto.status) ? "encerrado" : "sem datas no cadastro"}
+                    alertaAcimaDe={0.999}
+                  />
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Saldo do previsto</dt>
+                <dd className={`mt-1 font-semibold tabular-nums ${numeros.custoPrevisto > 0 && numeros.custoPrevisto < numeros.comprometido ? "text-danger-strong" : ""}`}>
+                  {numeros.custoPrevisto > 0 ? moeda(numeros.custoPrevisto - numeros.comprometido) : "—"}
+                </dd>
+              </div>
+            </dl>
+          </Quadro>
+          <Quadro titulo="Pedidos por etapa" descricao={`Pedidos em andamento (${pedidosAndamento}) em cada etapa do fluxo de compra.`}>
+            <GraficoBarrasHorizontais
+              linhas={etapas.map((e) => ({ nome: e.rotulo, valor: e.total }))}
+              rotuloCategoria="Etapa"
+              rotuloValor="Pedidos"
+              cor={COR_CONTAGEM}
+              vazio="Nenhum pedido em andamento neste projeto."
+            />
+          </Quadro>
+          <Quadro titulo="Insumos que mais custaram" descricao="Consumo do estoque pelos planejamentos do projeto, os 10 maiores.">
+            <GraficoBarrasHorizontais
+              linhas={insumosCaros.map((i) => ({ nome: i.insumo, valor: i.valor }))}
+              rotuloCategoria="Insumo"
+              rotuloValor="Consumido (R$)"
+              moeda
+              cor={COR_CONSUMIDO}
+              vazio="Nenhuma baixa de estoque pelos planejamentos deste projeto."
+            />
+          </Quadro>
+          <Quadro titulo="Comprometido por mês" descricao="Pedidos e compras do projeto nos últimos 12 meses, pela data do pedido.">
+            <GraficoPorMes meses={porMes} />
+          </Quadro>
         </div>
 
         {/* Orçamentos: a entrada (o que o cliente pediu) e, embaixo, os valores de cada módulo */}

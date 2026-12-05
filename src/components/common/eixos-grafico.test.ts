@@ -64,6 +64,7 @@ describe("eixos dos gráficos XY", () => {
       "components/dashboard/ExecutiveCharts.tsx",
       "components/estoque/PainelSituacaoEstoque.tsx",
       "components/estoque/ResumoGraficoEstoque.tsx",
+      "components/projetos/PainelGraficos.tsx",
     ]);
   });
 
