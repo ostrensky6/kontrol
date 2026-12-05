@@ -307,11 +307,16 @@ const baseStore = (): Store => {
   demanda_analises: [],
   demanda_grupos_amostras: [],
   projetos: [
-    { id: 1, nome: "Projeto E2E" },
+    // 2.5.1: datas para a linha do tempo do painel de Projetos
+    { id: 1, nome: "Projeto E2E", status: "ativo", data_inicio: "2026-03-01", data_fim: "2027-02-28" },
     // 1.7.2: projeto com coordenador ativo, para o pedido que espera aprovação
-    { id: 2, nome: "Projeto com coordenação E2E", coordenador_id: "00000000-0000-4000-8000-0000000000c1", coordenador_nome: "Coordenação E2E" },
+    { id: 2, nome: "Projeto com coordenação E2E", coordenador_id: "00000000-0000-4000-8000-0000000000c1", coordenador_nome: "Coordenação E2E", status: "proposto", data_inicio: "2026-11-01", data_fim: "2027-06-30" },
     // 2.0.2: sem coordenador, com o nome de uma pessoa pré-aprovada escrito em Responsável técnico
     { id: 3, nome: "Projeto com nome escrito E2E", responsavel: "Pré-aprovada E2E", status: "ativo" },
+  ],
+  // 2.5.1: proposta aprovada em vigor do Projeto E2E (custo previsto do painel)
+  v_proposta_aprovada_vigente: [
+    { versao_id: 9001, projeto_id: 1, total_final: 1800, total_laboratorio_custo: 300, total_projeto_custo: 250 },
   ],
   // 0176: pedido validado depois do prazo do dia 10, no ciclo seguinte (travado)
   pedidos_internos: [

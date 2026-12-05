@@ -1,13 +1,24 @@
 import Link from "next/link";
 import { createClient, createClientUntyped } from "@/lib/supabase/server";
 import { HelpTip } from "@/components/common/HelpTip";
-import { formatDate } from "@/lib/formatters";
+import { formatCompactCurrency, formatCurrency, formatDate, hojeIso } from "@/lib/formatters";
 import { STATUS_PROJETO } from "./_lib/status";
 import { coordenadorDoProjeto, type UsuarioCoordenador } from "./_lib/responsavel";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura } from "@/lib/supabase/leitura";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { STATUS_PEDIDO_ENCERRADO } from "@/lib/pedido/etapas";
+import { lerDadosDoPainel } from "@/lib/projetos/painel-leitura";
+import { comprometidoPorMes, numerosPorProjeto, prazoDecorrido, usoDoPrevisto } from "@/lib/projetos/painel";
+import { BarraAndamento, LinhaDoTempo, NumeroDestaque } from "@/components/projetos/PainelBlocos";
+import {
+  COR_COMPROMETIDO,
+  COR_CONSUMIDO,
+  COR_PREVISTO,
+  GraficoComparativo,
+  GraficoPorMes,
+  Quadro,
+} from "@/components/projetos/PainelGraficos";
 
 // compra recebida ou cancelada já não está em andamento (mesma régua da lista de Compras)
 const STATUS_COMPRA_ENCERRADA = ["recebido", "cancelado"];
@@ -58,6 +69,30 @@ export default async function ProjetosPage() {
 
   const clienteNome = new Map((clientes ?? []).map((c) => [c.id, c.nome]));
 
+  // painel (05/12/2026): só o que o app já registra, sem pedir dado novo
+  const hoje = hojeIso();
+  const dados = await lerDadosDoPainel(supabase, leitura);
+  const numeros = numerosPorProjeto(dados.propostas, dados.lancamentos, dados.consumos);
+  const zero = { orcado: 0, custoPrevisto: 0, propostas: 0, comprometido: 0, consumido: 0 };
+  const numerosDe = (id: number) => numeros.get(id) ?? zero;
+  const lista = projetos ?? [];
+  const emAberto = lista.filter((p) => !["concluido", "cancelado"].includes(p.status));
+  const ativos = lista.filter((p) => p.status === "ativo").length;
+  const soma = (campo: keyof typeof zero) => [...numeros.values()].reduce((a, n) => a + n[campo], 0);
+  const totalPedidosAbertos = [...pedidosPorProjeto.values()].reduce((a, n) => a + n, 0);
+  const totalComprasAbertas = [...comprasPorProjeto.values()].reduce((a, n) => a + n, 0);
+  const comparativo = lista
+    .map((p) => ({ nome: p.nome, ...numerosDe(p.id) }))
+    .map((n) => ({ nome: n.nome, previsto: n.custoPrevisto, comprometido: n.comprometido, consumido: n.consumido }))
+    .filter((n) => n.previsto + n.comprometido + n.consumido > 0)
+    .sort((a, b) => b.previsto + b.comprometido + b.consumido - (a.previsto + a.comprometido + a.consumido))
+    .slice(0, 8);
+  const porMes = comprometidoPorMes(dados.lancamentos, hoje);
+  const naLinhaDoTempo = emAberto
+    .filter((p) => p.data_inicio && p.data_fim)
+    .map((p) => ({ id: p.id, nome: p.nome, inicio: p.data_inicio as string, fim: p.data_fim as string, status: p.status }))
+    .sort((a, b) => a.inicio.localeCompare(b.inicio));
+
   return (
     <div className="min-h-dvh bg-transparent font-sans text-foreground">
       <main className="app-page-container">
@@ -66,7 +101,14 @@ export default async function ProjetosPage() {
           <div className="flex items-center gap-1">
             <h1 className="text-xl font-semibold tracking-tight">Projetos</h1>
             <HelpTip title="Projetos">
-              <p>Orçamentos, planejamentos, pedidos e compras de cada projeto num só lugar.</p>
+              <p>Painel dos projetos: orçamento, pedidos, compras e consumo do estoque, com o que já está registrado no app.</p>
+              <p>
+                <b>Custo previsto</b> é o custo técnico das propostas aprovadas em vigor (sem impostos nem
+                margem). <b>Comprometido</b> é o que já se pediu: a cotação escolhida ou, sem ela, o
+                orçamento prévio do pedido; compra com fornecedor fora de pedido entra pela estimativa.{" "}
+                <b>Consumido</b> é o que os planejamentos do projeto já baixaram do estoque, pelo custo do lote.
+              </p>
+              <p>O app não guarda o valor pago na nota fiscal, então o comprometido é a leitura do gasto.</p>
               <p>
                 <b>Em andamento</b> conta os pedidos e as compras do projeto que ainda não foram
                 concluídos nem cancelados.
@@ -103,7 +145,55 @@ export default async function ProjetosPage() {
           </div>
         )}
 
-        <div className="mt-6 overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
+        <div data-testid="painel-projetos" className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+          <NumeroDestaque
+            rotulo="Projetos ativos"
+            valor={String(ativos)}
+            detalhe={`${emAberto.length} em aberto de ${lista.length}`}
+          />
+          <NumeroDestaque
+            rotulo="Orçado (aprovado)"
+            valor={formatCompactCurrency(soma("orcado"))}
+            detalhe={`custo previsto ${formatCompactCurrency(soma("custoPrevisto"))}`}
+            cor={COR_PREVISTO}
+          />
+          <NumeroDestaque
+            rotulo="Comprometido"
+            valor={formatCompactCurrency(soma("comprometido"))}
+            detalhe="pedidos e compras, sem cancelados"
+            cor={COR_COMPROMETIDO}
+          />
+          <NumeroDestaque
+            rotulo="Consumido do estoque"
+            valor={formatCompactCurrency(soma("consumido"))}
+            detalhe="baixas dos planejamentos"
+            cor={COR_CONSUMIDO}
+          />
+          <NumeroDestaque
+            rotulo="Em andamento"
+            valor={`${totalPedidosAbertos + totalComprasAbertas}`}
+            detalhe={`${totalPedidosAbertos} ${totalPedidosAbertos === 1 ? "pedido" : "pedidos"} · ${totalComprasAbertas} ${totalComprasAbertas === 1 ? "compra" : "compras"}`}
+          />
+        </div>
+
+        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <Quadro titulo="Custo previsto x comprometido x consumido" descricao="Os 8 projetos com mais valor. Valores em reais.">
+            <GraficoComparativo
+              linhas={comparativo}
+              rotuloCategoria="Projeto"
+              vazio="Nenhum projeto tem proposta aprovada, pedido, compra ou consumo registrado ainda."
+            />
+          </Quadro>
+          <Quadro titulo="Comprometido por mês" descricao="Pedidos e compras dos projetos nos últimos 12 meses, pela data do pedido.">
+            <GraficoPorMes meses={porMes} />
+          </Quadro>
+        </div>
+
+        <Quadro className="mt-4" titulo="Linha do tempo" descricao="Projetos em aberto com início e término no cadastro.">
+          <LinhaDoTempo projetos={naLinhaDoTempo} hoje={hoje} />
+        </Quadro>
+
+        <div data-testid="tabela-projetos" className="mt-4 overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
           {(projetos ?? []).length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-muted-foreground/80">
               Nenhum projeto cadastrado.{" "}
@@ -120,7 +210,10 @@ export default async function ProjetosPage() {
                   <TableHead>Cliente</TableHead>
                   <TableHead>Coordenador</TableHead>
                   <TableHead>Em andamento</TableHead>
+                  <TableHead className="text-right">Comprometido</TableHead>
+                  <TableHead>Uso do previsto</TableHead>
                   <TableHead>Período</TableHead>
+                  <TableHead>Prazo decorrido</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
@@ -170,10 +263,28 @@ export default async function ProjetosPage() {
                         );
                       })()}
                     </TableCell>
+                    <TableCell className="text-right tabular-nums" title={formatCurrency(numerosDe(p.id).comprometido)}>
+                      {numerosDe(p.id).comprometido > 0 ? formatCompactCurrency(numerosDe(p.id).comprometido) : <span className="text-muted-foreground">—</span>}
+                    </TableCell>
+                    <TableCell>
+                      <BarraAndamento
+                        fracao={usoDoPrevisto(numerosDe(p.id))}
+                        rotulo={`Uso do custo previsto de ${p.nome}`}
+                        semDados="sem proposta aprovada"
+                      />
+                    </TableCell>
                     <TableCell>
                       {p.data_inicio || p.data_fim
                         ? `${formatDate(p.data_inicio)} → ${formatDate(p.data_fim)}`
                         : "—"}
+                    </TableCell>
+                    <TableCell>
+                      <BarraAndamento
+                        fracao={["concluido", "cancelado"].includes(p.status) ? null : prazoDecorrido(p.data_inicio, p.data_fim, hoje)}
+                        rotulo={`Prazo decorrido de ${p.nome}`}
+                        semDados={["concluido", "cancelado"].includes(p.status) ? "encerrado" : "sem datas"}
+                        alertaAcimaDe={0.999}
+                      />
                     </TableCell>
                     <TableCell>
                       {(() => {
