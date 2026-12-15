@@ -215,6 +215,9 @@ jobs:
       - name: Validar o projeto da verba escolhido pelo financeiro (0194)
         run: docker exec -i -e PGCLIENTENCODING=UTF8 supabase_db_Estoque psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/projeto_verba_0194.sql
 
+      - name: Validar que pedido e projeto têm uma ligação só (0195)
+        run: docker exec -i -e PGCLIENTENCODING=UTF8 supabase_db_Estoque psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/projeto_solicitado_sem_ligacao_0195.sql
+
   e2e-real:
     # E2E contra banco REAL: Supabase local (Docker) com todas as migrations,
     # Auth, PostgREST e RLS. Nunca toca produção: as chaves são as do Supabase

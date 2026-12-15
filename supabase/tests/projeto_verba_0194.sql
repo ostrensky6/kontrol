@@ -90,12 +90,8 @@ begin
                                           ('projeto_verba_definido_por', 'text'))) <> 3 then
     raise exception '0194: faltam as colunas do projeto da verba em pedidos_internos';
   end if;
-  if not exists (select 1 from pg_constraint
-                  where conrelid = 'public.pedidos_internos'::regclass and contype = 'f'
-                    and conname = 'pedidos_internos_projeto_solicitado_id_fkey'
-                    and confrelid = 'public.projetos'::regclass and confdeltype = 'n') then
-    raise exception '0194: projeto_solicitado_id deveria apontar para projetos, com on delete set null';
-  end if;
+  -- 0195: a chave estrangeira desta coluna saiu (duas chaves para projetos quebravam a leitura
+  -- dos pedidos pela API); o teste da 0195 cobra a chave única e a limpeza ao apagar o projeto
   if not exists (select 1 from pg_trigger
                   where tgrelid = 'public.pedidos_internos'::regclass
                     and tgname = 'pedidos_internos_guardar_projeto_verba'

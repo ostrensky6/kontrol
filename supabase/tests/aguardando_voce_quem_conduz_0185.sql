@@ -111,8 +111,9 @@ reset role;
 do $$
 begin
   if (select status from public.pedidos_internos where id = pg_temp.id('pedido')) <> 'validado'
-     or (select ciclo_pagamento from public.pedidos_internos where id = pg_temp.id('pedido')) <> date '2026-12-01' then
-    raise exception 'aguardando_voce_0185: o pedido deveria estar validado no ciclo de dezembro/2026: % %',
+     or (select ciclo_pagamento from public.pedidos_internos where id = pg_temp.id('pedido')) <> kontrol_private.ciclo_para(now(), false) then
+    -- o ciclo vem do relógio de verdade: com dezembro escrito à mão o teste só passava até 10/12/2026
+    raise exception 'aguardando_voce_0185: o pedido deveria estar validado no ciclo seguinte: % %',
       (select status from public.pedidos_internos where id = pg_temp.id('pedido')),
       (select ciclo_pagamento from public.pedidos_internos where id = pg_temp.id('pedido'));
   end if;
