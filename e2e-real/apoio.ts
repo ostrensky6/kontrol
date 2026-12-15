@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
 export const ADMIN = "admin.e2e@kontrol.local";
-export const COMPRA = "compra.e2e@kontrol.local";
+export const SOLICITANTE = "solicitante.e2e@kontrol.local";
 
 export function senha(): string {
   const valor = process.env.E2E_REAL_SENHA;

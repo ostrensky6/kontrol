@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ADMIN, COMPRA, clienteDoUsuario, entrar, entrarComo } from "./apoio";
+import { ADMIN, SOLICITANTE, clienteDoUsuario, entrar, entrarComo } from "./apoio";
 
 test("sem sessão, qualquer área manda para o login", async ({ page }) => {
   await page.goto("/estoque");
@@ -24,15 +24,15 @@ test("administrador entra, abre as áreas principais e sai", async ({ page }) =>
   await expect(page).toHaveURL(/\/login/);
 });
 
-test("função Compra não abre a Auditoria (a caixinha vale no servidor)", async ({ page }) => {
-  await entrarComo(page, COMPRA);
+test("função Solicitante não abre a Auditoria (a caixinha vale no servidor)", async ({ page }) => {
+  await entrarComo(page, SOLICITANTE);
   await page.goto("/auditoria");
   await expect(page).toHaveURL(/\/sem-acesso/);
   await expect(page.getByRole("heading", { name: "Sem acesso" })).toBeVisible();
 });
 
-test("função Compra não grava insumo direto no banco (RLS)", async () => {
-  const cliente = await clienteDoUsuario(COMPRA);
+test("função Solicitante não grava insumo direto no banco (RLS)", async () => {
+  const cliente = await clienteDoUsuario(SOLICITANTE);
   const { data, error } = await cliente
     .from("insumos")
     .insert({ especificacao: `Forjado E2E ${Date.now()}`, unidade: "un" })
