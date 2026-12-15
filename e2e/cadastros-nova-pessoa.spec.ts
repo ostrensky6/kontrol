@@ -18,8 +18,8 @@ test("coordenação de laboratório: cadastra uma pessoa nova no próprio campo 
   await cadastrar.first().click();
 
   const dialogo = page.getByRole("dialog", { name: "Cadastrar nova pessoa" });
-  // para coordenação a função sugerida é Coordenador
-  await expect(dialogo.getByLabel("Função")).toHaveValue("coordenador");
+  // 0196: para a coordenação de laboratório ou campo a função sugerida é Coordenador de campo / laboratório
+  await expect(dialogo.getByLabel("Função")).toHaveValue("coordenador_area");
   // teste negativo: sem e-mail a conta não é criada
   await dialogo.getByLabel("Nome").fill("Vilmar da Silva E2E");
   await dialogo.getByRole("button", { name: "Cadastrar pessoa" }).click();
