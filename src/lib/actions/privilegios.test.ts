@@ -43,7 +43,7 @@ describe("privilegios", () => {
   it("le matriz de privilegios para admin", async () => {
     temPapel.mockResolvedValue(true);
     select.mockResolvedValue({
-      data: [{ papel: "gestor", permissoes: { "auditoria.visualizar": false } }],
+      data: [{ papel: "supervisor", permissoes: { "auditoria.visualizar": false } }],
       error: null,
     });
     const { obterMatrizPrivilegios } = await import("./privilegios");
@@ -51,7 +51,7 @@ describe("privilegios", () => {
     const matriz = await obterMatrizPrivilegios();
 
     expect(matriz?.admin["auditoria.visualizar"]).toBe(true);
-    expect(matriz?.gestor["auditoria.visualizar"]).toBe(false);
+    expect(matriz?.supervisor["auditoria.visualizar"]).toBe(false);
     expect(clientFrom).toHaveBeenCalledWith("permissoes_categorias");
   });
 
@@ -71,26 +71,28 @@ describe("privilegios", () => {
     const atual = buildPermissoesPorCategoria([]);
     const formData = new FormData();
     formData.set("permissoes_presentes", "1");
-    // todas as funções repetem o que já vale, menos Gestor (perde auditoria) e Compra (ganha cadastros.editar)
-    for (const papel of ["laboratorio", "compra", "cadastro", "administrativo", "coordenador", "gestor", "supervisor"] as const) {
+    // todas as funções repetem o que já vale, menos Supervisor (perde auditoria) e Solicitante (ganha cadastros.editar)
+    for (const papel of ["laboratorio", "administrativo", "coordenador", "coordenador_area", "supervisor"] as const) {
       for (const [chave, pode] of Object.entries(atual[papel])) {
         if (!pode) continue;
-        if (papel === "gestor" && chave === "auditoria.visualizar") continue;
+        if (papel === "supervisor" && chave === "auditoria.visualizar") continue;
         formData.append(`permissoes:${papel}`, chave);
       }
     }
-    formData.append("permissoes:compra", "cadastros.editar");
-    formData.append("permissoes:compra", "chave.inventada");
+    formData.append("permissoes:laboratorio", "cadastros.editar");
+    formData.append("permissoes:laboratorio", "chave.inventada");
+    // função que saiu (0196) não é gravada
+    formData.append("permissoes:gestor", "analises.ver");
     // o admin nunca é gravado
     formData.append("permissoes:admin", "analises.ver");
     const { salvarMatrizPrivilegios } = await import("./privilegios");
 
     const result = await salvarMatrizPrivilegios({ ok: false }, formData);
 
-    expect(result).toEqual({ ok: true, message: "Privilégios salvos: Compra, Gestor." });
+    expect(result).toEqual({ ok: true, message: "Privilégios salvos: Solicitante, Supervisor." });
     expect(upsert).toHaveBeenCalledOnce();
     const linhas = upsert.mock.calls[0]?.[0] as Array<{ papel: string; permissoes: Record<string, boolean> }>;
-    expect(linhas.map((linha) => linha.papel)).toEqual(["compra", "gestor"]);
+    expect(linhas.map((linha) => linha.papel)).toEqual(["laboratorio", "supervisor"]);
     expect(linhas[0].permissoes["cadastros.editar"]).toBe(true);
     expect(linhas[0].permissoes).not.toHaveProperty("chave.inventada");
     expect(linhas[1].permissoes["auditoria.visualizar"]).toBe(false);
@@ -107,7 +109,7 @@ describe("privilegios", () => {
     await salvarMatrizPrivilegios({ ok: false }, formData);
 
     const linhas = upsert.mock.calls[0]?.[0] as Array<{ papel: string; permissoes: Record<string, boolean> }>;
-    expect(linhas.map((linha) => linha.papel)).toEqual(["laboratorio", "compra", "cadastro", "administrativo", "coordenador", "gestor", "supervisor"]);
+    expect(linhas.map((linha) => linha.papel)).toEqual(["laboratorio", "administrativo", "coordenador", "coordenador_area", "supervisor"]);
     for (const linha of linhas) {
       expect(Object.values(linha.permissoes).every((pode) => pode === false)).toBe(true);
     }

@@ -512,7 +512,7 @@ export async function emitirOrcamentoFinalDaDemanda(formData: FormData) {
   const projAtivos = (orcProjetos ?? []).filter((o) => o.status !== "cancelado").map((o) => o.id);
   if (labAtivos.length > 1 || projAtivos.length > 1) {
     redirect(
-      `${listaPath}/${id}?etapa=final&erro_emissao=${encodeURIComponent("Há orçamentos duplicados. Peça revisão ao gestor antes de emitir.")}`,
+      `${listaPath}/${id}?etapa=final&erro_emissao=${encodeURIComponent("Há orçamentos duplicados. Peça revisão ao supervisor antes de emitir.")}`,
     );
   }
 

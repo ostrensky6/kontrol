@@ -2,7 +2,7 @@
 //
 // Cria dois usuários de teste pelo Auth admin e define a função de cada um:
 //   - administrador (pode tudo);
-//   - compra (função de nível 0, sem "Editar cadastros" nem "Auditoria").
+//   - solicitante (função de nível 0, sem "Editar cadastros" nem "Auditoria"; era Compra até a 0196).
 //
 // Trava de segurança: só roda contra Supabase em 127.0.0.1/localhost. Nunca
 // aponte para produção. As chaves vêm de `supabase status -o env` no CI.
@@ -12,7 +12,7 @@ const HOSTS_LOCAIS = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
 export const USUARIOS_E2E = [
   { email: "admin.e2e@kontrol.local", nome: "Admin E2E Real", papel: "admin" },
-  { email: "compra.e2e@kontrol.local", nome: "Compra E2E Real", papel: "compra" },
+  { email: "solicitante.e2e@kontrol.local", nome: "Solicitante E2E Real", papel: "laboratorio" },
 ];
 
 export function urlLocalOuErro(url) {

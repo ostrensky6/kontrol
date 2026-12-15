@@ -292,7 +292,7 @@ export default async function Home() {
   ];
 
   // Gráficos só para quem decide, e só o gráfico que tem dado (8.1 da revisão).
-  const decide = efetivas.admin || papel === "gestor" || papel === "supervisor";
+  const decide = efetivas.admin || papel === "supervisor";
   const gastosComDado = decide && gastos && gastos.length > 0 ? gastos : null;
   const funilComDado = decide && funil && funil.some((f) => f.total > 0) ? funil : null;
 

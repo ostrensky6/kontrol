@@ -18,8 +18,8 @@ test("coordenação de laboratório: cadastra uma pessoa nova no próprio campo 
   await cadastrar.first().click();
 
   const dialogo = page.getByRole("dialog", { name: "Cadastrar nova pessoa" });
-  // para coordenação a função sugerida é Coordenador
-  await expect(dialogo.getByLabel("Função")).toHaveValue("coordenador");
+  // 0196: para a coordenação de laboratório ou campo a função sugerida é Coordenador de campo / laboratório
+  await expect(dialogo.getByLabel("Função")).toHaveValue("coordenador_area");
   // teste negativo: sem e-mail a conta não é criada
   await dialogo.getByLabel("Nome").fill("Vilmar da Silva E2E");
   await dialogo.getByRole("button", { name: "Cadastrar pessoa" }).click();
@@ -91,7 +91,7 @@ test("pré-aprovado: o Administrador corrige a função antes de a pessoa entrar
   await page.goto("/usuarios");
   const linha = page.getByRole("row", { name: /Pré-aprovada E2E/ });
   await expect(linha).toContainText("Pré-aprovado");
-  await expect(linha).toContainText("Laboratório");
+  await expect(linha).toContainText("Solicitante");
   await linha.getByRole("button", { name: "Ações de Pré-aprovada E2E" }).click();
   await page.getByRole("menuitem", { name: "Editar" }).click();
   const dialogo = page.getByRole("dialog", { name: "Editar pré-aprovado" });

@@ -4,7 +4,7 @@ import { createMockSupabaseClient, getMockSupabaseStore, resetMockSupabaseStore 
 
 const revalidatePath = vi.fn();
 const permissoes = new Set<string>();
-let papel = "gestor";
+let papel = "supervisor";
 
 vi.mock("next/cache", () => ({ revalidatePath }));
 vi.mock("@/lib/auth/permissao-efetiva", () => ({ pode: vi.fn(async (chave: string) => permissoes.has(chave)) }));
@@ -52,7 +52,7 @@ beforeEach(() => {
   permissoes.clear();
   permissoes.add("pedido.aprovar");
   permissoes.add("insumos.editar");
-  papel = "gestor";
+  papel = "supervisor";
   loja().pedidos_internos_itens.push({
     id: ITEM,
     pedido_interno_id: PEDIDO,

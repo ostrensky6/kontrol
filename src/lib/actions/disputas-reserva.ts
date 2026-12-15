@@ -25,7 +25,7 @@ export async function pedirReservaDeOutroPlano(_prev: EstadoAcao, form: FormData
   return { ok: true, message: "Pedido enviado. Coordenador, Supervisor ou Administrador vai decidir." };
 }
 
-/** Coordenador, Supervisor ou Administrador transfere a reserva de um plano para outro, ou nega (0178: o Gestor não decide). */
+/** Coordenador, Supervisor ou Administrador transfere a reserva de um plano para outro, ou nega (0178). */
 export async function decidirDisputaReserva(_prev: EstadoAcao, form: FormData): Promise<EstadoAcao> {
   const disputa = String(form.get("disputa_id") ?? "").trim();
   const decisao = String(form.get("decisao") ?? "").trim();

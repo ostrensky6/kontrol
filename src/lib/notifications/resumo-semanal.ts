@@ -1,5 +1,5 @@
 /**
- * Resumo semanal para Coordenador, Gestor, Supervisor e Administrador
+ * Resumo semanal para coordenadores, Supervisor e Administrador
  * (plano de evolução, item 20). Toda segunda-feira o cron grava um aviso
  * "sistema" com papel_destino = coordenador (alcança quem está acima) e o
  * despacho de e-mails existente envia. Um por semana: se já houver um nos

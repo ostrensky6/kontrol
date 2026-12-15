@@ -39,7 +39,7 @@ export default async function DisputasReservaPage() {
       </main>
     );
   }
-  // 0178: o Gestor identifica a falta e pede; decidem Coordenador, Supervisor e Administrador.
+  // 0178: quem tem a falta pede; decidem Coordenador de projeto, Supervisor e Administrador.
   const usuario = await usuarioAtual();
   const podeDecidir = usuario != null && !usuario.suspenso && decideDisputaReserva(usuario.papel);
   const supabase = await createClientUntyped();
@@ -74,7 +74,7 @@ export default async function DisputasReservaPage() {
         help={
           <HelpTip title="Como funciona">
             <p>Quando um plano reservado fica com falta de um insumo que outro plano reservado segura, quem executa pode pedir a reserva do outro plano.</p>
-            <p>O Gestor identifica a falta e pede, mas não decide.</p>
+            <p>Quem tem a falta pede; decidem Coordenador de projeto, Supervisor e Administrador.</p>
             <p>Coordenador, Supervisor ou Administrador decide: <b>transferir</b> (a reserva passa de um plano para o outro, lote por lote, validade mais curta primeiro) ou <b>negar</b>.</p>
             <p>O plano que cede fica com a falta e precisa repor ou reservar de novo antes de iniciar. Se duas pessoas decidirem ao mesmo tempo, só a primeira vale.</p>
           </HelpTip>

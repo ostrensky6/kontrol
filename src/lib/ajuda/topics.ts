@@ -69,7 +69,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "'Precisa de atenção hoje' é uma tabela com cinco colunas: Origem, Item, Situação, Prazo e Ação. As origens são Estoque, Validade, Compras e Avisos; os botões acima da tabela filtram por origem.",
           "A tabela vai do mais grave para o menos grave: Urgente (sem estoque, lote vencido, entrega atrasada), Atenção (abaixo do mínimo, lote vencendo, aviso não lido) e Em andamento (compra dentro do prazo). Com a mesma gravidade, as origens se alternam.",
           "A tabela mostra 10 linhas; 'Ver todos' abre o resto ali mesmo. Compra só solicitada aparece como 'aguardando aprovação' e nunca como atrasada. Prazo calculado pelo sistema aparece como 'estimada'.",
-          "Os gráficos aparecem para Gestor, Supervisor e Administrador, e só quando há dados.",
+          "Os gráficos aparecem para Supervisor e Administrador, e só quando há dados.",
         ],
       },
       {
@@ -206,7 +206,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         itens: [
           "Confira a tabela: custo e preço por amostra de cada análise ativa.",
           "No gráfico, escolha as análises e veja os degraus quando uma nova corrida é necessária.",
-          "Os fatores de preço (margem, impostos, taxas e fundos) ficam em Análises e custeio → Parâmetros de custeio (gestor ou acima).",
+          "Os fatores de preço (margem, impostos, taxas e fundos) ficam em Análises e custeio → Parâmetros de custeio (Supervisor ou acima).",
         ],
       },
       {
@@ -432,7 +432,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         itens: [
           "Clique no nome do projeto para abrir a página dele: no topo, Orçado (aprovado), Comprometido em compras, Planejamentos e Orçamentos; abaixo, as listas de cada um, com 'Ver todos'.",
           "'Cadastrar / editar projetos', no topo da lista, abre o cadastro de projetos (Cadastros → Comercial → Projetos). Na página do projeto, 'Editar cadastro' abre o mesmo cadastro já no projeto.",
-          "Em 'Quem atua neste projeto', o Administrador liga ou desliga cada pessoa. Coordenador e Gestor só alteram o projeto e aprovam os pedidos dele se estiverem ligados ou forem o coordenador cadastrado.",
+          "Em 'Quem atua neste projeto', o Administrador liga ou desliga cada pessoa. O Coordenador de projeto só altera o projeto e aprova os pedidos dele se estiver ligado ou for o coordenador cadastrado.",
         ],
       },
       {
@@ -486,7 +486,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         titulo: "Falta que outro plano segura (disputa de reserva)",
         itens: [
           "Se o plano reservado ficou com falta e outro plano reservado segura o mesmo insumo, use 'Pedir reserva de outro plano' na página do plano e diga o motivo.",
-          "Coordenador, Supervisor ou Administrador decide na aba 'Disputas de reserva' do Planejamento: transferir (escolhendo o plano que cede) ou negar, sempre com o motivo. A aba mostra quantas disputas esperam a sua decisão, o mesmo número do sino. O Gestor identifica a falta e pede a reserva, mas não decide.",
+          "Coordenador, Supervisor ou Administrador decide na aba 'Disputas de reserva' do Planejamento: transferir (escolhendo o plano que cede) ou negar, sempre com o motivo. A aba mostra quantas disputas esperam a sua decisão, o mesmo número do sino.",
           "A transferência move a reserva lote por lote, validade mais curta primeiro; embalagem fechada vai inteira. O plano que cede fica com a falta e precisa repor ou reservar de novo antes de iniciar.",
           "Se duas pessoas decidirem ao mesmo tempo, só a primeira vale. Quem pediu recebe o aviso da decisão, e tudo fica na Auditoria.",
         ],
@@ -944,7 +944,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
     titulo: "Auditoria",
     grupo: "Governança",
     href: "/auditoria",
-    resumo: "Trilha de alterações e eventos do sistema (gestor+).",
+    resumo: "Trilha de alterações e eventos do sistema (Supervisor e Administrador).",
     intro:
       "A Auditoria é a trilha completa de quem alterou o quê e quando, em toda a base. Ela existe para garantir rastreabilidade e conformidade: qualquer criação, edição ou exclusão relevante fica registrada com o usuário responsável. É a primeira parada quando algo muda e ninguém sabe explicar por quê.",
     secoes: [
@@ -1014,20 +1014,19 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
       {
         titulo: "Funções",
         itens: [
-          "Laboratório: operação do dia a dia (análises, retiradas, baixas, pedidos e recebimentos). Antes se chamava Técnico.",
-          "Compra: faz todas as etapas de Compras, do pedido à compra concluída, inclusive no lugar de quem aprova (caixinha “Conduzir a compra inteira”).",
-          "Cadastro: mantém cadastros, insumos e projetos.",
+          "Solicitante: operação do dia a dia (análises, retiradas, baixas, pedidos e recebimentos). Antes se chamava Laboratório e, antes disso, Técnico.",
           "Administrativo: organização, planejamento geral, compras e financeiro (aprovação financeira com a fonte de pagamento, fechamento da compra, pagamento, custos, orçamentos e fundos). Não é o Administrador do sistema: não mexe em usuários, privilégios nem backups. Sem responsável indicado em Responsáveis por etapa, quem tem esta função recebe a aprovação financeira, o fechamento da compra e o pagamento dos pedidos. É também quem define a urgência do pedido (permissão 'Definir urgência do pedido').",
-          "Coordenador: dá a última aprovação dos pedidos dos projetos que coordena e faz orçamentos. A coordenação de um laboratório ou do campo aprova primeiro os pedidos daquela área.",
-          "Gestor: tudo do coordenador mais parâmetros econômicos, fundos, modelos e Auditoria.",
-          "Supervisor: acima de Coordenador e Gestor; começa com as permissões do Gestor e não precisa estar ligado aos projetos.",
+          "Coordenador de projeto: dá a última aprovação dos pedidos dos projetos que coordena e faz orçamentos.",
+          "Coordenador de campo / laboratório: coordena a operação do campo ou de um laboratório (pedidos internos, planejamento, lotes, análises e insumos), sem emitir orçamentos nem aprovar compras. Quem está indicado em Cadastros > Laboratórios e áreas aprova primeiro os pedidos daquela área.",
+          "Supervisor: acima dos coordenadores; tudo do Coordenador de projeto mais parâmetros econômicos, fundos, modelos e Auditoria, sem precisar estar ligado aos projetos.",
+          "Compra, Cadastro e Gestor deixaram de existir em 15/12/2026: quem estava em Compra ou Cadastro passou a Administrativo e quem era Gestor passou a Supervisor, cada um com as mesmas permissões que tinha.",
           "Administrador: controle total, incluindo usuários, privilégios e backups.",
         ],
       },
       {
         titulo: "Quem atua em cada projeto",
         itens: [
-          "Coordenador e Gestor só alteram um projeto e só aprovam os pedidos dele se estiverem ligados ao projeto ou forem o coordenador cadastrado.",
+          "O Coordenador de projeto só altera um projeto e só aprova os pedidos dele se estiver ligado ao projeto ou for o coordenador cadastrado.",
           "Na página do projeto, em 'Quem atua neste projeto', o Administrador liga ou desliga cada pessoa.",
           "Em Cadastros > Laboratórios e áreas, o Administrador indica a coordenação de cada laboratório e o substituto.",
           "Quem cria um projeto já fica ligado a ele. Ver os projetos continua igual para todos.",
@@ -1037,11 +1036,11 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         titulo: "Como usar",
         itens: [
           "Clique em 'Novo usuário', no topo da lista, e escolha a função; a pessoa entra com senha provisória e troca no primeiro acesso.",
-          "Para trocar a função de alguém (ex.: de Laboratório para Administrativo), escolha a nova na coluna Função e confirme. A pessoa passa ao padrão da nova função.",
+          "Para trocar a função de alguém (ex.: de Solicitante para Administrativo), escolha a nova na coluna Função e confirme. A pessoa passa ao padrão da nova função.",
           "A lixeira de cada linha remove quem não faz mais parte da equipe: o login é bloqueado e a pessoa sai da lista, mas pedidos, movimentações, aprovações e auditoria continuam com o nome dela. 'Mostrar removidos' e Reativar desfazem. Pré-aprovado que nunca entrou tem a pré-aprovação retirada.",
           "Use os três pontinhos para ajustar permissões só daquela pessoa, enviar a assinatura, alterar a senha ou suspender. 'Apagar de vez' é só para conta criada por engano.",
           "Para mudar o que uma função inteira pode fazer, use Governança → Privilégios.",
-          "Toda segunda-feira, Coordenador, Gestor, Supervisor e Administrador recebem em Notificações (e por e-mail, quando configurado) o resumo da semana: insumos abaixo do mínimo ou vencidos, pedidos aguardando aprovação e manutenções de equipamento a vencer sem encaminhamento.",
+          "Toda segunda-feira, coordenadores, Supervisor e Administrador recebem em Notificações (e por e-mail, quando configurado) o resumo da semana: insumos abaixo do mínimo ou vencidos, pedidos aguardando aprovação e manutenções de equipamento a vencer sem encaminhamento.",
         ],
       },
     ],
@@ -1085,7 +1084,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         itens: [
           "Os avisos também saem por e-mail para as mesmas pessoas, com link direto para a tela certa. Nas passagens do pedido o e-mail sai logo depois da ação; os demais saem no envio diário.",
           "Cada aviso é enviado uma vez só, mesmo que o envio seja repetido.",
-          "Toda segunda-feira, Coordenador, Gestor, Supervisor e Administrador recebem um resumo da semana: insumos abaixo do mínimo ou vencendo, pedidos aguardando aprovação e equipamentos com calibração ou manutenção vencida.",
+          "Toda segunda-feira, coordenadores, Supervisor e Administrador recebem um resumo da semana: insumos abaixo do mínimo ou vencendo, pedidos aguardando aprovação e equipamentos com calibração ou manutenção vencida.",
         ],
       },
     ],
@@ -1098,7 +1097,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
     href: "/governanca/incidentes",
     resumo: "Registrar o que atrapalhou o trabalho, avisar quem foi afetado e dizer o que fazer.",
     intro:
-      "Um incidente é algo que atrapalha o uso do app ou do laboratório: sistema fora do ar, dado errado, equipamento parado, falta de energia. Todos veem os incidentes; Coordenador, Gestor, Supervisor e Administrador registram e acompanham.",
+      "Um incidente é algo que atrapalha o uso do app ou do laboratório: sistema fora do ar, dado errado, equipamento parado, falta de energia. Todos veem os incidentes; coordenadores, Supervisor e Administrador registram e acompanham.",
     secoes: [
       {
         titulo: "Como registrar",

@@ -78,7 +78,7 @@ begin
             'ts-0173-' || v_rotulo || '@example.invalid', '{"cadastrado_pelo_admin": true}'::jsonb, now(), now());
     update public.perfis
        set nome = 'TS-0173 ' || v_rotulo,
-           papel = case v_rotulo when 'coord' then 'coordenador' when 'nath' then 'compra' else 'laboratorio' end,
+           papel = case v_rotulo when 'coord' then 'coordenador' else 'laboratorio' end, -- 0196: nath era Compra (saiu); as caixinhas vêm abaixo
            suspenso = false, senha_provisoria = false,
            permissoes = case v_rotulo
              when 'coord' then '{"pedido.criar": true, "pedido.aprovar": true, "compras.cancelar": true}'::jsonb

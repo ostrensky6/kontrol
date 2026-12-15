@@ -41,7 +41,7 @@ describe("pessoas cadastradas no formulário", () => {
 
   it("a função sugerida é Coordenador, a não ser que o campo peça outra", () => {
     expect(papelDaNovaPessoa({})).toBe("coordenador");
-    expect(papelDaNovaPessoa({ novaPessoaPapel: "compra" })).toBe("compra");
+    expect(papelDaNovaPessoa({ novaPessoaPapel: "coordenador_area" })).toBe("coordenador_area");
   });
 });
 

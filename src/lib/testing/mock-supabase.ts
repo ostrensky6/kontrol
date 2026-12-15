@@ -157,7 +157,7 @@ const MOCK_PERMISSOES_CATEGORIAS = [
     },
   },
   {
-    papel: "gestor",
+    papel: "supervisor",
     permissoes: {
       "orcamentos.visualizar": true,
       "orcamentos.criar_editar": true,
@@ -188,7 +188,7 @@ const MOCK_PERMISSOES_CATEGORIAS = [
       "recebimento.ver": true,
       "recebimento.registrar": true,
       "orcamento.parametros.editar": true,
-      // padrão real do Gestor (permissions.ts): mantém modelos e o catálogo de custos
+      // padrão real do Supervisor (antigo Gestor) (permissions.ts): mantém modelos e o catálogo de custos
       "orcamentos.modelos": true,
       "projetos.ver": true,
       "projetos.editar": true,
@@ -1255,7 +1255,7 @@ function mockTemPermissao(chave: unknown, sessao: SessaoMock): boolean {
   if (!perfil || perfil.suspenso === true) return false;
   const papel = String(sessao.papel ?? perfil.papel ?? "");
   if (papel === "admin") return true;
-  if (!["laboratorio", "compra", "cadastro", "administrativo", "coordenador", "gestor", "supervisor"].includes(papel)) return false;
+  if (!["laboratorio", "administrativo", "coordenador", "coordenador_area", "supervisor"].includes(papel)) return false;
   // Com papel simulado, vale só a categoria (perfil individual é do admin).
   const individuais = sessao.papel ? {} : ((perfil.permissoes ?? {}) as Row);
   const valor =
@@ -3151,7 +3151,7 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
         const vinculos = store.projetos_vinculos ?? [];
         return {
           data: (store.perfis ?? [])
-            .filter((p) => p.papel === "coordenador" || p.papel === "gestor")
+            .filter((p) => p.papel === "coordenador")
             .map((p) => ({
               usuario_id: p.id, nome: p.nome ?? null, email: p.email ?? null, papel: p.papel,
               vinculado: vinculos.some((v) => Number(v.projeto_id) === projetoId && v.usuario_id === p.id),
@@ -3230,9 +3230,9 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
         };
       }
       if (fn === "decidir_disputa_reserva") {
-        // 0178: o Gestor identifica e pede; decidem Coordenador, Supervisor e Administrador.
+        // 0178: decidem Coordenador de projeto, Supervisor e Administrador.
         if (!decideDisputaReserva(papelMockAtual())) {
-          return { data: null, error: { message: "Somente Coordenador, Supervisor ou Administrador decidem disputas de reserva. O Gestor identifica a falta e pede a reserva.", code: "42501" } };
+          return { data: null, error: { message: "Somente Coordenador, Supervisor ou Administrador decidem disputas de reserva.", code: "42501" } };
         }
         const d = (store.reservas_disputas ?? []).find((row) => Number(row.id) === Number(args.p_disputa_id));
         if (!d) return { data: null, error: { message: "Pedido não encontrado.", code: "P0002" } };

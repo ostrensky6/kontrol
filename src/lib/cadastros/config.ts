@@ -40,7 +40,7 @@ export type Campo = {
    * Campos de usuário (`opcoesDe: "perfis"`): função que o formulário sugere ao
    * cadastrar uma pessoa nova ali mesmo. Sem isso, a sugestão é Coordenador.
    */
-  novaPessoaPapel?: "laboratorio" | "compra" | "cadastro" | "administrativo" | "coordenador" | "gestor";
+  novaPessoaPapel?: "laboratorio" | "administrativo" | "coordenador" | "coordenador_area";
   /**
    * Campos de usuário: outro campo do registro com um nome escrito à mão (ex.:
    * "Responsável técnico" do projeto). Com o campo de usuário vazio, o
@@ -239,6 +239,8 @@ export const CADASTROS: Record<string, CadastroConfig> = {
         label: "Coordenação (usuário)",
         tipo: "select",
         opcoesDe: "perfis",
+        // 0196: quem coordena um laboratório ou o campo entra nessa função.
+        novaPessoaPapel: "coordenador_area",
         grupo: "Quem aprova",
         ajuda: "Recebe o aviso e dá a primeira aprovação dos pedidos deste laboratório ou do campo. Pessoa que não está na lista: use “Cadastrar nova pessoa”, logo abaixo do campo.",
       },
@@ -247,6 +249,7 @@ export const CADASTROS: Record<string, CadastroConfig> = {
         label: "Substituto (usuário)",
         tipo: "select",
         opcoesDe: "perfis",
+        novaPessoaPapel: "coordenador_area",
         ajuda: "Aprova na ausência da coordenação (férias, afastamento). O Administrador também pode aprovar como substituto.",
       },
       { name: "observacoes", label: "Observações", tipo: "textarea", colSpan: 2, grupo: "Observações" },

@@ -30,7 +30,7 @@ export type PlanoModulos = {
 };
 
 const MSG_DUPLICIDADE = (tipo: string) =>
-  `Há orçamentos duplicados neste registro (${tipo}). Peça ao gestor para revisar antes de continuar.`;
+  `Há orçamentos duplicados neste registro (${tipo}). Peça ao supervisor para revisar antes de continuar.`;
 
 function planejarUm(aplicavel: boolean, ativos: number[]): PlanoModulo {
   if (!aplicavel) {

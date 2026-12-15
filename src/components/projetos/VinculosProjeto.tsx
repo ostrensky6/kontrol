@@ -44,7 +44,7 @@ function Linha({ projetoId, pessoa }: { projetoId: number; pessoa: VinculoPessoa
   );
 }
 
-/** Quem atua no projeto: Coordenador e Gestor só alteram o projeto e validam pedidos se estiverem ligados (0160). */
+/** Quem atua no projeto: o Coordenador de projeto só altera o projeto e valida pedidos se estiver ligado (0160). */
 export function VinculosProjeto({ projetoId, pessoas }: { projetoId: number; pessoas: VinculoPessoa[] }) {
   return (
     <section className="mt-8" aria-labelledby="vinculos-projeto-titulo">
@@ -52,15 +52,15 @@ export function VinculosProjeto({ projetoId, pessoas }: { projetoId: number; pes
         <h2 id="vinculos-projeto-titulo" className="text-lg font-semibold tracking-tight">Quem atua neste projeto</h2>
         <HelpTip title="Quem atua neste projeto">
           <p>
-            Coordenador e Gestor só alteram o projeto e aprovam os pedidos dele se estiverem ligados aqui ou se
-            forem o coordenador cadastrado. As outras funções seguem pelas permissões.
+            O Coordenador de projeto só altera o projeto e aprova os pedidos dele se estiver ligado aqui ou se
+            for o coordenador cadastrado. As outras funções seguem pelas permissões.
           </p>
           <p>Só o Administrador vê e altera esta lista.</p>
         </HelpTip>
       </div>
       <div className="rounded-lg border border-border bg-card shadow-sm">
         {pessoas.length === 0 ? (
-          <p className="px-3 py-6 text-center text-sm text-muted-foreground/80">Nenhum Coordenador ou Gestor cadastrado.</p>
+          <p className="px-3 py-6 text-center text-sm text-muted-foreground/80">Nenhum Coordenador de projeto cadastrado.</p>
         ) : (
           <ul>{pessoas.map((p) => <Linha key={p.usuario_id} projetoId={projetoId} pessoa={p} />)}</ul>
         )}

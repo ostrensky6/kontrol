@@ -68,7 +68,7 @@ test("ligar exige Modelos e catálogos; pessoal exige também Ver salário", asy
   await expect(catalogo.getByRole("button", { name: /ao cadastro de/ })).toHaveCount(0);
 
   // Gestor: liga material, mas não pessoal (não vê salário).
-  await comoCategoria(page, "gestor");
+  await comoCategoria(page, "supervisor");
   await page.goto("/orcamento/modelos");
   await expect(catalogo.getByRole("button", { name: "Ligar Alcool ao cadastro de Insumos" })).toBeVisible();
   await expect(catalogo.getByRole("button", { name: /ao cadastro de Técnicos/ })).toHaveCount(0);

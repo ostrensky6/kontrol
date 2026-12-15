@@ -12,11 +12,13 @@ const campo = "mt-1 block w-full rounded-md border border-input bg-card px-2 py-
 
 export const DESTINO_INCIDENTE: Record<string, string> = {
   laboratorio: "Todas as pessoas",
-  coordenador: "Coordenador ou acima",
-  gestor: "Gestor ou acima",
+  coordenador: "Coordenadores ou acima",
   supervisor: "Supervisor e Administrador",
   admin: "Só Administrador",
 };
+
+/** Destino que saiu da escolha (0196) e ainda aparece em incidentes antigos. */
+export const DESTINO_INCIDENTE_ANTIGO: Record<string, string> = { gestor: "Gestor ou acima (antigo)" };
 
 function Erro({ texto }: { texto?: string }) {
   return texto ? <span className="mt-1 block text-xs text-destructive">{texto}</span> : null;

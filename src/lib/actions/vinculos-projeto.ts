@@ -6,7 +6,7 @@ import { mensagemDoBanco, type EstadoAcao } from "@/lib/erros";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Liga ou desliga um Coordenador/Gestor de um projeto (0151/0160). Só o Admin. */
+/** Liga ou desliga um Coordenador de projeto de um projeto (0151/0160). Só o Admin. */
 export async function alterarVinculoProjeto(_prev: EstadoAcao, form: FormData): Promise<EstadoAcao> {
   const projetoTexto = String(form.get("projeto_id") ?? "").trim();
   const usuario = String(form.get("usuario_id") ?? "").trim();

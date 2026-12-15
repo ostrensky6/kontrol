@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClientUntyped } from "@/lib/supabase/server";
 import { mensagemDoBanco, type EstadoAcao } from "@/lib/erros";
 
-const DESTINOS = new Set(["laboratorio", "coordenador", "gestor", "supervisor", "admin"]);
+const DESTINOS = new Set(["laboratorio", "coordenador", "supervisor", "admin"]);
 const SITUACOES = new Set(["aberto", "em_andamento", "resolvido"]);
 
 function texto(form: FormData, campo: string) {

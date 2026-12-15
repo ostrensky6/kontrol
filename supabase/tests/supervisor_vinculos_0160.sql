@@ -27,7 +27,8 @@ declare
   v_p1 bigint; v_p2 bigint; v_p3 bigint; v_pedido bigint;
   n integer;
 begin
-  -- Níveis: Supervisor entre Gestor e Admin.
+  -- Níveis: Supervisor entre Gestor e Admin. O Gestor saiu na 0196, mas o
+  -- nível antigo segue valendo para avisos e guardas antigas.
   if not (kontrol_private.nivel_papel('gestor') < kontrol_private.nivel_papel('supervisor')
           and kontrol_private.nivel_papel('supervisor') < kontrol_private.nivel_papel('admin')
           and kontrol_private.nivel_papel('coordenador') < kontrol_private.nivel_papel('gestor')) then
@@ -43,7 +44,8 @@ begin
   update public.perfis set papel = 'supervisor', suspenso = false, senha_provisoria = false where id = v_sup;
   update public.perfis set papel = 'coordenador', suspenso = false, senha_provisoria = false,
     permissoes = jsonb_build_object('projetos.editar', true) where id = v_coord;
-  update public.perfis set papel = 'gestor', suspenso = false, senha_provisoria = false,
+  -- 0196: o Gestor saiu; o segundo vinculado é outro Coordenador de projeto.
+  update public.perfis set papel = 'coordenador', suspenso = false, senha_provisoria = false,
     permissoes = jsonb_build_object('projetos.editar', true) where id = v_gestor;
 
   insert into public.projetos (nome) values ('TS-0160 ligado') returning id into v_p1;
@@ -57,8 +59,9 @@ begin
   if not public.papel_minimo('gestor') or public.papel_minimo('admin') then
     raise exception '0160: papel_minimo do Supervisor errado';
   end if;
+  -- 0196: a categoria Gestor saiu; a cópia de antes está no backup da 0196.
   if (select permissoes from public.permissoes_categorias where papel = 'supervisor')
-     is distinct from (select permissoes from public.permissoes_categorias where papel = 'gestor') then
+     is distinct from (select permissoes from kontrol_private.backup_0196_categorias where papel = 'gestor') then
     raise exception '0160: Supervisor não recebeu as caixinhas do Gestor';
   end if;
   -- Supervisor não precisa de vínculo.
@@ -80,7 +83,7 @@ begin
   exception when insufficient_privilege then null;
   end;
 
-  -- Gestor que cria um projeto fica ligado a ele.
+  -- Coordenador que cria um projeto fica ligado a ele (antes era o Gestor).
   perform set_config('request.jwt.claim.sub', v_gestor::text, true);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', v_gestor, 'role', 'authenticated')::text, true);
   insert into public.projetos (nome) values ('TS-0160 do gestor') returning id into v_p2;

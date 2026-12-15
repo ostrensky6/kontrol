@@ -28,7 +28,7 @@ test("admin vê o salário dos técnicos e o valor de PE do catálogo", async ({
 });
 
 test("sem a permissão, salário e derivados aparecem como XXX e não chegam ao navegador", async ({ page }) => {
-  await comoCategoria(page, "gestor");
+  await comoCategoria(page, "supervisor");
   const resposta = await page.goto("/cadastros/tecnicos");
   const html = (await resposta?.text()) ?? "";
   expect(html).not.toContain("8123.45");

@@ -5,6 +5,26 @@
 -- permissao "Modelos e catalogos" para gravar e "Valores de pessoal no orcamento"
 -- para valores de PE. Tudo e revertido no ROLLBACK final.
 begin;
+
+-- 0196: Compra, Cadastro e Gestor saíram. Este teste é anterior e usa essas
+-- funções nas fixtures; o gatilho (só nesta transação) converte como a 0196:
+-- Compra e Cadastro viram Administrativo, Gestor vira Supervisor, e a pessoa
+-- recebe como caixinhas individuais as da categoria antiga (backup_0196_categorias)
+-- que ela não tinha marcado.
+create function pg_temp.funcao_antiga_0196() returns trigger language plpgsql as $f$
+declare
+  v_antiga jsonb;
+begin
+  if new.papel in ('compra', 'cadastro', 'gestor') then
+    select permissoes into v_antiga from kontrol_private.backup_0196_categorias where papel = new.papel;
+    new.permissoes := coalesce(v_antiga, '{}'::jsonb) || coalesce(new.permissoes, '{}'::jsonb);
+    new.papel := case new.papel when 'gestor' then 'supervisor' else 'administrativo' end;
+  end if;
+  return new;
+end $f$;
+create trigger zz_funcao_antiga_0196 before insert or update of papel, permissoes on public.perfis
+  for each row execute function pg_temp.funcao_antiga_0196();
+
 set local lock_timeout = '5s';
 set local statement_timeout = '120s';
 

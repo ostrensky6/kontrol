@@ -15,6 +15,6 @@ test("recusa produção e URL inválida", () => {
 test("usuários de teste usam domínio local e funções válidas", () => {
   for (const u of USUARIOS_E2E) {
     assert.match(u.email, /@kontrol\.local$/);
-    assert.ok(["laboratorio", "compra", "cadastro", "coordenador", "gestor", "admin"].includes(u.papel));
+    assert.ok(["laboratorio", "administrativo", "coordenador", "coordenador_area", "supervisor", "admin"].includes(u.papel));
   }
 });
