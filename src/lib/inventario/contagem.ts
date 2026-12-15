@@ -1,3 +1,4 @@
+import { unidadeEmEmbalagens } from "@/lib/estoque/tipo-embalagem";
 import { formatNumber } from "@/lib/formatters";
 
 export type DivergenciaInventario = {
@@ -74,18 +75,20 @@ export type LoteUnidade = {
 
 /**
  * Unidade do saldo de um lote como o Controle de Estoque mostra: lote de
- * embalagens fechadas conta frascos ("frasco(s) de 1000 Un"); lote antigo
+ * embalagens fechadas conta embalagens, com o nome do cadastro do insumo
+ * ("pacote(s) de 1000 Un"; sem tipo, "embalagem(ns) de 1000 Un"); lote antigo
  * conta na unidade do insumo. Mesma regra de v_estoque_saldo.unidade_saldo.
  */
-export function unidadeDoLote(lote: LoteUnidade | null | undefined, unidadeInsumo?: string | null) {
+export function unidadeDoLote(
+  lote: LoteUnidade | null | undefined,
+  unidadeInsumo?: string | null,
+  tipoEmbalagem?: string | null,
+) {
   if (lote?.modelo_quantidade === "EMBALAGEM_FECHADA") {
     const conteudo = Number(lote.conteudo_embalagem_snapshot);
     const unidade = (lote.unidade_fisica_snapshot ?? unidadeInsumo ?? "").trim();
-    if (Number.isFinite(conteudo) && conteudo > 0) {
-      // mesmo texto do banco (to_char sem separador de milhar)
-      return `frasco(s) de ${String(conteudo)}${unidade ? ` ${unidade}` : ""}`;
-    }
-    return "frasco(s)";
+    // mesmo texto do banco (to_char sem separador de milhar)
+    return unidadeEmEmbalagens(tipoEmbalagem, Number.isFinite(conteudo) && conteudo > 0 ? conteudo : null, unidade);
   }
   return unidadeInsumo ?? null;
 }

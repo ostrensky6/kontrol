@@ -16,7 +16,6 @@ import { arquivarNotificacao, marcarNotificacaoLida } from "@/lib/actions/notifi
 import type { InsumoControle, LoteControle } from "@/lib/estoque/controle-dados";
 import {
   FILTROS_AVISO,
-  FILTROS_CRITICIDADE,
   FILTROS_LOTE_CONTROLE,
   FILTROS_SITUACAO_CONTROLE,
   FILTRO_SITUACAO_CONTROLE_PADRAO,
@@ -24,7 +23,6 @@ import {
   loteAtendeControle,
   type AvisoInsumo,
   type FiltroAviso,
-  type FiltroCriticidade,
   type FiltroLoteControle,
   type FiltroSituacaoControle,
 } from "@/lib/estoque/controle-estoque";
@@ -68,16 +66,15 @@ export function ControlePorInsumo({
 }) {
   const [busca, setBusca] = useState("");
   const [situacao, setSituacao] = useState<FiltroSituacaoControle>(situacaoInicial);
-  const [criticidade, setCriticidade] = useState<FiltroCriticidade>("todos");
   const [avisos, setAvisos] = useState<FiltroAviso>("todos");
   const [mostrando, setMostrando] = useState(POR_VEZ);
 
   const filtrados = useMemo(
-    () => filtrarInsumosDoControle(insumos, { busca, situacao, criticidade, avisos: avisosLidos ? avisos : "todos" }),
-    [insumos, busca, situacao, criticidade, avisos, avisosLidos],
+    () => filtrarInsumosDoControle(insumos, { busca, situacao, avisos: avisosLidos ? avisos : "todos" }),
+    [insumos, busca, situacao, avisos, avisosLidos],
   );
   const visiveis = filtrados.slice(0, mostrando);
-  const filtrando = Boolean(busca) || situacao !== FILTRO_SITUACAO_CONTROLE_PADRAO || criticidade !== "todos" || avisos !== "todos";
+  const filtrando = Boolean(busca) || situacao !== FILTRO_SITUACAO_CONTROLE_PADRAO || avisos !== "todos";
 
   function mudarSituacao(valor: FiltroSituacaoControle) {
     setSituacao(valor);
@@ -87,7 +84,6 @@ export function ControlePorInsumo({
 
   function limpar() {
     setBusca("");
-    setCriticidade("todos");
     setAvisos("todos");
     mudarSituacao(FILTRO_SITUACAO_CONTROLE_PADRAO);
   }
@@ -119,7 +115,7 @@ export function ControlePorInsumo({
         </p>
       </div>
 
-      <div className="grid gap-3 border-b border-border px-4 py-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 border-b border-border px-4 py-3 sm:grid-cols-3">
         <label className="grid gap-1 text-xs font-medium text-muted-foreground">
           Buscar insumo
           <span className="relative">
@@ -140,22 +136,6 @@ export function ControlePorInsumo({
           Situação
           <Select value={situacao} onChange={(e) => mudarSituacao(e.target.value as FiltroSituacaoControle)}>
             {FILTROS_SITUACAO_CONTROLE.map((opcao) => (
-              <option key={opcao.valor} value={opcao.valor}>
-                {opcao.rotulo}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-          Criticidade
-          <Select
-            value={criticidade}
-            onChange={(e) => {
-              setCriticidade(e.target.value as FiltroCriticidade);
-              setMostrando(POR_VEZ);
-            }}
-          >
-            {FILTROS_CRITICIDADE.map((opcao) => (
               <option key={opcao.valor} value={opcao.valor}>
                 {opcao.rotulo}
               </option>
@@ -186,7 +166,7 @@ export function ControlePorInsumo({
         <p className="px-4 py-8 text-center text-sm text-muted-foreground">
           {insumos.length === 0
             ? "Nenhum insumo ativo."
-            : situacao === "atencao" && !busca && criticidade === "todos" && avisos === "todos"
+            : situacao === "atencao" && !busca && avisos === "todos"
               ? "Nenhum insumo precisa de atenção agora. Para ver a lista inteira, escolha Todos em Situação."
               : "Nenhum insumo com estes filtros."}
         </p>
@@ -249,11 +229,6 @@ function CartaoInsumo({
             <span className={cn(FORMA_ETIQUETA, TOM_SELO.neutro)}>{ROTULO_NUNCA_RECEBIDO}</span>
           ) : (
             <span className={cn(FORMA_ETIQUETA, TOM_SELO.ok)}>{ROTULO_ESTOQUE_OK}</span>
-          )}
-          {insumo.categoriaCompra === "critico" && (
-            <span className={cn(FORMA_ETIQUETA, "border border-danger-strong/40 py-px text-danger-strong")}>
-              Crítico
-            </span>
           )}
         </div>
         <h3 className="mt-2 truncate text-sm font-semibold" title={insumo.especificacao}>
@@ -331,6 +306,7 @@ function CartaoInsumo({
             <DarBaixaDialog
               lotes={insumo.lotesBaixa}
               unidade={insumo.unidadeFisica || insumo.unidade}
+              tipoEmbalagem={insumo.tipoEmbalagem}
               especificacao={insumo.especificacao}
               mostrarIndisponivel={false}
             />

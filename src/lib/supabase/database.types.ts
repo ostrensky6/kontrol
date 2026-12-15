@@ -1402,6 +1402,7 @@ export type Database = {
           quantidade_embalagem: number | null
           quantidade_minima_compra: number | null
           sds_url: string | null
+          tipo_embalagem: string | null
           tipo_insumo_id: number | null
           unidade: string | null
           unidade_consumo: string | null
@@ -1442,6 +1443,7 @@ export type Database = {
           quantidade_embalagem?: number | null
           quantidade_minima_compra?: number | null
           sds_url?: string | null
+          tipo_embalagem?: string | null
           tipo_insumo_id?: number | null
           unidade?: string | null
           unidade_consumo?: string | null
@@ -1482,6 +1484,7 @@ export type Database = {
           quantidade_embalagem?: number | null
           quantidade_minima_compra?: number | null
           sds_url?: string | null
+          tipo_embalagem?: string | null
           tipo_insumo_id?: number | null
           unidade?: string | null
           unidade_consumo?: string | null
@@ -3216,6 +3219,9 @@ export type Database = {
           pedido_compra_id: number | null
           planejamento_id: number | null
           projeto_id: number | null
+          projeto_solicitado_id: number | null
+          projeto_verba_definido_em: string | null
+          projeto_verba_definido_por: string | null
           protocolo_externo: string | null
           recebido_em: string | null
           recebido_por: string | null
@@ -3286,6 +3292,9 @@ export type Database = {
           pedido_compra_id?: number | null
           planejamento_id?: number | null
           projeto_id?: number | null
+          projeto_solicitado_id?: number | null
+          projeto_verba_definido_em?: string | null
+          projeto_verba_definido_por?: string | null
           protocolo_externo?: string | null
           recebido_em?: string | null
           recebido_por?: string | null
@@ -3356,6 +3365,9 @@ export type Database = {
           pedido_compra_id?: number | null
           planejamento_id?: number | null
           projeto_id?: number | null
+          projeto_solicitado_id?: number | null
+          projeto_verba_definido_em?: string | null
+          projeto_verba_definido_por?: string | null
           protocolo_externo?: string | null
           recebido_em?: string | null
           recebido_por?: string | null
@@ -4781,6 +4793,7 @@ export type Database = {
           nome_item: string | null
           ponto_reposicao: number | null
           reservado: number | null
+          tipo_embalagem: string | null
           tipo_insumo: string | null
           tipo_insumo_id: number | null
           unidade: string | null

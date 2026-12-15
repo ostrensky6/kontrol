@@ -68,6 +68,8 @@ type Props = {
   podeCotar?: boolean;
   motivoSemDecisaoVez?: string | null;
   fontes?: { nome: string; descricao?: string | null }[];
+  /** 0194: projetos que o financeiro pode indicar como projeto da verba */
+  projetosVerba?: { id: number; nome: string }[];
 };
 
 /** Quadro "O que falta agora": de quem é a vez, a próxima ação e as decisões da etapa. */
@@ -106,6 +108,7 @@ export function PedidoPainelAgora({
   podeCotar = false,
   motivoSemDecisaoVez = null,
   fontes = [],
+  projetosVerba = [],
 }: Props) {
   // 0189/0190: na ordem nova o quadro de orçamentos é o da cotação: aparece a
   // partir dela, depois das três aprovações (ou quando já há orçamentos)
@@ -201,6 +204,8 @@ export function PedidoPainelAgora({
             // D9 (0174): produto controlado só pela Funpar
             fonteAtual={pedido.fonte_recurso ?? (controlados.length > 0 ? "Funpar" : null)}
             rubricaAtual={pedido.rubrica ?? null}
+            projetosVerba={projetosVerba}
+            projetoAtualId={pedido.projeto_id ?? null}
           />
         )}
         {pendenciaPagamento && (

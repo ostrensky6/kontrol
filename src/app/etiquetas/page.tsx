@@ -9,12 +9,25 @@ import { formatDate, formatNumber as fmt } from "@/lib/formatters";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura } from "@/lib/supabase/leitura";
 import { quantos } from "@/lib/plural";
+import { etiquetaCasaBusca, textoBuscaEtiquetas } from "@/lib/etiquetas/busca";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
 type SearchParams = {
   tipo?: string;
   id?: string;
+  /** busca por nome do insumo, código, lote ou patrimônio */
+  q?: string | string[];
+};
+
+type InsumoEtiqueta = {
+  especificacao: string | null;
+  unidade: string | null;
+  codigo_interno?: string | null;
+  codigo_fabricante?: string | null;
+  fabricante?: string | null;
 };
 
 type LoteEtiqueta = {
@@ -23,7 +36,7 @@ type LoteEtiqueta = {
   validade: string | null;
   quantidade_atual: number | null;
   status: string | null;
-  insumos: { especificacao: string | null; unidade: string | null } | { especificacao: string | null; unidade: string | null }[] | null;
+  insumos: InsumoEtiqueta | InsumoEtiqueta[] | null;
 };
 
 type EquipamentoUnidadeEtiqueta = {
@@ -66,6 +79,15 @@ export default async function EtiquetasPage({
   const params = await searchParams;
   const tipo = filtroTipo(params.tipo);
   const id = idFiltro(params.id);
+  const busca = textoBuscaEtiquetas(params.q);
+  /** as abas e o "limpar" mantêm o que já foi escolhido */
+  const hrefLista = (novoTipo: "todos" | "lotes" | "equipamentos", comBusca = true) => {
+    const query = new URLSearchParams();
+    if (novoTipo !== "todos") query.set("tipo", novoTipo);
+    if (comBusca && busca) query.set("q", busca);
+    const texto = query.toString();
+    return texto ? `/etiquetas?${texto}` : "/etiquetas";
+  };
   const [supabase, origem] = await Promise.all([createClientUntyped(), origemPublicaKontrol()]);
 
   const carregarLotes = tipo === "todos" || tipo === "lotes";
@@ -75,7 +97,7 @@ export default async function EtiquetasPage({
     carregarLotes
       ? leitura.de("lotes", supabase
           .from("lotes_estoque")
-          .select("id, codigo_lote, validade, quantidade_atual, status, insumos(especificacao, unidade)")
+          .select("id, codigo_lote, validade, quantidade_atual, status, insumos(especificacao, unidade, codigo_interno, codigo_fabricante, fabricante)")
           .not("status", "in", "(consumido,descartado)")
           .order("id", { ascending: true }))
       : Promise.resolve({ data: [] }),
@@ -88,9 +110,22 @@ export default async function EtiquetasPage({
   ]);
 
   const lotes = ((lotesData ?? []) as unknown as LoteEtiqueta[])
-    .filter((lote) => tipo !== "lotes" || id == null || lote.id === id);
+    .filter((lote) => tipo !== "lotes" || id == null || lote.id === id)
+    .filter((lote) => {
+      const insumo = asOne(lote.insumos);
+      return etiquetaCasaBusca(
+        [insumo?.especificacao, insumo?.codigo_interno, insumo?.codigo_fabricante, insumo?.fabricante, lote.codigo_lote, lote.id, `#${lote.id}`],
+        busca,
+      );
+    });
   const equipamentos = ((equipamentosData ?? []) as unknown as EquipamentoUnidadeEtiqueta[])
-    .filter((unidade) => tipo !== "equipamentos" || id == null || unidade.id === id);
+    .filter((unidade) => tipo !== "equipamentos" || id == null || unidade.id === id)
+    .filter((unidade) =>
+      etiquetaCasaBusca(
+        [asOne(unidade.equipamentos)?.nome, unidade.codigo_patrimonio, unidade.numero_serie, unidade.id, `#${unidade.id}`],
+        busca,
+      ),
+    );
   const total = lotes.length + equipamentos.length;
 
   return (
@@ -124,19 +159,40 @@ export default async function EtiquetasPage({
         </div>
 
         <div className="no-print mt-6 flex flex-wrap gap-2 text-sm">
-          <Link href="/etiquetas" className={`rounded-md border px-3 py-1.5 ${tipo === "todos" ? "border-brand-400 bg-brand-50 text-brand-700" : "border-border hover:bg-muted/50"}`}>
+          <Link href={hrefLista("todos")} className={`rounded-md border px-3 py-1.5 ${tipo === "todos" ? "border-brand-400 bg-brand-50 text-brand-700" : "border-border hover:bg-muted/50"}`}>
             Todas
           </Link>
-          <Link href="/etiquetas?tipo=lotes" className={`rounded-md border px-3 py-1.5 ${tipo === "lotes" ? "border-brand-400 bg-brand-50 text-brand-700" : "border-border hover:bg-muted/50"}`}>
+          <Link href={hrefLista("lotes")} className={`rounded-md border px-3 py-1.5 ${tipo === "lotes" ? "border-brand-400 bg-brand-50 text-brand-700" : "border-border hover:bg-muted/50"}`}>
             Lotes
           </Link>
-          <Link href="/etiquetas?tipo=equipamentos" className={`rounded-md border px-3 py-1.5 ${tipo === "equipamentos" ? "border-brand-400 bg-brand-50 text-brand-700" : "border-border hover:bg-muted/50"}`}>
+          <Link href={hrefLista("equipamentos")} className={`rounded-md border px-3 py-1.5 ${tipo === "equipamentos" ? "border-brand-400 bg-brand-50 text-brand-700" : "border-border hover:bg-muted/50"}`}>
             Equipamentos
           </Link>
           <span className="rounded-md bg-muted px-3 py-1.5 text-muted-foreground">
             {quantos(total, "etiqueta")}
           </span>
         </div>
+
+        {/* relatório de 14/12/2026: achar a etiqueta de um insumo sem percorrer a lista inteira */}
+        <form action="/etiquetas" method="get" role="search" className="no-print mt-3 flex flex-wrap items-center gap-2">
+          {tipo !== "todos" && <input type="hidden" name="tipo" value={tipo} />}
+          <label htmlFor="busca-etiquetas" className="sr-only">Buscar etiqueta</label>
+          <Input
+            id="busca-etiquetas"
+            type="search"
+            name="q"
+            defaultValue={busca}
+            maxLength={80}
+            placeholder="Buscar por insumo, código, lote ou patrimônio"
+            className="h-9 w-full max-w-sm"
+          />
+          <Button type="submit" size="sm">Buscar</Button>
+          {busca && (
+            <Link href={hrefLista(tipo, false)} className="text-sm font-medium text-brand-700 hover:underline">
+              Limpar busca
+            </Link>
+          )}
+        </form>
 
         <section className="label-grid mt-6 grid gap-4 md:grid-cols-2 print:mt-0">
           {lotes.map((lote) => {
@@ -194,7 +250,7 @@ export default async function EtiquetasPage({
 
           {total === 0 && (
             <div className="rounded-md border border-dashed border-input px-4 py-6 text-center text-sm text-muted-foreground">
-              Nenhuma etiqueta encontrada para o filtro atual.
+              {busca ? `Nenhuma etiqueta encontrada para "${busca}".` : "Nenhuma etiqueta encontrada para o filtro atual."}
             </div>
           )}
         </section>

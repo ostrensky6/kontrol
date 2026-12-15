@@ -184,6 +184,10 @@ export function mapaCabecalhos(cfg: CadastroConfig) {
     for (const antigo of campo.rotulosAntigos ?? []) mapa.set(normalizarChave(antigo), campo.name);
     if (campo.tipo === "select" && campo.opcoesDe) {
       mapa.set(normalizarChave(`${campo.label} ID`), `${campo.name}${TECH_SUFFIX}`);
+      // planilha exportada antes de o rótulo mudar ("Fornecedor principal ID")
+      for (const antigo of campo.rotulosAntigos ?? []) {
+        mapa.set(normalizarChave(`${antigo} ID`), `${campo.name}${TECH_SUFFIX}`);
+      }
       mapa.set(normalizarChave(`${campo.name}${TECH_SUFFIX}`), `${campo.name}${TECH_SUFFIX}`);
     }
   }
@@ -270,6 +274,13 @@ export function valorParaCampo(
     for (const [id, label] of opcoes) {
       if (normalizarChave(label) === normalizarChave(bruto)) return { ok: true, valor: id };
     }
+    // Grafias que a equipe já usou para uma opção da lista fixa
+    // ("Plásticos", "Reagentes moleculares"): entram como a opção oficial.
+    for (const [apelido, valorOficial] of campo.apelidosOpcoes ?? []) {
+      if (normalizarChave(apelido) === normalizarChave(bruto) && opcoes.has(valorOficial)) {
+        return { ok: true, valor: valorOficial };
+      }
+    }
     // Nome cortado ou com pontuação diferente ("... PRODUTOS PARA LABOR" no
     // lugar de "... PRODUTOS PARA LABORATÓRIO LTDA"): aceita quando um nome
     // começa pelo outro e só um cadastro combina.
@@ -282,7 +293,7 @@ export function valorParaCampo(
       if (candidatos.length === 1) return { ok: true, valor: candidatos[0][0] };
     }
     if (campo.opcoesDe) return { ok: false, erro: `"${bruto}" não encontrado no cadastro` };
-    // Lista fixa (ex.: Crítico, Operacional, Eventual): diz o que é aceito.
+    // Lista fixa (ex.: as categorias curtas do insumo): diz o que é aceito.
     const aceitos = [...opcoes.values()].map((label) => `"${label}"`);
     return {
       ok: false,
@@ -431,7 +442,7 @@ export function lerAbaCadastro(
       if (convertido.ok) valores[chave] = convertido.valor;
       else if (campo.tipo === "select" && !campo.obrigatorio) {
         // Escolha opcional que não existe (fornecedor ainda não cadastrado,
-        // categoria de compra fora da lista): a linha entra e o campo não é
+        // categoria fora da lista): a linha entra e o campo não é
         // gravado (em branco no novo, valor atual mantido no existente).
         avisos.push(erroLinha(rowNumber, campo.label, `${convertido.erro}; ficou em branco`));
       } else erros.push(erroLinha(rowNumber, campo.label, convertido.erro));

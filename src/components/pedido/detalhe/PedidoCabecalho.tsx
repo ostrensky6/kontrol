@@ -17,6 +17,7 @@ import { URGENCIA_LABEL, type PedidoDetalhe } from "@/lib/pedido/detalhe";
 import type { AreaPedido } from "@/lib/pedido/areas";
 import { FORMA_ETIQUETA } from "@/components/common/Etiqueta";
 import { HelpTip } from "@/components/common/HelpTip";
+import { resumoProjetoVerba } from "@/lib/pedido/projeto-verba";
 import { CalendarClock } from "lucide-react";
 
 type Props = {
@@ -53,6 +54,8 @@ export function PedidoCabecalho({
   podeDefinirUrgencia,
 }: Props) {
   const urgente = ehUrgente(pedido.urgencia);
+  const verba = resumoProjetoVerba(pedido, (id) => (projetos ?? []).find((p) => p.id === id)?.nome ?? null);
+  const verbaQuando = verba ? [verba.por, verba.em ? formatDate(verba.em) : null].filter(Boolean).join(", ") : "";
   const antesDoCiclo = ["rascunho", "em_validacao", "ajuste_solicitante", "ajuste_compras", "validado", "aguardando_area", "aguardando_financeiro", "aguardando_projeto", "aguardando_cotacao", "aguardando_conferencia"].includes(pedido.status);
   const hoje = dataEmBrasilia(new Date());
   // rodada 12: no topo fica a etiqueta curta; a frase inteira vai para o "?" (e para o leitor de tela)
@@ -77,7 +80,27 @@ export function PedidoCabecalho({
         </div>
         <h1 className="text-xl font-semibold tracking-tight">{pedido.titulo}</h1>
         <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label="Dados do pedido" data-testid="pedido-fatos">
-          <Fato rotulo={projeto && projeto !== "—" ? "Projeto" : null}>{projeto && projeto !== "—" ? projeto : "Sem projeto"}</Fato>
+          <Fato rotulo={projeto && projeto !== "—" ? (verba?.pedidoPara ? "Projeto da verba" : "Projeto") : null}>
+            {projeto && projeto !== "—" ? projeto : "Sem projeto"}
+          </Fato>
+          {/* 0194: o financeiro escolheu outro projeto para pagar; o pedido passou a ser dele */}
+          {verba?.pedidoPara && (
+            <li
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/40 py-0.5 pl-2 text-xs text-foreground"
+              data-testid="projeto-solicitado"
+            >
+              <span className="text-muted-foreground">Aberto para</span>
+              {verba.pedidoPara}
+              <HelpTip title="Projeto da verba">
+                <p>
+                  Quem pediu indicou o projeto <b>{verba.pedidoPara}</b>. Na aprovação, o financeiro definiu que a verba sai de{" "}
+                  <b>{verba.verba}</b>
+                  {verbaQuando ? ` (${verbaQuando})` : ""}.
+                </p>
+                <p>O pedido passou a ser desse projeto: é o coordenador dele que aprova, e o termo e o custo seguem o mesmo projeto.</p>
+              </HelpTip>
+            </li>
+          )}
           <Fato rotulo="Solicitante">{pedido.solicitante ?? "—"}</Fato>
           {pedido.data_necessidade && <Fato rotulo="Necessidade">{formatDate(pedido.data_necessidade)}</Fato>}
           <Fato rotulo="Urgência" destaque={ehUrgente(pedido.urgencia)}>

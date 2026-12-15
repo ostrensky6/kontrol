@@ -25,7 +25,7 @@ const NUMEROS = [
 
 const GRAFICOS = [
   "Cobertura estimada do estoque",
-  "Situação por categoria curta",
+  "Situação por categoria",
   "Onde está o valor em estoque",
   "Entradas e saídas por mês",
   "Insumos por situação",
@@ -156,7 +156,7 @@ test("os números do estoque abrem a lista filtrada, e a saúde é a conta dos i
   await expect(lista.getByLabel("Situação")).toHaveValue("atencao");
 });
 
-test("tratar por insumo: situação, criticidade e avisos filtram; o aviso é tratado no próprio insumo", async ({ page }) => {
+test("tratar por insumo: situação e avisos filtram; o aviso é tratado no próprio insumo", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 850 });
   await page.goto("/estoque/situacao?alerta=todos");
   const lista = page.getByRole("region", { name: "Tratar por insumo" });
@@ -165,8 +165,8 @@ test("tratar por insumo: situação, criticidade e avisos filtram; o aviso é tr
   expect(Number(total)).toBeGreaterThan(1);
   await expect(contagem).toHaveText(`${total} de ${total} insumos`);
 
-  // criticidade: as três categorias de compra do cadastro
-  await expect(lista.getByLabel("Criticidade").locator("option")).toHaveText(["Todas", "Crítico", "Operacional", "Eventual"]);
+  // o filtro de criticidade era a Categoria de compra do cadastro: saiu com ela em 15/12/2026
+  await expect(lista.getByLabel("Criticidade")).toHaveCount(0);
   await expect(lista.getByLabel("Avisos do sistema").locator("option")).toHaveText([
     "Todos",
     "Com aviso pendente",

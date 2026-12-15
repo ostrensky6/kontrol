@@ -15,6 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { receberItemPedido } from "@/lib/actions/compras";
+import { nomeEmbalagem, nomeEmbalagemMaiusculo } from "@/lib/estoque/tipo-embalagem";
 import {
   resolverCodigoRecebimentoInterno,
   type ResultadoScannerRecebimento,
@@ -34,9 +35,11 @@ export type ItemCompraRecebivel = {
   insumoId: number | null;
   insumoDescricao: string | null;
   unidade: string | null;
-  /** Item comprado em frascos (0123): quantidade inteira e volume de cada frasco. */
+  /** Item comprado em embalagens fechadas (0123): quantidade inteira e conteúdo de cada embalagem. */
   emFrascos?: boolean;
   conteudoEmbalagem?: number | null;
+  /** tipo de embalagem do cadastro do insumo (pacote, caixa, frasco...); sem ele, "embalagem" */
+  tipoEmbalagem?: string | null;
 };
 
 export function ScannerRecebimentoCompra({
@@ -242,7 +245,7 @@ export function ScannerRecebimentoCompra({
           <DialogDescription className="mt-1 text-xs">
             {item.insumoDescricao ?? `Insumo #${item.insumoId ?? "-"}`}
             {item.emFrascos
-              ? ` · frascos${item.conteudoEmbalagem ? ` de ${item.conteudoEmbalagem} ${item.unidade ?? ""}` : ""}`
+              ? ` · ${nomeEmbalagem(item.tipoEmbalagem, 2)}${item.conteudoEmbalagem ? ` de ${item.conteudoEmbalagem} ${item.unidade ?? ""}` : ""}`
               : item.unidade ? ` · ${item.unidade}` : ""}
           </DialogDescription>
         </DialogHeader>
@@ -363,7 +366,7 @@ export function ScannerRecebimentoCompra({
           <input type="hidden" name="operacao_id" value={operacaoId} />
           <div className="col-span-1">
             <label htmlFor={`${uid}-quantidade`} className="block text-xs font-medium text-muted-foreground">
-              {item.emFrascos ? "Frascos recebidos" : "Quantidade"}
+              {item.emFrascos ? `${nomeEmbalagemMaiusculo(item.tipoEmbalagem)} que chegaram` : "Quantidade"}
             </label>
             <input
               id={`${uid}-quantidade`}
@@ -395,11 +398,11 @@ export function ScannerRecebimentoCompra({
               {/* o "?" fica ao lado do rótulo, fora do <label>: botão dentro de rótulo confunde leitor de tela */}
               <div className="flex items-center gap-1">
                 <label htmlFor={`${uid}-conteudo`} className="text-xs font-medium text-muted-foreground">
-                  Volume de cada frasco ({item.unidade ?? "unidade do cadastro"})
+                  Conteúdo de cada {nomeEmbalagem(item.tipoEmbalagem, 1)} ({item.unidade ?? "unidade do cadastro"})
                 </label>
-                <HelpTip title="Volume do frasco">
-                  <p>Preencha só se o frasco veio diferente do cadastro.</p>
-                  <p>O volume vale só para este lote; a compra continua com o volume pedido.</p>
+                <HelpTip title="Conteúdo da embalagem">
+                  <p>Preencha só se a embalagem veio diferente do cadastro.</p>
+                  <p>O conteúdo vale só para este lote; a compra continua com o conteúdo pedido.</p>
                 </HelpTip>
               </div>
               <input

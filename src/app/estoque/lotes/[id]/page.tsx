@@ -12,6 +12,7 @@ import { origemPublicaKontrol } from "@/lib/scanner/origem";
 import { gerarUrlCurtaKontrol } from "@/lib/scanner/urls";
 import { loteBaixaDeDb, loteVencido, somarReservasPorLote, type LoteDbBaixa } from "@/lib/estoque/baixa";
 import { hrefFichaInsumo } from "@/lib/estoque/ficha-insumo-rota";
+import { nomeEmbalagemVariavel } from "@/lib/estoque/tipo-embalagem";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -64,7 +65,7 @@ export default async function LoteDetalhe({ params }: { params: Promise<{ id: st
 
   const { data: lote } = await leitura.de("lotes", supabase
     .from("lotes_estoque")
-    .select("*, insumos(especificacao, nome_item, unidade, categoria_compra)")
+    .select("*, insumos(especificacao, nome_item, unidade, categoria_compra, tipo_embalagem)")
     .eq("id", id)
     .single());
   if (!lote) semRegistro(leitura);
@@ -111,6 +112,7 @@ export default async function LoteDetalhe({ params }: { params: Promise<{ id: st
     nome_item: string | null;
     unidade: string | null;
     categoria_compra: string | null;
+    tipo_embalagem?: string | null;
   } | null;
   // estorno direto só quando é comprovado que o lote não veio de um pedido (mesma regra de /estoque)
   const estornoDiretoPermitido =
@@ -136,14 +138,14 @@ export default async function LoteDetalhe({ params }: { params: Promise<{ id: st
     usuario && recebidoPorId && recebidoPorId === usuario.id && usuario.papel !== "admin"
       ? "Você registrou a chegada deste lote; o aceite fica com outra pessoa."
       : null;
-  // Lote de embalagens fechadas conta frascos, não a unidade física (0109/0123).
+  // Lote de embalagens fechadas conta embalagens (pacote, caixa, frasco...), não a unidade física (0109/0123/0192).
   const loteModelo = lote as unknown as {
     modelo_quantidade?: string | null;
     conteudo_embalagem_snapshot?: number | null;
   };
   const unidade =
     loteModelo.modelo_quantidade === "EMBALAGEM_FECHADA"
-      ? `frasco(s)${loteModelo.conteudo_embalagem_snapshot ? ` de ${fmt(loteModelo.conteudo_embalagem_snapshot)} ${ins?.unidade ?? ""}` : ""}`.trim()
+      ? `${nomeEmbalagemVariavel(ins?.tipo_embalagem)}${loteModelo.conteudo_embalagem_snapshot ? ` de ${fmt(loteModelo.conteudo_embalagem_snapshot)} ${ins?.unidade ?? ""}` : ""}`.trim()
       : ins?.unidade ?? "";
   const s = LOTE_STATUS[lote.status] ?? { label: lote.status, cls: "bg-muted text-muted-foreground" };
   // reserva não lida não pode virar "nada reservado" (o disponível do lote ficaria maior)
@@ -203,6 +205,7 @@ export default async function LoteDetalhe({ params }: { params: Promise<{ id: st
             status={lote.status}
             quantidadeAtual={Number(lote.quantidade_atual ?? 0)}
             unidade={unidade}
+            tipoEmbalagem={ins?.tipo_embalagem}
             critico={ins?.categoria_compra === "critico"}
             validade={loteBaixa.validade}
             vencido={vencido}

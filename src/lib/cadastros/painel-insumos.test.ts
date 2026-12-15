@@ -16,10 +16,10 @@ import {
 } from "./painel-insumos";
 
 const insumos = [
-  { id: 1, especificacao: "Ladder 100 pb", nome_item: "Ladder", categoria_compra: "Reagentes", fabricante: "Kasvi", codigo_fabricante: "K9-100", unidade: "un", ponto_reposicao: 2 },
-  { id: 2, especificacao: "Beads AMPure", nome_item: "Beads", categoria_compra: "Reagentes", fabricante: "Beckman", codigo_fabricante: "A63881", unidade: "frasco", ponto_reposicao: 3 },
-  { id: 3, especificacao: "Ponteira 10 µL", nome_item: "Ponteira", categoria_compra: "Plásticos", fabricante: "Axygen", codigo_fabricante: "T-300", unidade: "cx", ponto_reposicao: 5 },
-  { id: 4, especificacao: "Tubo 1,5 mL", nome_item: null, categoria_compra: null, fabricante: null, codigo_fabricante: null, unidade: "pct", ponto_reposicao: 0 },
+  { id: 1, especificacao: "Ladder 100 pb", nome_item: "Reagente molecular", fabricante: "Kasvi", codigo_fabricante: "K9-100", unidade: "un", ponto_reposicao: 2 },
+  { id: 2, especificacao: "Beads AMPure", nome_item: "Reagentes moleculares", fabricante: "Beckman", codigo_fabricante: "A63881", unidade: "frasco", ponto_reposicao: 3 },
+  { id: 3, especificacao: "Ponteira 10 µL", nome_item: "Plásticos", fabricante: "Axygen", codigo_fabricante: "T-300", unidade: "cx", ponto_reposicao: 5 },
+  { id: 4, especificacao: "Tubo 1,5 mL", nome_item: null, fabricante: null, codigo_fabricante: null, unidade: "pct", ponto_reposicao: 0 },
 ];
 
 const saldos = [
@@ -144,9 +144,10 @@ describe("resumo", () => {
   });
 
   it("agrupa por categoria, das mais críticas para as menos", () => {
-    expect(resumoPorCategoria(itens, "categoriaCompra")).toEqual([
-      { categoria: "Reagentes", total: 2, ok: 0, critico: 2, semMinimo: 0, nuncaRecebido: 0, saldoIndisponivel: 0 },
-      { categoria: "Plásticos", total: 1, ok: 1, critico: 0, semMinimo: 0, nuncaRecebido: 0, saldoIndisponivel: 0 },
+    // grafias antigas conhecidas ("Reagentes moleculares", "Plásticos") entram com o nome da lista
+    expect(resumoPorCategoria(itens)).toEqual([
+      { categoria: "Reagente molecular", total: 2, ok: 0, critico: 2, semMinimo: 0, nuncaRecebido: 0, saldoIndisponivel: 0 },
+      { categoria: "Plástico", total: 1, ok: 1, critico: 0, semMinimo: 0, nuncaRecebido: 0, saldoIndisponivel: 0 },
       { categoria: SEM_CATEGORIA, total: 1, ok: 0, critico: 0, semMinimo: 0, nuncaRecebido: 0, saldoIndisponivel: 1 },
     ]);
   });
@@ -155,10 +156,10 @@ describe("resumo", () => {
 // decisão de Antonio em 19/11/2026 (pergunta do Giorgi sobre item nunca comprado)
 describe("insumo nunca recebido", () => {
   const cadastro = [
-    { id: 10, especificacao: "Tampão novo", categoria_compra: "Reagentes", ponto_reposicao: 0 },
-    { id: 11, especificacao: "Tampão novo com mínimo", categoria_compra: "Reagentes", ponto_reposicao: 4 },
-    { id: 12, especificacao: "Tampão que acabou", categoria_compra: "Reagentes", ponto_reposicao: 4 },
-    { id: 13, especificacao: "Tampão sem leitura", categoria_compra: "Reagentes", ponto_reposicao: 4 },
+    { id: 10, especificacao: "Tampão novo", nome_item: "Reagente de uso geral", ponto_reposicao: 0 },
+    { id: 11, especificacao: "Tampão novo com mínimo", nome_item: "Reagente de uso geral", ponto_reposicao: 4 },
+    { id: 12, especificacao: "Tampão que acabou", nome_item: "Reagente de uso geral", ponto_reposicao: 4 },
+    { id: 13, especificacao: "Tampão sem leitura", nome_item: "Reagente de uso geral", ponto_reposicao: 4 },
   ];
   const zerados = [
     { insumo_id: 10, disponivel: 0, em_maos: 0 },
@@ -177,8 +178,8 @@ describe("insumo nunca recebido", () => {
       [13, "saldo_indisponivel", false],
     ]);
     expect(resumirPainel(linhas)).toMatchObject({ emFalta: 1, critico: 1, semMinimo: 0, nuncaRecebido: 2, saldoIndisponivel: 1 });
-    expect(resumoPorCategoria(linhas, "categoriaCompra")).toEqual([
-      { categoria: "Reagentes", total: 4, ok: 0, critico: 1, semMinimo: 0, nuncaRecebido: 2, saldoIndisponivel: 1 },
+    expect(resumoPorCategoria(linhas)).toEqual([
+      { categoria: "Reagente de uso geral", total: 4, ok: 0, critico: 1, semMinimo: 0, nuncaRecebido: 2, saldoIndisponivel: 1 },
     ]);
     expect(filtrarLista(linhas, { ...FILTROS_PAINEL_VAZIOS, situacao: "nunca_recebido" }).map((i) => i.id)).toEqual([10, 11]);
     expect(filtrarLista(linhas, { ...FILTROS_PAINEL_VAZIOS, situacao: "critico" }).map((i) => i.id)).toEqual([12]);
@@ -199,7 +200,7 @@ describe("insumo nunca recebido", () => {
 
 describe("filtros", () => {
   it("filtra por categoria, código e busca sem acento", () => {
-    expect(filtrarRecorte(itens, { ...FILTROS_PAINEL_VAZIOS, categoriaCompra: "Reagentes" }).map((i) => i.id)).toEqual([1, 2]);
+    expect(filtrarRecorte(itens, { ...FILTROS_PAINEL_VAZIOS, categoriaCurta: "Reagente molecular" }).map((i) => i.id)).toEqual([1, 2]);
     expect(filtrarRecorte(itens, { ...FILTROS_PAINEL_VAZIOS, codigoFabricante: "T-300" }).map((i) => i.id)).toEqual([3]);
     expect(filtrarRecorte(itens, { ...FILTROS_PAINEL_VAZIOS, busca: "PONTEIRA 10 ul" }).map((i) => i.id)).toEqual([]);
     expect(filtrarRecorte(itens, { ...FILTROS_PAINEL_VAZIOS, busca: "ampure" }).map((i) => i.id)).toEqual([2]);
@@ -213,10 +214,10 @@ describe("filtros", () => {
   });
 
   it("opções em cascata mantêm o valor escolhido", () => {
-    const filtros = { ...FILTROS_PAINEL_VAZIOS, categoriaCompra: "Reagentes" };
-    expect(opcoesFiltro(itens, filtros, "categoriaCurta")).toEqual(["Beads", "Ladder"]);
-    expect(opcoesFiltro(itens, filtros, "categoriaCompra")).toEqual(["Plásticos", "Reagentes", SEM_CATEGORIA]);
-    expect(opcoesFiltro(itens, { ...filtros, categoriaCurta: "Ponteira" }, "categoriaCurta")).toEqual(["Beads", "Ladder", "Ponteira"]);
+    const filtros = { ...FILTROS_PAINEL_VAZIOS, categoriaCurta: "Reagente molecular" };
+    expect(opcoesFiltro(itens, filtros, "codigoFabricante")).toEqual(["A63881", "K9-100"]);
+    expect(opcoesFiltro(itens, filtros, "categoriaCurta")).toEqual(["Plástico", "Reagente molecular", SEM_CATEGORIA]);
+    expect(opcoesFiltro(itens, { ...filtros, codigoFabricante: "T-300" }, "codigoFabricante")).toEqual(["A63881", "K9-100", "T-300"]);
   });
 });
 
@@ -264,9 +265,9 @@ describe("movimentosPorMes", () => {
 
 describe("filtros na URL", () => {
   it("lê e grava só os filtros preenchidos, sem perder outros parâmetros", () => {
-    const filtros = { ...FILTROS_PAINEL_VAZIOS, categoriaCompra: "Reagentes", busca: "ácido", situacao: "critico" };
+    const filtros = { ...FILTROS_PAINEL_VAZIOS, categoriaCurta: "EPI", busca: "ácido", situacao: "critico" };
     const url = urlComFiltros("?aba=x&busca=velho", filtros);
-    expect(url).toBe("?aba=x&busca=%C3%A1cido&compra=Reagentes&situacao=critico");
+    expect(url).toBe("?aba=x&busca=%C3%A1cido&curta=EPI&situacao=critico");
     expect(filtrosDaUrl(url)).toEqual(filtros);
     expect(urlComFiltros("?situacao=critico", FILTROS_PAINEL_VAZIOS)).toBe("");
     expect(filtrosDaUrl("")).toEqual(FILTROS_PAINEL_VAZIOS);

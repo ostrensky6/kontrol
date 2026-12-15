@@ -111,7 +111,6 @@ const INVENTARIO: ItemDoInventario[] = [
   { area: "Estoque", item: "Situação: saúde do estoque", onde: [tela("components/estoque/IndicadoresEstoque.tsx", 'label="Saúde do estoque"'), tela("components/estoque/ResumoGraficoEstoque.tsx", 'data-testid="taxa-de-saude"')] },
   { area: "Estoque", item: "Situação: quadros de alerta", onde: [tela("app/estoque/situacao/page.tsx", 'mostrar="quadros"')] },
   { area: "Estoque", item: "Situação: tratar por insumo, com os sinais de cada um", onde: [tela("app/estoque/situacao/page.tsx", "<ControlePorInsumo")] },
-  { area: "Estoque", item: "Situação: filtro de criticidade", onde: [tela("components/estoque/ControleEstoque.tsx", "FILTROS_CRITICIDADE.map")] },
   { area: "Estoque", item: "Situação: filtro de avisos pendentes, tratados e sem aviso", onde: [tela("components/estoque/ControleEstoque.tsx", "FILTROS_AVISO.map")] },
   { area: "Estoque", item: "Situação: Tratar alerta (marca o aviso como lido)", onde: [tela("components/estoque/ControleEstoque.tsx", "executar(marcarNotificacaoLida)")] },
   { area: "Estoque", item: "Situação: Arquivar o aviso", onde: [tela("components/estoque/ControleEstoque.tsx", "executar(arquivarNotificacao)")] },
@@ -208,6 +207,11 @@ const RETIRADOS: Retirado[] = [
   { item: "Novo pedido: campo Fonte sugerida", sim: "relatório de ajustes de Compras, ajuste 3, 17/11/2026 13:51 UTC (fonte e rubrica são do administrativo)", arquivo: "components/pedido/NovoPedidoDialog.tsx", naoContem: "fonte_recurso" },
   { item: "Editar pedido: campo Fonte sugerida", sim: "relatório de ajustes de Compras, ajuste 3, 17/11/2026 13:51 UTC", arquivo: "components/pedido/PedidoInternoCabecalhoAcoes.tsx", naoContem: "fonte_recurso" },
   { item: "Pedido e Recebimento: formulário antigo de chegada pelo item, sem compra", sim: "auditoria de 16/11, item 10, proposta 1, cartão de 17/11/2026 12:48 UTC; contagem em produção às 15:13 UTC sem nenhum pedido aprovado sem compra; autorização de 17/11/2026 15:17 UTC (a chegada é registrada pela compra)", arquivo: "components/pedido/ItemRecebimentoCell.tsx", naoContem: "ReceberItemPedidoInterno" },
+  // Relatório de ajustes de 14/12/2026 (Rafaela), item "Categoria de compra"; resposta de Antonio em 15/12/2026 12:30 UTC:
+  // sai das telas, dos filtros e da importação; o que está gravado no banco fica.
+  { item: "Insumo: campo Categoria de compra", sim: "relatório de ajustes de 14/12/2026 e resposta de 15/12/2026 12:30 UTC (só a categoria curta classifica o insumo)", arquivo: "lib/cadastros/config.ts", naoContem: 'name: "categoria_compra"' },
+  { item: "Situação do estoque: filtro Categoria de compra", sim: "relatório de ajustes de 14/12/2026 e resposta de 15/12/2026 12:30 UTC", arquivo: "components/estoque/PainelSituacaoEstoque.tsx", naoContem: "Categoria de compra" },
+  { item: "Situação do estoque: filtro de criticidade (era a Categoria de compra do cadastro)", sim: "relatório de ajustes de 14/12/2026 e resposta de 15/12/2026 12:30 UTC", arquivo: "components/estoque/ControleEstoque.tsx", naoContem: "Criticidade" },
   { item: "Ação de chegada pelo item do pedido, sem compra", sim: "auditoria de 16/11, item 10, proposta 1, cartão de 17/11/2026 12:48 UTC; autorização de 17/11/2026 15:17 UTC (a função continua no banco)", arquivo: "lib/actions/pedidos-internos.ts", naoContem: "export async function receberItemPedidoInterno" },
 ];
 

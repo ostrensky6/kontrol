@@ -35,9 +35,17 @@ describe("chegada pela compra (chegada única)", () => {
       insumoId: 7,
       insumoDescricao: "Ponteira 200 µL",
       unidade: "cx",
+      tipoEmbalagem: null,
       emFrascos: false,
       conteudoEmbalagem: null,
     });
+  });
+
+  it("leva o tipo de embalagem do insumo para o diálogo da chegada (0192)", () => {
+    const chegadas = chegadasPelaCompra([
+      item({ quantidade_em: "embalagem", conteudo_embalagem: "200", insumos: { especificacao: "Microtubo", unidade: "Un", tipo_embalagem: "pacote" } }),
+    ]);
+    expect(chegadas.get(100)).toMatchObject({ tipoEmbalagem: "pacote", emFrascos: true, conteudoEmbalagem: 200 });
   });
 
   it("item comprado em frascos leva o volume de cada frasco", () => {

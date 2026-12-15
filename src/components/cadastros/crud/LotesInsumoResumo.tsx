@@ -20,6 +20,7 @@ import { MensagemAcao } from "@/components/common/MensagemAcao";
 import { SubmitButton } from "@/components/common/SubmitButton";
 import { DarBaixaDialog } from "@/components/estoque/DarBaixaDialog";
 import type { LoteBaixa } from "@/lib/estoque/baixa";
+import { nomeEmbalagemVariavel } from "@/lib/estoque/tipo-embalagem";
 import { type FormState } from "@/lib/actions/cadastros";
 import { corrigirQuantidadeEmbalagens } from "@/lib/actions/estoque";
 import { cn } from "@/lib/utils";
@@ -37,6 +38,7 @@ export function LotesInsumoResumo({
   insumoId,
   especificacao,
   unidade,
+  tipoEmbalagem,
   quantidadeAtual,
   podeCorrigirQuantidade,
   podeMovimentar,
@@ -45,6 +47,8 @@ export function LotesInsumoResumo({
   insumoId: number;
   especificacao: string;
   unidade: string | null;
+  /** tipo de embalagem do cadastro (pacote, caixa, frasco...) */
+  tipoEmbalagem?: string | null;
   quantidadeAtual: number;
   /** modelo de embalagens e permissão "estoque.lote.gerir" */
   podeCorrigirQuantidade: boolean;
@@ -79,6 +83,7 @@ export function LotesInsumoResumo({
               <DarBaixaDialog
                 lotes={lotes}
                 unidade={unidade ?? ""}
+                tipoEmbalagem={tipoEmbalagem}
                 especificacao={especificacao}
                 mostrarIndisponivel={false}
                 triggerClassName="inline-flex h-8 items-center rounded-md border border-danger-strong/40 bg-card px-3 text-xs font-medium text-danger-strong hover:bg-danger-soft"
@@ -107,7 +112,7 @@ export function LotesInsumoResumo({
                 validade {lote.validade ? formatDate(lote.validade) : "—"}
               </span>
               <span className="tabular-nums">
-                {formatNumber(lote.quantidadeAtual)} {lote.modeloQuantidade === "EMBALAGEM_FECHADA" ? "emb." : unidade ?? ""}
+                {formatNumber(lote.quantidadeAtual)} {lote.modeloQuantidade === "EMBALAGEM_FECHADA" ? (tipoEmbalagem ? nomeEmbalagemVariavel(tipoEmbalagem) : "emb.") : unidade ?? ""}
               </span>
               <Badge variant="muted">{ROTULO_STATUS_LOTE[lote.status] ?? lote.status}</Badge>
             </li>

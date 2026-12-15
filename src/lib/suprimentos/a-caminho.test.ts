@@ -18,7 +18,7 @@ const base = {
   ],
   insumos: [
     { id: 1, especificacao: "Ponteira 200 µL", unidade: "caixa" },
-    { id: 2, especificacao: "Etanol absoluto", unidade: "mL" },
+    { id: 2, especificacao: "Etanol absoluto", unidade: "mL", tipo_embalagem: "frasco" },
   ],
   hojeIso: "2026-11-09",
 };

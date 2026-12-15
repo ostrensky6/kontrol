@@ -61,7 +61,7 @@ type PedidoCompraItemRow = {
   quantidade_nao_atendida: number | null;
   destino_pendencia: string | null;
   compra_pendencia_id: number | null;
-  insumos: { especificacao: string | null; unidade: string | null; codigo_fabricante?: string | null } | null;
+  insumos: { especificacao: string | null; unidade: string | null; codigo_fabricante?: string | null; tipo_embalagem?: string | null } | null;
   pedidos_internos_itens?: { pedido_interno_id: number | null; fornecedor_sugerido: string | null } | null;
   pedidos_compra_item_recebimentos?: CompraItemRecebimento[] | null;
 };
@@ -110,7 +110,7 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
   const semFornecedor = pedido.status === "solicitado" && pedido.fornecedor_id == null;
   const [consultaItens, { data: insumos }, podeAprovar, podeReceber, podeCancelar, podeSolicitar, { data: locais }, { data: fornecedores }] = await Promise.all([
     leitura.de("itens das compras", (supabase.from("pedidos_compra_itens") as unknown as PedidoCompraItensQuery)
-      .select("id, quantidade, quantidade_recebida, divergencia_recebimento, custo_unitario_estimado, lote_id, pedido_interno_item_id, insumo_id, quantidade_em, conteudo_embalagem, quantidade_nao_atendida, destino_pendencia, compra_pendencia_id, insumos(especificacao, unidade, codigo_fabricante), pedidos_internos_itens(pedido_interno_id, fornecedor_sugerido), pedidos_compra_item_recebimentos(id, lote_id, quantidade, codigo_lote, validade, responsavel, recebido_em, estornado_em)", { count: "exact" })
+      .select("id, quantidade, quantidade_recebida, divergencia_recebimento, custo_unitario_estimado, lote_id, pedido_interno_item_id, insumo_id, quantidade_em, conteudo_embalagem, quantidade_nao_atendida, destino_pendencia, compra_pendencia_id, insumos(especificacao, unidade, codigo_fabricante, tipo_embalagem), pedidos_internos_itens(pedido_interno_id, fornecedor_sugerido), pedidos_compra_item_recebimentos(id, lote_id, quantidade, codigo_lote, validade, responsavel, recebido_em, estornado_em)", { count: "exact" })
       .eq("pedido_id", pedidoId)
       .order("id")),
     leitura.de("insumos", supabase.from("insumos").select("id, especificacao, codigo_fabricante").eq("ativo", true).order("especificacao")),
@@ -374,7 +374,7 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
               </TableHeader>
               <TableBody>
                 {(itens ?? []).map((it) => {
-                  const ins = it.insumos as { especificacao: string | null; unidade: string | null; codigo_fabricante?: string | null } | null;
+                  const ins = it.insumos as { especificacao: string | null; unidade: string | null; codigo_fabricante?: string | null; tipo_embalagem?: string | null } | null;
                   const recebimentos = (it.pedidos_compra_item_recebimentos ?? [])
                     .slice()
                     .sort((a, b) => Date.parse(b.recebido_em) - Date.parse(a.recebido_em));
@@ -395,7 +395,7 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
                           </Link>
                         ) : "—"}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-right tabular-nums">{rotuloQuantidadeItem(it, ins?.unidade)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-right tabular-nums">{rotuloQuantidadeItem(it, ins)}</TableCell>
                       <TableCell className="whitespace-nowrap text-right tabular-nums">{brl(it.custo_unitario_estimado)}</TableCell>
                       <TableCell className="text-center">
                         {Number(it.quantidade_recebida ?? 0) > 0 || recebimentos.length > 0 ? (
@@ -403,8 +403,8 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
                             {Number(it.quantidade_recebida ?? 0) > 0 ? (
                               <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs text-brand-800 dark:bg-brand-950/50 dark:text-brand-300">
                                 {Number(it.quantidade_recebida) >= Number(it.quantidade)
-                                  ? `✓ recebido (${rotuloQuantidadeItem(it, ins?.unidade, it.quantidade_recebida)})`
-                                  : `parcial: ${fmt(it.quantidade_recebida)} de ${rotuloQuantidadeItem(it, ins?.unidade)}`}
+                                  ? `✓ recebido (${rotuloQuantidadeItem(it, ins, it.quantidade_recebida)})`
+                                  : `parcial: ${fmt(it.quantidade_recebida)} de ${rotuloQuantidadeItem(it, ins)}`}
                               </span>
                             ) : (
                               // todos os recebimentos foram estornados: o item voltou a aguardar
@@ -417,7 +417,7 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
                             )}
                             {it.destino_pendencia && (
                               <span className="text-[10px] text-muted-foreground">
-                                Faltou {rotuloQuantidadeItem(it, ins?.unidade, it.quantidade_nao_atendida)}:{" "}
+                                Faltou {rotuloQuantidadeItem(it, ins, it.quantidade_nao_atendida)}:{" "}
                                 {it.destino_pendencia === "nova_compra" && it.compra_pendencia_id ? (
                                   <Link href={`/compras/${it.compra_pendencia_id}`} className="text-primary hover:underline">
                                     nova compra #{it.compra_pendencia_id}
@@ -443,7 +443,7 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
                                       <Link href={`/estoque/lotes/${recebimento.lote_id}`} className="text-primary hover:underline">
                                         Lote {recebimento.codigo_lote ?? `#${recebimento.lote_id}`}
                                       </Link>{" "}
-                                      · {rotuloQuantidadeItem(it, ins?.unidade, recebimento.quantidade)}
+                                      · {rotuloQuantidadeItem(it, ins, recebimento.quantidade)}
                                       {recebimento.validade ? ` · val. ${formatDate(recebimento.validade)}` : ""}
                                       {recebimento.responsavel ? ` · ${recebimento.responsavel}` : ""}
                                       {` · ${formatDateTime(recebimento.recebido_em)}`}
@@ -483,6 +483,7 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
                                 unidade: ins?.unidade ?? null,
                                 emFrascos: emFrascos(it),
                                 conteudoEmbalagem: it.conteudo_embalagem == null ? null : Number(it.conteudo_embalagem),
+                                tipoEmbalagem: ins?.tipo_embalagem ?? null,
                               }}
                               locais={((locais ?? []) as { id: number; nome: string | null }[]).map((local) => ({
                                 id: Number(local.id),
@@ -516,11 +517,11 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
                 </select>
               </div>
               <div>
-                <label htmlFor="adicionarItemPedido-quantidade" className="block text-xs text-muted-foreground/80">Frascos</label>
+                <label htmlFor="adicionarItemPedido-quantidade" className="block text-xs text-muted-foreground/80">Embalagens</label>
                 <input id="adicionarItemPedido-quantidade" name="quantidade" type="number" min="1" step="1" className={`${inp} w-24`} />
               </div>
               <div>
-                <label htmlFor="adicionarItemPedido-custo_unitario_estimado" className="block text-xs text-muted-foreground/80">Custo est. por frasco</label>
+                <label htmlFor="adicionarItemPedido-custo_unitario_estimado" className="block text-xs text-muted-foreground/80">Custo est. por embalagem</label>
                 <input id="adicionarItemPedido-custo_unitario_estimado" name="custo_unitario_estimado" type="number" min="0" step="0.01" className={`${inp} w-28`} />
               </div>
               <button className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Adicionar</button>

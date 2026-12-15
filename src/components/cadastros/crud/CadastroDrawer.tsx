@@ -29,6 +29,8 @@ import type { LoteBaixa } from "@/lib/estoque/baixa";
 import { salvarRegistro, type FormState } from "@/lib/actions/cadastros";
 import { cn } from "@/lib/utils";
 import { CodigosBarrasCampo } from "@/components/cadastros/CodigosBarrasCampo";
+import { PatrimoniosCampo } from "@/components/cadastros/PatrimoniosCampo";
+import type { UnidadePatrimonio } from "@/lib/equipamentos/patrimonios";
 import type { Registro } from "@/components/cadastros/crud/apoio";
 import { LotesInsumoResumo } from "@/components/cadastros/crud/LotesInsumoResumo";
 import { CampoInput, rotuloDoCampo } from "@/components/cadastros/crud/CampoInput";
@@ -43,7 +45,8 @@ function camposComSecao(campos: Campo[], criando: boolean) {
   const visiveis: { campo: Campo; grupo?: string }[] = [];
   for (const campo of campos) {
     if (campo.grupo) grupo = campo.grupo;
-    if (campo.oculto || campo.bloco) continue;
+    // campo `juntoDe` outro é desenhado dentro da caixa dele (CampoInput.anexos)
+    if (campo.oculto || campo.bloco || campo.juntoDe) continue;
     visiveis.push({ campo, grupo });
   }
   let anterior: string | undefined;
@@ -141,6 +144,7 @@ export function CadastroDrawer({
             insumoId={Number(registro.id)}
             especificacao={String(registro.especificacao ?? singular)}
             unidade={typeof registro.unidade === "string" ? registro.unidade : null}
+            tipoEmbalagem={typeof registro.tipo_embalagem === "string" ? registro.tipo_embalagem : null}
             quantidadeAtual={Number(registro.quantidade ?? 0)}
             podeCorrigirQuantidade={podeCorrigirQuantidade && podeCorrigirEstoque}
             podeMovimentar={podeMovimentarEstoque}
@@ -169,9 +173,20 @@ export function CadastroDrawer({
                 rotuloOrigem={rotuloDoCampo(campos, c.nomeSugeridoDe)}
                 preAprovados={c.opcoesDe === "perfis" ? preAprovadosAbertos : []}
                 aoEscolherPessoa={(id) => setEscolhas((atuais) => ({ ...atuais, [c.name]: id }))}
+                anexos={campos
+                  .filter((anexo) => anexo.juntoDe === c.name && !anexo.oculto)
+                  .map((anexo) => ({ campo: anexo, valor: registro?.[anexo.name], erro: state.errors?.[anexo.name] }))}
               />
             </Fragment>
           ))}
+
+          {slug === "equipamentos" && (
+            <PatrimoniosCampo
+              unidades={(registro?.patrimonios as UnidadePatrimonio[] | undefined) ?? []}
+              quantidadeInicial={Number(registro?.quantidade ?? 0)}
+              erro={state.errors?.patrimonios}
+            />
+          )}
 
           {isInsumos && (
             <CodigosBarrasCampo

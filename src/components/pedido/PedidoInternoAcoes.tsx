@@ -253,6 +253,8 @@ export function PedidoInternoAcoes({
   fontes = [],
   fonteAtual = null,
   rubricaAtual = null,
+  projetosVerba = [],
+  projetoAtualId = null,
   podeFechar,
   motivoSemFechamento = null,
 }: {
@@ -301,6 +303,10 @@ export function PedidoInternoAcoes({
   fontes?: { nome: string; descricao?: string | null }[];
   fonteAtual?: string | null;
   rubricaAtual?: string | null;
+  /** 0194: projetos que o financeiro pode indicar como projeto da verba */
+  projetosVerba?: { id: number; nome: string }[];
+  /** 0194: projeto atual do pedido (vem escolhido no campo) */
+  projetoAtualId?: number | null;
   /** 0191: do fechamento à conclusão, só o financeiro (ou o substituto); sem informar, vale "Aprovar pedidos" */
   podeFechar?: boolean;
   /** 0191: tem "Aprovar pedidos", mas o fechamento é do financeiro (o texto diz quem) */
@@ -356,6 +362,25 @@ export function PedidoInternoAcoes({
                     ))}
                   </select>
                 </label>
+                {/* 0194: o financeiro diz de qual projeto sai o dinheiro; a aprovação seguinte é do coordenador dele */}
+                {(projetosVerba.length > 0 || projetoAtualId != null) && (
+                  <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                    Projeto da verba
+                    <select
+                      name="projeto_verba_id"
+                      defaultValue={projetoAtualId != null ? String(projetoAtualId) : ""}
+                      className="h-9 rounded-md border border-input bg-card px-2 text-sm text-foreground"
+                    >
+                      {projetoAtualId == null && <option value="">Sem projeto (aprova a Supervisão)</option>}
+                      {projetosVerba.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.nome}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="font-normal">A aprovação seguinte vai para o coordenador deste projeto.</span>
+                  </label>
+                )}
                 <label className="grid gap-1 text-xs font-medium text-muted-foreground">
                   Rubrica (opcional)
                   <input

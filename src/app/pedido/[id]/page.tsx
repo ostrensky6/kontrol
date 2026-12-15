@@ -77,6 +77,7 @@ import { PedidoAprovacoes } from "@/components/pedido/detalhe/PedidoAprovacoes";
 import { listarEventos } from "@/lib/actions/eventos";
 import { fechamentoDoPedido, vezNoFechamento } from "@/lib/pedido/fechamento";
 import { registrosSemAprovacao } from "@/lib/pedido/outros-registros";
+import { projetosParaVerba, type ProjetoParaVerba } from "@/lib/pedido/projeto-verba";
 
 export const dynamic = "force-dynamic";
 
@@ -128,12 +129,12 @@ export default async function PedidoInternoDetalhe({
   ] = await Promise.all([
     leitura.de("itens do pedido", supabase
       .from("pedidos_internos_itens")
-      .select("id, tipo, especificacao, modelo, volume, quantidade, unidade, quantidade_em, conteudo_embalagem, orcamento_previo, fornecedor_sugerido, observacao, caracteristicas, exigencia_tecnica, exclusividade, outros_fornecedores, insumo_id, quantidade_recebida, divergencia_recebimento, recebido_em, recebido_por, lote_id, insumos(especificacao, unidade, controlado, codigo_fabricante), pedidos_internos_item_recebimentos(id, lote_id, quantidade, codigo_lote, fornecedor, validade, responsavel, recebido_em)")
+      .select("id, tipo, especificacao, modelo, volume, quantidade, unidade, quantidade_em, conteudo_embalagem, orcamento_previo, fornecedor_sugerido, observacao, caracteristicas, exigencia_tecnica, exclusividade, outros_fornecedores, insumo_id, quantidade_recebida, divergencia_recebimento, recebido_em, recebido_por, lote_id, insumos(especificacao, unidade, controlado, codigo_fabricante, tipo_embalagem), pedidos_internos_item_recebimentos(id, lote_id, quantidade, codigo_lote, fornecedor, validade, responsavel, recebido_em)")
       .eq("pedido_interno_id", pedidoId)
       .order("id")),
     leitura.de("insumos", supabase
       .from("insumos")
-      .select("id, especificacao, nome_item, categoria_compra, unidade, unidade_consumo, fabricante, codigo_fabricante, custo_unitario, quantidade_embalagem, custo_total_embalagem, sinonimos, tipo_insumos(nome), fornecedores!insumos_fornecedor_id_fkey(nome)")
+      .select("id, especificacao, nome_item, tipo_embalagem, unidade, unidade_consumo, fabricante, codigo_fabricante, custo_unitario, quantidade_embalagem, custo_total_embalagem, sinonimos, tipo_insumos(nome), fornecedores!insumos_fornecedor_id_fkey(nome)")
       .eq("ativo", true)
       .order("especificacao")),
     leitura.de("itens do pedido", supabase
@@ -143,7 +144,7 @@ export default async function PedidoInternoDetalhe({
       .order("id", { ascending: false })
       .limit(500)),
     leitura.de("fornecedores", supabase.from("fornecedores").select("id, nome").eq("ativo", true).order("nome")),
-    leitura.de("projetos", supabase.from("projetos").select("id, nome, coordenador").order("nome")),
+    leitura.de("projetos", supabase.from("projetos").select("id, nome, coordenador, status").order("nome")),
     leitura.de("aprovações do pedido", supabase
       .from("pedidos_internos_aprovacoes")
       .select("id, etapa, decisao, responsavel, papel, comentario, status_origem, status_destino, criado_em")
@@ -499,6 +500,10 @@ export default async function PedidoInternoDetalhe({
             podeCotar={podeCotar}
             motivoSemDecisaoVez={motivoSemDecisaoVez}
             fontes={fontes}
+            projetosVerba={projetosParaVerba(
+              ((projetos ?? []) as ProjetoParaVerba[]).map((p) => ({ id: p.id, nome: p.nome, status: p.status })),
+              pedido.projeto_id ?? null,
+            )}
             motivoItensSemCadastro={motivoItemNovo}
             pendenciaPagamento={pendenciaPagamento}
             podeConfirmar={podeConfirmar}

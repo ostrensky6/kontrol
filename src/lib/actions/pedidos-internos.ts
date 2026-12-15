@@ -20,6 +20,7 @@ import { ehUrgente, faltaJustificativaUrgencia } from "@/lib/pedido/ciclo";
 import { CAMPOS_ITEM_NOVO_PEDIDO, faltaNosItens, lerItensNovoPedido } from "@/lib/pedido/itens-novo-pedido";
 import { lerOrcamentos, motivoSemAprovacaoFinal, motivoSemCotacoesRecebidas, resumirOrcamentos } from "@/lib/pedido/orcamentos";
 import type { FormState } from "./cadastros";
+import { projetoVerbaDoFormulario } from "@/lib/pedido/projeto-verba";
 import { dataIsoEmDias, hojeIso } from "@/lib/formatters";
 import {
   TIPOS_DOCUMENTO_FISCAL,
@@ -941,6 +942,9 @@ export async function decidirAprovacaoPedido(_prev: FormState, formData: FormDat
     const valor = texto(formData, campo);
     if (valor) dados[campo] = valor;
   }
+  // 0194: o financeiro indica o projeto da verba; sem escolha, vale o projeto do pedido
+  const projetoVerba = projetoVerbaDoFormulario(formData.get("projeto_verba_id"));
+  if (projetoVerba) dados.projeto_verba_id = projetoVerba;
   const supabase = await createClientUntyped();
   const { data, error } = await supabase.rpc("decidir_aprovacao_pedido", {
     p_pedido_id: pedidoId,
@@ -960,7 +964,8 @@ export async function decidirAprovacaoPedido(_prev: FormState, formData: FormDat
   revalidatePath("/pedido");
   revalidatePath(`/pedido/${pedidoId}`);
   revalidatePath("/compras");
-  const destino = (data as { status_destino?: string } | null)?.status_destino;
+  const resposta = data as { status_destino?: string; projeto_verba_nome?: string | null; projeto_verba_trocado?: boolean } | null;
+  const destino = resposta?.status_destino;
   if (decisao === "devolvido") {
     // 0190: na conferência, volta só a cotação; as três aprovações ficam
     return {
@@ -979,7 +984,9 @@ export async function decidirAprovacaoPedido(_prev: FormState, formData: FormDat
       destino === "aguardando_financeiro"
         ? "Aprovado. Agora é a vez do financeiro."
         : destino === "aguardando_projeto"
-          ? "Aprovado, com a fonte de pagamento. Agora é a vez do coordenador do projeto."
+          ? resposta?.projeto_verba_trocado && resposta.projeto_verba_nome
+            ? `Aprovado, com a fonte de pagamento. O projeto da verba passou a ser ${resposta.projeto_verba_nome}: agora é a vez do coordenador desse projeto.`
+            : "Aprovado, com a fonte de pagamento. Agora é a vez do coordenador do projeto."
           : destino === "aguardando_cotacao"
             ? "Aprovado. As três aprovações foram dadas: agora quem pediu faz a cotação, com os 3 orçamentos."
             : destino === "aguardando_conferencia"

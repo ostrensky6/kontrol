@@ -169,7 +169,7 @@ export async function entradaInventario(
   return {
     ok: true,
     message: emFrascos
-      ? `Chegada registrada: ${resultado?.quantidade ?? d.quantidade} frasco(s) disponíveis no estoque.`
+      ? `Chegada registrada: ${resultado?.quantidade ?? d.quantidade} embalagem(ns) disponíveis no estoque.`
       : "Chegada registrada: o lote já está disponível no estoque.",
   };
 }

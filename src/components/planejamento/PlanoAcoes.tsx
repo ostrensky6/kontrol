@@ -152,7 +152,7 @@ export function PlanoAcoes({
             confirmacao={{
               titulo: "Retirar os insumos e iniciar?",
               mensagem:
-                "Os frascos reservados saem do estoque agora, em seu nome. O que sobrar não volta ao almoxarifado.",
+                "As embalagens reservadas saem do estoque agora, em seu nome. O que sobrar não volta ao almoxarifado.",
               confirmLabel: "Retirar e iniciar",
             }}
           />

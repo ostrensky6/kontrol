@@ -22,7 +22,9 @@ import { formatNumber as fmt } from "@/lib/formatters";
 export type SaldoRow = LinhaEstoqueDisponivel & {
   /** unidade física do cadastro (mL, g…) */
   unidadeFisica: string;
-  /** insumo contado em frascos: a entrada avulsa é em frascos inteiros */
+  /** tipo de embalagem do cadastro (pacote, caixa, frasco...); null = "embalagem" */
+  tipoEmbalagem?: string | null;
+  /** insumo contado em embalagens fechadas: a entrada avulsa é em embalagens inteiras */
   embalagemFechada: boolean;
   /** lotes do insumo candidatos à baixa (o diálogo escolhe por FEFO) */
   lotesBaixa: LoteBaixa[];
@@ -32,6 +34,7 @@ export type LoteRow = {
   id: number;
   especificacao: string;
   unidade: string;
+  tipoEmbalagem?: string | null;
   codigoLote: string;
   validade: string;
   /** validade efetiva em aaaa-mm-dd (null = sem validade) */
@@ -94,10 +97,12 @@ function SaldoAcoes({
         abertoInicial={row.insumoId === entradaInicialInsumoId}
         embalagemFechada={row.lotesBaixa.some((lote) => lote.modeloQuantidade === "EMBALAGEM_FECHADA")}
         emFrascos={row.embalagemFechada}
+        tipoEmbalagem={row.tipoEmbalagem}
       />
       <DarBaixaDialog
         lotes={row.lotesBaixa}
         unidade={row.unidadeFisica || row.unidade}
+        tipoEmbalagem={row.tipoEmbalagem}
         especificacao={row.especificacao}
       />
     </span>
@@ -122,6 +127,7 @@ function LoteAcoesLinha({ row, podeAceitar, podeGerir, podeCorrigir, podeBaixar,
       status={row.status}
       quantidadeAtual={row.quantidadeAtual}
       unidade={row.unidade}
+      tipoEmbalagem={row.tipoEmbalagem}
       critico={row.critico}
       validade={row.validadeIso}
       vencido={row.vencido}

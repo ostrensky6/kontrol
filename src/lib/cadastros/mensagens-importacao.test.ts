@@ -4,16 +4,16 @@ import { agruparMensagensPorLinha, LINHAS_POR_MENSAGEM } from "./mensagens-impor
 describe("agruparMensagensPorLinha", () => {
   it("junta a mesma mensagem de várias linhas e mantém as diferentes", () => {
     const grupos = agruparMensagensPorLinha([
-      'Insumos · Linha 3, Categoria de compra: valor inválido "EPI"',
-      'Insumos · Linha 2, Categoria de compra: valor inválido "EPI"',
+      'Insumos · Linha 3, Natureza/Rubrica: valor inválido "EPI"',
+      'Insumos · Linha 2, Natureza/Rubrica: valor inválido "EPI"',
       "Insumos · Linha 2: sem Quantidade na embalagem; considerado 1.",
-      'Insumos · Linha 4, Categoria de compra: valor inválido "Plástico"',
+      'Insumos · Linha 4, Natureza/Rubrica: valor inválido "Plástico"',
       "Nenhuma aba de cadastro encontrada.",
     ]);
     expect(grupos.map((grupo) => grupo.texto)).toEqual([
-      'Insumos · 2 linhas (2, 3), Categoria de compra: valor inválido "EPI"',
+      'Insumos · 2 linhas (2, 3), Natureza/Rubrica: valor inválido "EPI"',
       "Insumos · Linha 2: sem Quantidade na embalagem; considerado 1.",
-      'Insumos · Linha 4, Categoria de compra: valor inválido "Plástico"',
+      'Insumos · Linha 4, Natureza/Rubrica: valor inválido "Plástico"',
       "Nenhuma aba de cadastro encontrada.",
     ]);
   });

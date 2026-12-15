@@ -68,7 +68,15 @@ describe("mapeamento de cabecalhos", () => {
     expect(mapa.get("item especifico / sku")).toBe("especificacao");
     expect(mapa.get("custo_total_embalagem")).toBe("custo_total_embalagem");
     expect(mapa.get("quantidade (embalagens fechadas)")).toBe("quantidade");
+    expect(mapa.get("fornecedor id")).toBe("fornecedor_id__id");
+    // planilha exportada antes de 15/12/2026, quando o campo era "Fornecedor principal"
     expect(mapa.get("fornecedor principal id")).toBe("fornecedor_id__id");
+    expect(mapa.get("fornecedor principal")).toBe("fornecedor_id");
+    expect(mapa.get(normalizarChave("Sugestão de fornecedores/contato"))).toBe("fornecedores_sugeridos");
+    expect(mapa.get(normalizarChave("Tipo de embalagem"))).toBe("tipo_embalagem");
+    // "Categoria de compra" saiu do cadastro: a coluna não é mais reconhecida
+    expect(mapa.has(normalizarChave("Categoria de compra"))).toBe(false);
+    expect(mapa.has("categoria_compra")).toBe(false);
     expect(mapa.get("id")).toBe("id");
     // colunas antigas "(calculado)" nao mapeiam para nada
     expect(mapa.has("unidades fechadas (calculado)")).toBe(false);

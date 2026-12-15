@@ -65,7 +65,15 @@ describe("frase da diferença de inventário", () => {
         { modelo_quantidade: "EMBALAGEM_FECHADA", conteudo_embalagem_snapshot: "1000", unidade_fisica_snapshot: "Un" },
         "Un",
       ),
-    ).toBe("frasco(s) de 1000 Un");
+    ).toBe("embalagem(ns) de 1000 Un");
+    // 0192: com o tipo de embalagem do insumo, o nome certo
+    expect(
+      unidadeDoLote(
+        { modelo_quantidade: "EMBALAGEM_FECHADA", conteudo_embalagem_snapshot: "1000", unidade_fisica_snapshot: "Un" },
+        "Un",
+        "pacote",
+      ),
+    ).toBe("pacote(s) de 1000 Un");
     expect(unidadeDoLote({ modelo_quantidade: "LEGADO" }, "mL")).toBe("mL");
     expect(unidadeDoLote(null, "mL")).toBe("mL");
   });

@@ -30,10 +30,13 @@ export function PedidoItensQuickView({
   numero,
   titulo,
   itens,
+  compacto = false,
 }: {
   numero: string;
   titulo: string;
   itens: PedidoItemView[];
+  /** na tabela, a coluna já se chama "Itens": o botão mostra só o ícone e a quantidade */
+  compacto?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -42,11 +45,12 @@ export function PedidoItensQuickView({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="toque inline-flex items-center whitespace-nowrap gap-1 rounded-md border border-input px-2 py-1 text-xs font-medium text-foreground hover:bg-muted"
+        className="toque inline-flex items-center whitespace-nowrap gap-1 rounded-md border border-input px-2 py-1 text-xs font-medium tabular-nums text-foreground hover:bg-muted"
         title="Ver itens solicitados"
+        aria-label={compacto ? `Itens (${itens.length})` : undefined}
       >
-        <ListChecks className="h-3.5 w-3.5" />
-        Itens ({itens.length})
+        <ListChecks className="h-3.5 w-3.5" aria-hidden />
+        {compacto ? itens.length : `Itens (${itens.length})`}
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>

@@ -4,7 +4,7 @@
  * com as linhas listadas, em vez de 90 mensagens cortadas em "… e mais".
  *
  * Formatos aceitos (com prefixo opcional, ex.: "Insumos · "):
- * - "Linha 12, Categoria de compra: valor inválido …"
+ * - "Linha 12, Natureza/Rubrica: valor inválido …"
  * - "Linha 12: sem Quantidade na embalagem; considerado 1."
  */
 const PADRAO = /^([^]*?)Linha (\d+)(?:, |: )([^]*)$/;

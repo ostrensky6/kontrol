@@ -40,6 +40,7 @@ export type PedidoParaQuadro = {
   cotacao_conferida_por?: string | null;
   criado_em: string;
   projetoNome: string;
+  projeto_id?: number | null;
   pedidos_internos_itens?: Array<{ especificacao?: string | null }> | null;
   pedidos_internos_anexos?: Array<{ id: number; tipo: string; url?: string | null; storage_path?: string | null }> | null;
   pedidos_internos_aprovacoes?: RegistroAprovacao[] | null;
@@ -153,6 +154,7 @@ export async function montarLinhasQuadro({
       numero: pedidoInternoNumero(p.id),
       titulo: p.titulo,
       projeto: p.projetoNome,
+      projetoId: p.projeto_id ?? null,
       solicitante: nome(p.solicitante) ?? "—",
       data: formatDate(p.criado_em),
       dataOrdem: p.criado_em,

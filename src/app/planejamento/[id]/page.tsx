@@ -32,6 +32,7 @@ import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { quantos } from "@/lib/plural";
+import { nomeEmbalagemVariavel } from "@/lib/estoque/tipo-embalagem";
 
 export const dynamic = "force-dynamic";
 
@@ -43,16 +44,17 @@ const STATUS_RESERVA: Record<string, string> = {
   cancelado: "cancelado",
 };
 
-/** Reserva de lote em frascos é contada em frascos, não na unidade física (EST2-5). */
+/** Reserva de lote em embalagens fechadas é contada em embalagens (pacote, caixa, frasco...), não na unidade física (EST2-5, 0192). */
 function unidadeReserva(
   lote: { modelo_quantidade?: string | null; conteudo_embalagem_snapshot?: number | null; unidade_fisica_snapshot?: string | null } | null | undefined,
   unidadeFisica: string | null | undefined,
+  tipoEmbalagem?: string | null,
 ) {
   if (lote?.modelo_quantidade === "EMBALAGEM_FECHADA") {
     const volume = lote.conteudo_embalagem_snapshot
       ? ` de ${fmt(lote.conteudo_embalagem_snapshot)} ${lote.unidade_fisica_snapshot ?? unidadeFisica ?? ""}`.trimEnd()
       : "";
-    return `frasco(s)${volume}`;
+    return `${nomeEmbalagemVariavel(tipoEmbalagem)}${volume}`;
   }
   return unidadeFisica ?? "";
 }
@@ -163,6 +165,13 @@ export default async function PlanoDetalhe({
 
   const demanda = await computarDemandaPlano(supabase, planId);
   const demandaIds = demanda.map((d) => d.insumo_id);
+  // 0192: como a embalagem de cada insumo é chamada (pacote, caixa, frasco...); sem leitura, "embalagem"
+  const { data: tiposEmbalagem } = demandaIds.length > 0
+    ? await leitura.de("tipos de embalagem", supabaseUntyped.from("insumos").select("id, tipo_embalagem").in("id", demandaIds))
+    : { data: [] };
+  const tipoEmbalagemPorInsumo = new Map(
+    ((tiposEmbalagem ?? []) as { id: number; tipo_embalagem: string | null }[]).map((insumo) => [Number(insumo.id), insumo.tipo_embalagem]),
+  );
   // Falta de uma marca pode ser coberta por outra do mesmo tipo técnico (item 8).
   const { equivalentes } = await lerEquivalentesComSaldo(supabaseUntyped, demanda.filter((d) => d.falta > 0).map((d) => d.insumo_id));
   const [{ data: lotesConferencia }, { data: conferenciasPlanejamento }] = demandaIds.length > 0
@@ -709,7 +718,7 @@ export default async function PlanoDetalhe({
                                   </Link>
                                 ) : "sem lote"}
                                 {" · "}
-                                {fmt(reserva.quantidade)} {unidadeReserva(reserva.lotes_estoque, d.unidade)} · {STATUS_RESERVA[reserva.status] ?? reserva.status}
+                                {fmt(reserva.quantidade)} {unidadeReserva(reserva.lotes_estoque, d.unidade, tipoEmbalagemPorInsumo.get(d.insumo_id))} · {STATUS_RESERVA[reserva.status] ?? reserva.status}
                               </div>
                             ))}
                           </div>
@@ -721,7 +730,7 @@ export default async function PlanoDetalhe({
                             <span>{fmt(d.falta)}</span>
                             {d.quantidadeEmbalagem && d.quantidadeEmbalagem > 0 ? (
                               <p className="text-[11px] font-normal text-muted-foreground">
-                                ≈ {Math.ceil(d.falta / d.quantidadeEmbalagem)} frasco(s) de {fmt(d.quantidadeEmbalagem)} {d.unidade ?? ""}
+                                ≈ {Math.ceil(d.falta / d.quantidadeEmbalagem)} {nomeEmbalagemVariavel(tipoEmbalagemPorInsumo.get(d.insumo_id))} de {fmt(d.quantidadeEmbalagem)} {d.unidade ?? ""}
                               </p>
                             ) : null}
                             {(equivalentes.get(d.insumo_id) ?? []).slice(0, 2).map((eq) => (

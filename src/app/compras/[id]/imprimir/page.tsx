@@ -25,7 +25,7 @@ type ItemCompra = {
   custo_unitario_estimado: number | null;
   quantidade_em: string | null;
   conteudo_embalagem: number | null;
-  insumos: { especificacao: string | null; unidade: string | null } | null;
+  insumos: { especificacao: string | null; unidade: string | null; tipo_embalagem?: string | null } | null;
 };
 
 type ItensQuery = {
@@ -49,7 +49,7 @@ export default async function PedidoCompraImprimivel({ params }: { params: Promi
       .eq("id", pedidoId)
       .single()),
     leitura.de("itens das compras", (supabase.from("pedidos_compra_itens") as unknown as ItensQuery)
-      .select("id, quantidade, quantidade_recebida, custo_unitario_estimado, quantidade_em, conteudo_embalagem, insumos(especificacao, unidade)")
+      .select("id, quantidade, quantidade_recebida, custo_unitario_estimado, quantidade_em, conteudo_embalagem, insumos(especificacao, unidade, tipo_embalagem)")
       .eq("pedido_id", pedidoId)
       .order("id")),
   ]);
@@ -134,7 +134,7 @@ export default async function PedidoCompraImprimivel({ params }: { params: Promi
                   {(itens ?? []).map((item) => (
                     <tr key={item.id}>
                       <td className="px-4 py-3 font-medium">{item.insumos?.especificacao ?? `Insumo #${item.id}`}</td>
-                      <td className="px-4 py-3 text-right tabular-nums">{rotuloQuantidadeItem(item, item.insumos?.unidade)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{rotuloQuantidadeItem(item, item.insumos)}</td>
                       <td className="px-4 py-3 text-right tabular-nums">{formatCurrency(item.custo_unitario_estimado)}</td>
                       <td className="px-4 py-3 text-right font-medium tabular-nums">{formatCurrency(Number(item.quantidade) * Number(item.custo_unitario_estimado ?? 0))}</td>
                     </tr>

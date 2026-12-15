@@ -18,7 +18,7 @@ export type PedidoInternoItem = {
   volume: string | null;
   quantidade: number;
   unidade: string | null;
-  /** 0123: "embalagem" = quantidade em frascos fechados de conteudo_embalagem. */
+  /** 0123: "embalagem" = quantidade em embalagens fechadas (pacote, caixa, frasco...) de conteudo_embalagem. */
   quantidade_em?: string | null;
   conteudo_embalagem?: number | null;
   orcamento_previo: number | null;
@@ -34,7 +34,7 @@ export type PedidoInternoItem = {
   recebido_em: string | null;
   recebido_por: string | null;
   lote_id: number | null;
-  insumos: { especificacao: string | null; unidade: string | null; controlado?: boolean | null; codigo_fabricante?: string | null } | null;
+  insumos: { especificacao: string | null; unidade: string | null; controlado?: boolean | null; codigo_fabricante?: string | null; tipo_embalagem?: string | null } | null;
   pedidos_internos_item_recebimentos?: PedidoInternoItemRecebimento[] | null;
 };
 
@@ -54,6 +54,8 @@ export type InsumoPedidoRaw = {
   especificacao: string | null;
   nome_item?: string | null;
   categoria_compra?: string | null;
+  /** 0192: como a embalagem do insumo é chamada (pacote, caixa, frasco...). */
+  tipo_embalagem?: string | null;
   unidade: string | null;
   unidade_consumo?: string | null;
   fabricante?: string | null;
@@ -207,7 +209,6 @@ export function montarCatalogoItens(
     id: insumo.id,
     especificacao: insumo.especificacao,
     nomeItem: insumo.nome_item,
-    categoriaCompra: insumo.categoria_compra,
     tipoInsumo: primeiraRelacao(insumo.tipo_insumos)?.nome,
     unidade: insumo.unidade,
     fabricante: insumo.fabricante,
@@ -217,6 +218,7 @@ export function montarCatalogoItens(
     // quando há volume do frasco e unidade, e não restam lotes antigos por volume.
     emFrascos: !insumosLegado.has(insumo.id) && Number(insumo.quantidade_embalagem) > 0 && Boolean(insumo.unidade?.trim()),
     conteudoEmbalagem: insumo.quantidade_embalagem ?? null,
+    tipoEmbalagem: insumo.tipo_embalagem ?? null,
     custoEmbalagem:
       insumo.custo_total_embalagem ??
       (insumo.custo_unitario != null && insumo.quantidade_embalagem

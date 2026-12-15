@@ -1615,8 +1615,11 @@ class MockQuery {
       this.erro = ERRO_URGENCIA_DIRETA;
       return this;
     }
+    // um id por linha: várias linhas no mesmo insert não podem repetir o id
+    const primeiroId = nextId(this.table);
+    let semId = 0;
     const inserted = rows.map((row) => ({
-      id: row.id ?? nextId(this.table),
+      id: row.id ?? primeiroId + semId++,
       criado_em: row.criado_em ?? new Date().toISOString(),
       status: row.status ?? "rascunho",
       // 0025/0183: o pedido nasce Normal; a urgência vem depois, de quem tem a permissão
@@ -2755,6 +2758,8 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
         }
         let destino = "";
         let fonte: string | null = null;
+        let textoProjeto: string | null = null;
+        let verba: { id: number | null; nome: string | null; trocou: boolean } | null = null;
         if (origem === "aguardando_area") {
           destino = "aguardando_financeiro";
           Object.assign(pedido, { aprovacao_area_em: agora, aprovacao_area_por: "admin@example.com" });
@@ -2765,11 +2770,43 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
           if (!pedida) return erro("Escolha a fonte de pagamento (Ineo, Funpar, ATGC, CNPq ou outra cadastrada).");
           if (!achada) return erro("Fonte de pagamento fora da lista. Cadastre-a em Cadastros > Fontes de pagamento.");
           fonte = String(achada.nome);
+          // 0194: o financeiro indica o projeto da verba; sem a chave, vale o projeto do pedido
+          const verbaTxt = String(dados.projeto_verba_id ?? "").trim();
+          if (verbaTxt && !/^[0-9]{1,18}$/.test(verbaTxt)) return erro("Projeto da verba inválido. Atualize a página e escolha o projeto na lista.");
+          const verbaId = verbaTxt ? Number(verbaTxt) : pedido.projeto_id == null ? null : Number(pedido.projeto_id);
+          const projetoVerba = verbaId == null ? null : ((store.projetos ?? []) as Row[]).find((row) => Number(row.id) === verbaId);
+          if (verbaId != null && !projetoVerba) return erro("O projeto da verba escolhido não existe mais. Atualize a página e escolha outro.");
+          const trocou = (verbaId ?? null) !== (pedido.projeto_id == null ? null : Number(pedido.projeto_id));
+          if (trocou && projetoVerba && ["concluido", "cancelado"].includes(String(projetoVerba.status))) {
+            return erro(`O projeto "${projetoVerba.nome}" está ${projetoVerba.status === "concluido" ? "concluído" : "cancelado"} e não recebe pedido novo. Escolha outro projeto da verba.`);
+          }
+          const pedidoPara = pedido.projeto_solicitado_id ?? pedido.projeto_id ?? null;
+          const solicitado = pedidoPara != null && Number(pedidoPara) !== verbaId ? Number(pedidoPara) : null;
+          const nomeSolicitado = solicitado == null ? null : ((store.projetos ?? []) as Row[]).find((row) => Number(row.id) === solicitado)?.nome;
+          textoProjeto = !projetoVerba
+            ? null
+            : solicitado != null
+              ? `Projeto da verba: ${projetoVerba.nome} (o pedido foi aberto para ${nomeSolicitado ?? `#${solicitado}`}).`
+              : trocou
+                ? `Projeto da verba: ${projetoVerba.nome} (o pedido foi aberto sem projeto).`
+                : `Projeto da verba: ${projetoVerba.nome}.`;
+          verba = { id: verbaId, nome: projetoVerba ? String(projetoVerba.nome) : null, trocou };
           // 0190: depois do financeiro, o coordenador do projeto
           destino = "aguardando_projeto";
           Object.assign(pedido, {
             fonte_recurso: fonte, rubrica: String(dados.rubrica ?? "").trim() || pedido.rubrica || null,
             analisado_em: agora, aprovacao_financeiro_em: agora, aprovacao_financeiro_por: "admin@example.com",
+            projeto_id: verbaId, projeto_solicitado_id: solicitado,
+            projeto_verba_definido_em: projetoVerba ? agora : null,
+            projeto_verba_definido_por: projetoVerba ? "admin@example.com" : null,
+            // a tabela embutida vem escrita na linha
+            ...(trocou && projetoVerba
+              ? {
+                  projetos: { nome: projetoVerba.nome },
+                  coordenador_projeto_nome: projetoVerba.coordenador_nome ?? projetoVerba.coordenador ?? null,
+                  coordenador_projeto_email: projetoVerba.coordenador_email ?? null,
+                }
+              : {}),
           });
         } else if (origem === "aguardando_projeto") {
           // 0190: a última das três aprovações; depois, quem pediu faz a cotação
@@ -2801,8 +2838,15 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
           Object.assign(pedido, { aprovacao_final_em: agora, cotacao_conferida_em: agora, cotacao_conferida_por: "admin@example.com" });
         }
         Object.assign(pedido, { status: destino, atualizado_em: agora });
-        registrar("aprovado", destino, [fonte ? `Fonte: ${fonte}.` : null, obs].filter(Boolean).join(" ") || null);
-        return { data: { pedido_id: pedido.id, decisao: "aprovado", etapa, status_origem: origem, status_destino: destino, pedido_compra_id: pedido.pedido_compra_id ?? null }, error: null };
+        registrar("aprovado", destino, [fonte ? `Fonte: ${fonte}.` : null, textoProjeto, obs].filter(Boolean).join(" ") || null);
+        return {
+          data: {
+            pedido_id: pedido.id, decisao: "aprovado", etapa, status_origem: origem, status_destino: destino,
+            pedido_compra_id: pedido.pedido_compra_id ?? null,
+            projeto_verba_id: verba?.id ?? null, projeto_verba_nome: verba?.nome ?? null, projeto_verba_trocado: verba?.trocou ?? false,
+          },
+          error: null,
+        };
       }
       // 0190: quem pediu envia a cotação (3 orçamentos com documento) ao financeiro, que confere
       if (fn === "enviar_cotacao_pedido") {

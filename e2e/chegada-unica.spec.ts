@@ -90,7 +90,8 @@ test("Recebimento tem uma lista só: a compra sem pedido fica na mesma tabela, c
 
   const daCompra = page.getByRole("row").filter({ hasText: "Pendência da compra #9400" });
   await expect(daCompra.getByRole("link", { name: "Compra #9402" })).toHaveAttribute("href", "/compras/9402");
-  await expect(daCompra).toContainText("4 frascos de 500 uL");
+  // 0192: sem tipo de embalagem no cadastro do insumo, a palavra é "embalagens" (antes, "frascos" para tudo)
+  await expect(daCompra).toContainText("4 embalagens de 500 uL");
   await expect(daCompra).toContainText("recebido 1");
   await expect(daCompra).toContainText("Fornecedor da pendência E2E");
 

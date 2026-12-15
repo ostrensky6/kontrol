@@ -7,8 +7,8 @@ import { FILTROS_URL } from "@/lib/cadastros/painel-insumos";
 import { HREF_SITUACAO, VISOES_SITUACAO, type VisaoSituacao } from "@/lib/estoque/controle-estoque";
 import { cn } from "@/lib/utils";
 
-/** Os filtros de categoria valem nos quadros e nos gráficos: trocar de visão não os apaga. */
-const FILTROS_QUE_SEGUEM = [FILTROS_URL.categoriaCompra, FILTROS_URL.categoriaCurta];
+/** O filtro de categoria vale nos quadros e nos gráficos: trocar de visão não o apaga. */
+const FILTROS_QUE_SEGUEM = [FILTROS_URL.categoriaCurta];
 
 /**
  * As três visões da Situação do estoque (por insumo, por lote e gráficos),

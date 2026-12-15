@@ -16,6 +16,7 @@
  */
 
 import { normalizarBusca } from "@/lib/busca";
+import { categoriaCurtaDaLista } from "@/lib/cadastros/categorias-curtas";
 
 export type SituacaoPainel = "em_falta" | "abaixo_minimo" | "ok" | "sem_minimo" | "nunca_recebido" | "saldo_indisponivel";
 
@@ -38,7 +39,6 @@ export type InsumoPainelDb = {
   id: number;
   especificacao: string | null;
   nome_item?: string | null;
-  categoria_compra?: string | null;
   fabricante?: string | null;
   codigo_fabricante?: string | null;
   unidade?: string | null;
@@ -68,7 +68,6 @@ export type InsumoPainel = {
   id: number;
   especificacao: string;
   categoriaCurta: string;
-  categoriaCompra: string;
   fabricante: string;
   codigoFabricante: string;
   unidade: string;
@@ -142,8 +141,8 @@ export function montarInsumosPainel(
       return {
         id: Number(insumo.id),
         especificacao: texto(insumo.especificacao) || `Insumo ${insumo.id}`,
-        categoriaCurta: texto(insumo.nome_item) || SEM_CATEGORIA,
-        categoriaCompra: texto(insumo.categoria_compra) || SEM_CATEGORIA,
+        // grafia antiga conhecida ("Plásticos") já aparece com o nome da lista
+        categoriaCurta: categoriaCurtaDaLista(insumo.nome_item) ?? (texto(insumo.nome_item) || SEM_CATEGORIA),
         fabricante: texto(insumo.fabricante),
         codigoFabricante: texto(insumo.codigo_fabricante),
         unidade: texto(saldo?.unidade_saldo) || texto(saldo?.unidade) || texto(insumo.unidade),
@@ -171,7 +170,6 @@ export function montarInsumosPainel(
 // ── Filtros ──────────────────────────────────────────────────────────────
 
 export type FiltrosPainel = {
-  categoriaCompra: string;
   categoriaCurta: string;
   codigoFabricante: string;
   /** busca livre pelo item específico / SKU, fabricante ou código */
@@ -181,7 +179,6 @@ export type FiltrosPainel = {
 };
 
 export const FILTROS_PAINEL_VAZIOS: FiltrosPainel = {
-  categoriaCompra: "",
   categoriaCurta: "",
   codigoFabricante: "",
   busca: "",
@@ -194,14 +191,13 @@ export { normalizarBusca };
 // ── Filtros na URL ───────────────────────────────────────────────────────
 
 export const FILTROS_URL: Record<keyof FiltrosPainel, string> = {
-  categoriaCompra: "compra",
   categoriaCurta: "curta",
   codigoFabricante: "codigo",
   busca: "busca",
   situacao: "situacao",
 };
 
-/** Filtros a partir da URL (?compra=&curta=&codigo=&busca=&situacao=). */
+/** Filtros a partir da URL (?curta=&codigo=&busca=&situacao=). */
 export function filtrosDaUrl(busca: string): FiltrosPainel {
   const params = new URLSearchParams(busca);
   const filtros = { ...FILTROS_PAINEL_VAZIOS };
@@ -232,7 +228,6 @@ export function atendeSituacao(situacao: SituacaoPainel, filtro: string): boolea
 
 /** Filtros de seleção (sem a situação), usados também para as opções em cascata. */
 function atendeSelecao(item: InsumoPainel, filtros: FiltrosPainel, ignorar?: keyof FiltrosPainel): boolean {
-  if (ignorar !== "categoriaCompra" && filtros.categoriaCompra && item.categoriaCompra !== filtros.categoriaCompra) return false;
   if (ignorar !== "categoriaCurta" && filtros.categoriaCurta && item.categoriaCurta !== filtros.categoriaCurta) return false;
   if (ignorar !== "codigoFabricante" && filtros.codigoFabricante && item.codigoFabricante !== filtros.codigoFabricante) return false;
   const busca = normalizarBusca(filtros.busca);
@@ -255,12 +250,12 @@ export function filtrarLista(itens: readonly InsumoPainel[], filtros: FiltrosPai
 
 /**
  * Opções de um filtro respeitando os outros já escolhidos (cascata): ao
- * escolher a categoria de compra, a categoria curta só mostra as dela.
+ * escolher a categoria curta, o código do fabricante só mostra os dela.
  */
 export function opcoesFiltro(
   itens: readonly InsumoPainel[],
   filtros: FiltrosPainel,
-  campo: "categoriaCompra" | "categoriaCurta" | "codigoFabricante",
+  campo: "categoriaCurta" | "codigoFabricante",
 ): string[] {
   const valores = new Set<string>();
   for (const item of itens) {
@@ -325,15 +320,11 @@ export type CategoriaResumo = {
   saldoIndisponivel: number;
 };
 
-/** Situação por categoria (curta ou de compra), das mais críticas para as menos. */
-export function resumoPorCategoria(
-  itens: readonly InsumoPainel[],
-  campo: "categoriaCurta" | "categoriaCompra",
-  limite = 10,
-): CategoriaResumo[] {
+/** Situação por categoria curta, das mais críticas para as menos. */
+export function resumoPorCategoria(itens: readonly InsumoPainel[], limite = 10): CategoriaResumo[] {
   const mapa = new Map<string, CategoriaResumo>();
   for (const item of itens) {
-    const categoria = item[campo];
+    const categoria = item.categoriaCurta;
     const linha = mapa.get(categoria) ?? { categoria, total: 0, ok: 0, critico: 0, semMinimo: 0, nuncaRecebido: 0, saldoIndisponivel: 0 };
     linha.total += 1;
     if (ehCritico(item.situacao)) linha.critico += 1;
