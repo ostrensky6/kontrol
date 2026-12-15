@@ -67,13 +67,13 @@ describe("registro manual — sessão e 0152", () => {
     expect(io.rpc).not.toHaveBeenCalled();
   });
 
-  it.each(["compra", "cadastro", "tecnico", null, "ADMIN"])("nega papel não autorizado: %s", async (papel) => {
+  it.each(["compra", "cadastro", "gestor", "administrativo", "tecnico", null, "ADMIN"])("nega papel não autorizado: %s", async (papel) => {
     io.rpc.mockResolvedValueOnce(ok(papel));
     expect(await registrarConsumoManual(inicial, form())).toMatchObject({ ok: false, codigo: "SEM_ACESSO" });
     expect(io.rpc.mock.calls).toEqual([["current_papel"]]);
   });
 
-  it.each(["laboratorio", "gestor", "coordenador", "supervisor", "admin"])(
+  it.each(["laboratorio", "coordenador", "coordenador_area", "supervisor", "admin"])(
     "papel literal %s envia zero explícito e a pré-imagem para a mesma sessão", async (papel) => {
       io.rpc.mockResolvedValueOnce(ok(papel));
       expect(await registrarConsumoManual(inicial, form())).toEqual({ ok: true, estado: "registrada", registro });
@@ -132,7 +132,7 @@ describe("registro manual — sessão e 0152", () => {
     ["40001", "REVISAO_DIVERGENTE"], ["23505", "OPERACAO_CONFLITANTE"], ["42501", "SEM_ACESSO"],
     ["22023", "APRESENTACAO_DIVERGENTE"], ["PGRST202", "FALHA_ESCRITA"],
   ])("preserva a diferença de erro %s sem retry nem texto bruto", async (code, codigo) => {
-    io.rpc.mockResolvedValueOnce(ok("gestor")).mockResolvedValueOnce({ data: null, error: { code, message: "detalhe privado" } });
+    io.rpc.mockResolvedValueOnce(ok("supervisor")).mockResolvedValueOnce({ data: null, error: { code, message: "detalhe privado" } });
     const r = await registrarConsumoManual(inicial, form());
     expect(r).toMatchObject({ ok: false, codigo });
     expect(JSON.stringify(r)).not.toContain("detalhe privado");
@@ -173,7 +173,7 @@ describe("leitura focal e histórico", () => {
     expect(io.from).not.toHaveBeenCalled();
   });
 
-  it.each(["compra", "cadastro"])("preserva leitura existente de %s sem oferecer escrita", async (papel) => {
+  it.each(["administrativo", "compra"])("preserva leitura existente de %s sem oferecer escrita", async (papel) => {
     io.rpc.mockResolvedValueOnce(ok(nenhuma)).mockResolvedValueOnce(ok(papel));
     expect(await lerConsumoManual(12)).toMatchObject({ ok: true, estado: "nenhuma", podeRegistrar: false });
     expect(io.rpc.mock.calls.some(([nome]) => nome === WRITE)).toBe(false);

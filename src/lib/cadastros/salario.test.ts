@@ -125,9 +125,9 @@ describe("leitura server-side com o mock do banco", () => {
     expect(data?.map((r) => r.valor_mes)).toEqual([8000, 5000]);
   });
 
-  it("gestor sem a permissão recebe XXX mesmo se o app pedir o valor", async () => {
+  it("supervisor sem a permissão recebe XXX mesmo se o app pedir o valor", async () => {
     semear();
-    const { data } = await carregarTecnicos(cliente("gestor"), true);
+    const { data } = await carregarTecnicos(cliente("supervisor"), true);
     expect(data?.map((r) => r.valor_mes)).toEqual([VALOR_MASCARADO, VALOR_MASCARADO]);
     expect(JSON.stringify(data)).not.toContain("8000");
   });
@@ -135,14 +135,14 @@ describe("leitura server-side com o mock do banco", () => {
   it("a permissão concedida à categoria libera o salário", async () => {
     semear();
     const categorias = getMockSupabaseStore().permissoes_categorias;
-    const gestor = categorias.find((c) => c.papel === "gestor");
-    const original = gestor!.permissoes;
-    gestor!.permissoes = { ...(original as object), "tecnicos.salario.ver": true };
+    const supervisor = categorias.find((c) => c.papel === "supervisor");
+    const original = supervisor!.permissoes;
+    supervisor!.permissoes = { ...(original as object), "tecnicos.salario.ver": true };
     try {
-      const { data } = await carregarTecnicos(cliente("gestor"), true);
+      const { data } = await carregarTecnicos(cliente("supervisor"), true);
       expect(data?.map((r) => r.valor_mes)).toEqual([8000, 5000]);
     } finally {
-      gestor!.permissoes = original;
+      supervisor!.permissoes = original;
     }
   });
 

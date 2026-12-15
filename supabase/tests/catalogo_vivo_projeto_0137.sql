@@ -70,7 +70,8 @@ begin
     raise exception '0137: regra de pessoal no orcamento ausente';
   end if;
   if (select permissoes -> 'orcamentos.pessoal' from public.permissoes_categorias where papel = 'coordenador') is distinct from 'true'::jsonb
-     or (select permissoes -> 'orcamentos.pessoal' from public.permissoes_categorias where papel = 'gestor') is distinct from 'true'::jsonb
+     -- 0196: o Gestor saiu e o Supervisor herdou as caixinhas dele
+     or (select permissoes -> 'orcamentos.pessoal' from public.permissoes_categorias where papel = 'supervisor') is distinct from 'true'::jsonb
      or (select permissoes -> 'orcamentos.pessoal' from public.permissoes_categorias where papel = 'laboratorio') = 'true'::jsonb then
     raise exception '0137: padrao das categorias para valores de pessoal (coordenador e gestor sim, tecnico nao)';
   end if;

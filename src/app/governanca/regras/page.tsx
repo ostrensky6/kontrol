@@ -172,7 +172,7 @@ export default async function GovernancaOrcamentoPage() {
           <p className="rounded-md border border-border bg-card px-3 py-1.5 text-sm shadow-sm">
             <span className="text-xs text-muted-foreground">Sessão atual: </span>
             <strong className="font-semibold">{usuario?.nome || usuario?.email || "Usuário autenticado"}</strong>
-            <span className="text-muted-foreground"> · {usuario?.papel ? LABEL_PAPEL[usuario.papel] : "Laboratório"}</span>
+            <span className="text-muted-foreground"> · {usuario?.papel ? LABEL_PAPEL[usuario.papel] : "Solicitante"}</span>
           </p>
         </div>
 

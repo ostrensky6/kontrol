@@ -2,7 +2,7 @@ import { ShieldCheck } from "lucide-react";
 import { VazioCompacto } from "@/components/app/EmptyState";
 import { PageHeader } from "@/components/app/PageHeader";
 import { HelpTip } from "@/components/common/HelpTip";
-import { AtualizarIncidenteForm, DESTINO_INCIDENTE, NovoIncidenteForm } from "@/components/incidentes/IncidentesForms";
+import { AtualizarIncidenteForm, DESTINO_INCIDENTE, DESTINO_INCIDENTE_ANTIGO, NovoIncidenteForm } from "@/components/incidentes/IncidentesForms";
 import { temPapel } from "@/lib/auth/roles";
 import { formatDateTime } from "@/lib/formatters";
 import {
@@ -57,7 +57,7 @@ export default async function IncidentesPage() {
         description={
           <>
             {abertos === 0 ? "Nenhum incidente em aberto." : `${abertos} ${abertos === 1 ? "incidente em aberto" : "incidentes em aberto"}.`}{" "}
-            Coordenador, Gestor, Supervisor e Administrador registram e acompanham; todos veem.
+            Coordenadores, Supervisor e Administrador registram e acompanham; todos veem.
           </>
         }
       />
@@ -82,7 +82,7 @@ export default async function IncidentesPage() {
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
               Registrado em {formatDateTime(i.registrado_em)}
-              {i.resolvido_em && ` · resolvido em ${formatDateTime(i.resolvido_em)}`} · aviso para {DESTINO_INCIDENTE[i.papel_destino] ?? i.papel_destino}
+              {i.resolvido_em && ` · resolvido em ${formatDateTime(i.resolvido_em)}`} · aviso para {DESTINO_INCIDENTE[i.papel_destino] ?? DESTINO_INCIDENTE_ANTIGO[i.papel_destino] ?? i.papel_destino}
             </p>
             <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-[11rem_1fr]">
               <dt className="font-medium">O que aconteceu</dt><dd className="whitespace-pre-line">{i.descricao}</dd>

@@ -353,7 +353,7 @@ export default async function FundosPage() {
           )}
           {!podeEditar && (
             <div className="border-t border-border bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
-              Somente consulta: lançamentos exigem perfil Gestor ou Administrador.
+              Somente consulta: lançamentos exigem a permissão “Fundos e taxas”.
             </div>
           )}
         </section>

@@ -44,7 +44,7 @@ export function EditorParametrosProposta({
   origem: OrigemParametros;
   erro?: string;
   salvo?: boolean;
-  /** editar percentuais exige papel gestor (governança do orçamento) */
+  /** editar percentuais exige a permissão orcamento.parametros.editar */
   podeEditar: boolean;
 }) {
   const [rates, setRates] = useState<Rates>(valores);
@@ -126,7 +126,7 @@ export function EditorParametrosProposta({
             Salvar e ir para a proposta →
           </Button>
         ) : (
-          <span className="text-xs text-muted-foreground">Somente consulta: alterar exige perfil Gestor.</span>
+          <span className="text-xs text-muted-foreground">Somente consulta: alterar exige a permissão “Editar parâmetros econômicos”.</span>
         )}
       </div>
       {!previa.valido && (

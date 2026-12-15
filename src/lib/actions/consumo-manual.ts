@@ -3,7 +3,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { createClientUntyped } from "@/lib/supabase/server";
 
-const PAPEIS_ESCRITA = new Set(["laboratorio", "gestor", "coordenador", "supervisor", "admin"]);
+const PAPEIS_ESCRITA = new Set(["laboratorio", "coordenador", "coordenador_area", "supervisor", "admin"]);
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export type RevisaoConsumoManual = {

@@ -231,7 +231,7 @@ export function DemandaPropostaFinal({
               visao={podeVerPessoal ? visaoViva : mascararPessoalVisao(visaoViva)}
               fundos={{ ...montarFundos(visaoViva, null), hrefFundos: "/orcamento/fundos" }}
               subInicial={subParam}
-              motivoSemPercentuais={autorizadoParametros ? null : "Alterar os percentuais exige o perfil de gestor do orçamento."}
+              motivoSemPercentuais={autorizadoParametros ? null : "Alterar os percentuais exige a permissão “Editar parâmetros econômicos”."}
               percentuais={
                 autorizadoParametros
                   ? {

@@ -752,7 +752,7 @@ export async function EditorCustosProjeto({
           )}
           {estado.podeConcluir && !podeRevisar && (
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
-              Preencha os custos; a conclusão da revisão é feita por coordenador, gestor ou administrador.
+              Preencha os custos; a conclusão da revisão é feita por coordenador de projeto, supervisor ou administrador.
             </p>
           )}
           {estado.podeReabrir && podeRevisar && (
@@ -767,7 +767,7 @@ export async function EditorCustosProjeto({
           )}
           {estado.podeReabrir && !podeRevisar && (
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
-              Reabrir a revisão é feito por quem emite propostas (coordenador, gestor ou administrador).
+              Reabrir a revisão é feito por quem emite propostas (coordenador de projeto, supervisor ou administrador).
             </p>
           )}
           {!estado.podeConcluir && !estado.podeReabrir && (

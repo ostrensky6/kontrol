@@ -1,24 +1,40 @@
 /**
- * As funções (seis na decisão do dono de 06/11/2026, migration 0146; Supervisor
- * na 0160; Administrativo na 0180). Quem era
- * "Técnico" passou a "Laboratório". Laboratório, Compra e Cadastro estão no
- * mesmo nível; acima vêm Coordenador, Gestor e Administrador. O nível só
- * importa onde ainda há "papel mínimo"; o que cada função faz é a caixinha
+ * As funções (decisão do dono em 15/12/2026, migration 0196): Solicitante
+ * (chave "laboratorio"), Administrativo, Coordenador de projeto (chave
+ * "coordenador"), Coordenador de campo / laboratório, Supervisor e
+ * Administrador. Compra, Cadastro e Gestor saíram na 0196: as pessoas foram
+ * para Administrativo e Supervisor mantendo as caixinhas que tinham. O nível
+ * só importa onde ainda há "papel mínimo"; o que cada função faz é a caixinha
  * (Governança → Privilégios).
  */
 export const PAPEIS = [
-  { value: "laboratorio", label: "Laboratório", nivel: 0 },
-  { value: "compra", label: "Compra", nivel: 0 },
-  { value: "cadastro", label: "Cadastro", nivel: 0 },
+  { value: "laboratorio", label: "Solicitante", nivel: 0 },
   // 0180: organização, planejamento geral, compras e financeiro. Não é o
   // Administrador do sistema (não mexe em usuários, privilégios nem backups).
   { value: "administrativo", label: "Administrativo", nivel: 0 },
-  { value: "coordenador", label: "Coordenador", nivel: 1 },
-  { value: "gestor", label: "Gestor", nivel: 2 },
-  // 0160: Supervisor acima de Coordenador e Gestor, abaixo do Administrador.
+  { value: "coordenador", label: "Coordenador de projeto", nivel: 1 },
+  // 0196: coordena a operação do campo ou do laboratório. A aprovação da etapa
+  // da área continua pela lista de coordenadores por área (Cadastros).
+  { value: "coordenador_area", label: "Coordenador de campo / laboratório", nivel: 1 },
+  // 0160: Supervisor acima dos coordenadores, abaixo do Administrador.
   { value: "supervisor", label: "Supervisor", nivel: 3 },
   { value: "admin", label: "Administrador", nivel: 4 },
 ] as const;
+
+/**
+ * Chaves que saíram (0146 e 0196) com o nível que ainda valem em registros
+ * antigos, como avisos para "Gestor ou acima" (mesma regra de
+ * kontrol_private.nivel_papel).
+ */
+const NIVEL_PAPEL_ANTIGO: Record<string, number> = { tecnico: 0, compra: 0, cadastro: 0, gestor: 2 };
+
+/** Para onde foi quem estava numa função que saiu (0146 e 0196). */
+const PAPEL_SUCESSOR: Record<string, PapelUsuario> = {
+  tecnico: "laboratorio",
+  compra: "administrativo",
+  cadastro: "administrativo",
+  gestor: "supervisor",
+};
 
 export type PapelUsuario = (typeof PAPEIS)[number]["value"];
 
@@ -35,16 +51,16 @@ export function isPapelUsuario(papel: unknown): papel is PapelUsuario {
 
 /**
  * Nível na hierarquia (mesma regra de kontrol_private.nivel_papel, 0146).
- * "tecnico" segue valendo como o nível de base para registros antigos.
+ * As chaves que saíram seguem com o nível que tinham (registros antigos).
  * Desconhecido: -1 (não passa em nenhum papel mínimo).
  */
 export function nivelPapel(papel: string | null | undefined): number {
-  if (papel === "tecnico") return 0;
+  if (papel && Object.hasOwn(NIVEL_PAPEL_ANTIGO, papel)) return NIVEL_PAPEL_ANTIGO[papel];
   return PAPEIS.find((item) => item.value === papel)?.nivel ?? -1;
 }
 
 /** true se o papel alcança o mínimo exigido. */
-export function papelAlcanca(papel: string | null | undefined, minimo: PapelUsuario | "tecnico"): boolean {
+export function papelAlcanca(papel: string | null | undefined, minimo: PapelUsuario | "tecnico" | "gestor"): boolean {
   const atual = nivelPapel(papel);
   return atual >= 0 && atual >= nivelPapel(minimo);
 }
@@ -123,8 +139,8 @@ export const HISTORICAL_ROLE_RECONCILIATION = [
   },
   {
     historico: "gerente",
-    atual: "gestor",
-    observacao: "Papel gerencial atual absorve as capacidades amplas do gerente historico.",
+    atual: "supervisor",
+    observacao: "O gerente historico virou Gestor; o Gestor saiu na 0196 e quem estava nele passou a Supervisor.",
   },
   {
     historico: "administrador",
@@ -227,43 +243,6 @@ const LABORATORIO: PermissaoUsuario[] = [
 ];
 
 /**
- * Compra (nova, 0146): acompanha o que falta, solicita, conduz e recebe
- * compras. Desde a 0184 (Antonio, 24/11/2026) tem todas as caixinhas de
- * Compras, inclusive "Conduzir a compra inteira": executa todas as etapas do
- * pedido, como substituto de quem aprova, sem parar no ciclo do dia 10.
- */
-const COMPRA: PermissaoUsuario[] = [
-  "cadastros.ver",
-  "insumos.ver",
-  "estoque.ver",
-  "planejamento.ver",
-  "pedido.ver",
-  "compras.ver",
-  "recebimento.ver",
-  "pedido.criar",
-  "pedido.aprovar",
-  "pedido.urgencia",
-  "compras.solicitar",
-  "compras.aprovar",
-  "compras.receber",
-  "compras.cancelar",
-  "compras.conduzir",
-  "recebimento.registrar",
-];
-
-/** Cadastro (nova, 0146): mantém cadastros, insumos e projetos. */
-const CADASTRO: PermissaoUsuario[] = [
-  "cadastros.ver",
-  "cadastros.editar",
-  "projetos.ver",
-  "projetos.editar",
-  "analises.ver",
-  "insumos.ver",
-  "insumos.editar",
-  "estoque.ver",
-];
-
-/**
  * Administrativo (0180): organização, planejamento geral, compras (todas as
  * etapas, inclusive a autorização administrativa e o pagamento) e financeiro.
  * Mesma lista da migration 0180, mais "Definir urgência do pedido" (0183).
@@ -321,7 +300,24 @@ const COORDENADOR: PermissaoUsuario[] = [
   "planejamento.editar",
 ];
 
-const GESTOR: PermissaoUsuario[] = [
+/**
+ * Coordenador de campo / laboratório (0196): o que o Coordenador de projeto
+ * faz na operação (pedido interno, planejamento, lotes, análises e insumos),
+ * sem emitir, cancelar ou ver pessoal de orçamentos, sem editar projetos e sem
+ * aprovar ou cancelar compras.
+ */
+const FORA_DO_COORDENADOR_AREA = new Set<PermissaoUsuario>([
+  "projetos.editar",
+  "orcamentos.emitir",
+  "orcamentos.cancelar",
+  "orcamentos.pessoal",
+  "compras.aprovar",
+  "compras.cancelar",
+]);
+const COORDENADOR_AREA: PermissaoUsuario[] = COORDENADOR.filter((chave) => !FORA_DO_COORDENADOR_AREA.has(chave));
+
+/** Supervisor (0160): nasceu com as caixinhas do antigo Gestor. */
+const SUPERVISOR: PermissaoUsuario[] = [
   ...COORDENADOR,
   "orcamento.parametros.editar",
   "orcamentos.fundos",
@@ -338,19 +334,16 @@ const GESTOR: PermissaoUsuario[] = [
  */
 const DEFAULT_PERMISSIONS_BY_ROLE: Record<PapelUsuario, PermissaoUsuario[]> = {
   laboratorio: LABORATORIO,
-  compra: COMPRA,
-  cadastro: CADASTRO,
   administrativo: ADMINISTRATIVO,
   coordenador: COORDENADOR,
-  gestor: GESTOR,
-  // 0160: nasce com as caixinhas do Gestor; o Admin ajusta em Privilégios.
-  supervisor: GESTOR,
+  coordenador_area: COORDENADOR_AREA,
+  supervisor: SUPERVISOR,
   admin: PERMISSOES.map((permissao) => permissao.key),
 };
 
 export function defaultPermissionsForRole(papel: string): PermissaoUsuario[] {
-  // "tecnico" é o nome antigo de Laboratório (0146).
-  const chave = papel === "tecnico" ? "laboratorio" : papel;
+  // Chave que saiu (0146, 0196): vale a função para onde as pessoas foram.
+  const chave = Object.hasOwn(PAPEL_SUCESSOR, papel) ? PAPEL_SUCESSOR[papel] : papel;
   return DEFAULT_PERMISSIONS_BY_ROLE[chave as PapelUsuario] ?? DEFAULT_PERMISSIONS_BY_ROLE[PAPEL_PADRAO];
 }
 

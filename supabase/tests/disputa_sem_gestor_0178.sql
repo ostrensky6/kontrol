@@ -59,7 +59,9 @@ begin
     update public.perfis
        set nome = 'TS-0178 ' || v_rotulo,
            papel = case v_rotulo
-             when 'admin' then 'admin' when 'sup' then 'supervisor' when 'gestor' then 'gestor'
+             when 'admin' then 'admin' when 'sup' then 'supervisor'
+             -- 0196: o Gestor saiu; quem pede e não decide agora é o Coordenador de campo / laboratório
+             when 'gestor' then 'coordenador_area'
              when 'lab' then 'laboratorio' else 'coordenador' end,
            suspenso = (v_rotulo = 'coordsusp'), senha_provisoria = false,
            -- o Gestor recebe tudo o que precisa para pedir: a recusa é só pela função.

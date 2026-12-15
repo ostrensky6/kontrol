@@ -91,7 +91,7 @@ test("pré-aprovado: o Administrador corrige a função antes de a pessoa entrar
   await page.goto("/usuarios");
   const linha = page.getByRole("row", { name: /Pré-aprovada E2E/ });
   await expect(linha).toContainText("Pré-aprovado");
-  await expect(linha).toContainText("Laboratório");
+  await expect(linha).toContainText("Solicitante");
   await linha.getByRole("button", { name: "Ações de Pré-aprovada E2E" }).click();
   await page.getByRole("menuitem", { name: "Editar" }).click();
   const dialogo = page.getByRole("dialog", { name: "Editar pré-aprovado" });

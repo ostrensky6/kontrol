@@ -42,7 +42,7 @@ begin
     ('00000000-0000-0000-0000-000000000000', v_resp, 'authenticated', 'authenticated', 'ts-0180-resp@example.invalid', now(), now()),
     ('00000000-0000-0000-0000-000000000000', v_admin, 'authenticated', 'authenticated', 'ts-0180-admin@example.invalid', now(), now());
   update public.perfis set papel = 'admin', suspenso = false, senha_provisoria = false where id = v_admin;
-  update public.perfis set papel = 'compra', suspenso = false, senha_provisoria = false, nome = 'TS Responsável' where id = v_resp;
+  update public.perfis set papel = 'laboratorio', suspenso = false, senha_provisoria = false, nome = 'TS Responsável' where id = v_resp; -- 0196: era Compra (saiu)
 
   -- Sem ninguém na função: NULL (avisos vão para o Administrador, como antes)
   if kontrol_private.responsavel_compras('administrativo') is not null then

@@ -58,7 +58,7 @@ export default async function AuditoriaPage({
     return (
       <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8 text-center font-sans">
         <p className="text-muted-foreground">
-          Acesso restrito — a trilha de auditoria é visível para papel gestor ou admin.
+          Acesso restrito — a trilha de auditoria é visível para Supervisor e Administrador.
         </p>
       </main>
     );

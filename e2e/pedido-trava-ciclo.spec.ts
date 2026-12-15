@@ -19,7 +19,7 @@ test.afterEach(async ({ page }) => {
 });
 
 test("pedido do ciclo seguinte trava a formalização com o motivo", async ({ page }) => {
-  await comoCategoria(page, "gestor");
+  await comoCategoria(page, "supervisor");
   await page.goto("/pedido/501");
   await expect(page.getByRole("heading", { name: "Reagente do ciclo seguinte E2E" })).toBeVisible();
   await expect(page.getByTestId("ciclo-pagamento")).toContainText("Ciclo de compras: dezembro/2099");
@@ -66,7 +66,7 @@ test("lista de pedidos segue a mesma regra do ciclo que a tela do pedido", async
   await expect(linha).not.toContainText("Aguardar o ciclo");
 
   // quem não tem a caixinha continua esperando o ciclo abrir
-  await comoCategoria(page, "gestor");
+  await comoCategoria(page, "supervisor");
   await page.goto("/pedido?etapa=administrativo");
   await expect(page.getByRole("row", { name: /Reagente do ciclo seguinte E2E/ })).toContainText("Aguardar o ciclo de dezembro/2099");
 });
@@ -78,7 +78,7 @@ test("Aguardando você mostra o pedido travado no ciclo a quem conduz a compra i
   await expect(aguardando.getByRole("link", { name: /Reagente do ciclo seguinte E2E/ })).toHaveAttribute("href", "/pedido/501");
 
   // o Gestor não tem a caixinha: o pedido só aparece quando o ciclo abrir
-  await comoCategoria(page, "gestor");
+  await comoCategoria(page, "supervisor");
   await page.goto("/suprimentos");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: /Reagente do ciclo seguinte E2E/ })).toHaveCount(0);

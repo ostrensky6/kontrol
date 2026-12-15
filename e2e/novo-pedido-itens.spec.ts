@@ -113,7 +113,7 @@ test("envio que não sai guarda o pedido como rascunho e avisa o que falta", asy
   // sem coordenador (aprovam como substitutos); o Gestor não tem a caixinha
   const baseURL = test.info().project.use.baseURL;
   if (!baseURL) throw new Error("baseURL ausente na configuração do Playwright");
-  await page.context().addCookies([{ name: "kontrol_e2e_papel", value: "gestor", url: baseURL }]);
+  await page.context().addCookies([{ name: "kontrol_e2e_papel", value: "supervisor", url: baseURL }]);
   const titulo = `Reagentes sem coordenador ${Date.now()}`;
   const form = await abrirNovoPedido(page);
   // o Projeto E2E não tem coordenador cadastrado: o envio trava

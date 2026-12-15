@@ -11,7 +11,7 @@ test.afterEach(async ({ page }) => {
 test("Laboratórios e áreas: quem não é Administrador vê por que é só consulta", async ({ page }) => {
   const baseURL = test.info().project.use.baseURL;
   if (!baseURL) throw new Error("baseURL ausente na configuração do Playwright");
-  await page.context().addCookies([{ name: "kontrol_e2e_papel", value: "gestor", url: baseURL }]);
+  await page.context().addCookies([{ name: "kontrol_e2e_papel", value: "supervisor", url: baseURL }]);
   await page.goto("/cadastros/coordenacoes");
   await expect(page.getByTestId("motivo-somente-consulta")).toHaveText(
     "Somente consulta: só o Administrador define quem coordena e aprova cada laboratório ou área. Peça a ele para indicar a coordenação.",

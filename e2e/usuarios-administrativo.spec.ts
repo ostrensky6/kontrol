@@ -31,7 +31,7 @@ test("troca a função na lista e remove o usuário guardando o histórico", asy
   await expect(funcao).toHaveValue("laboratorio");
   const trocar = page.getByRole("dialog", { name: "Trocar a função" });
   await escolherEConferir(funcao, "administrativo", trocar);
-  await expect(trocar).toContainText("Laboratório");
+  await expect(trocar).toContainText("Solicitante");
   await trocar.getByRole("button", { name: "Passar para Administrativo" }).click();
   await expect(page.getByText("Pessoa Lab E2E agora é Administrativo.")).toBeVisible();
   await expect(funcao).toHaveValue("administrativo");

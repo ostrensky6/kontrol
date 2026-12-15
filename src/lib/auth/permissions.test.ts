@@ -124,36 +124,45 @@ describe("permissoes reconciliadas", () => {
 });
 
 describe("seis funções (06/11/2026, migration 0146)", () => {
-  it("substitui as quatro funções por Administrador, Gestor, Laboratório, Compra, Cadastro e Coordenador", async () => {
+  it("as funções de hoje (0196): Solicitante, Administrativo, os dois Coordenadores, Supervisor e Administrador", async () => {
     const { PAPEIS } = await import("./permissions");
-    expect(PAPEIS.map((papel) => papel.label).sort()).toEqual(
-      ["Administrador", "Administrativo", "Cadastro", "Compra", "Coordenador", "Gestor", "Laboratório", "Supervisor"].sort(),
-    );
-    expect(PAPEIS.map((papel) => papel.value)).not.toContain("tecnico");
+    expect(PAPEIS.map((papel) => papel.label)).toEqual([
+      "Solicitante",
+      "Administrativo",
+      "Coordenador de projeto",
+      "Coordenador de campo / laboratório",
+      "Supervisor",
+      "Administrador",
+    ]);
+    for (const saiu of ["tecnico", "compra", "cadastro", "gestor"]) {
+      expect(PAPEIS.map((papel) => papel.value)).not.toContain(saiu);
+    }
   });
 
   it("Laboratório herda exatamente o padrão do antigo Técnico, que segue como apelido", () => {
     expect(defaultPermissionsForRole("tecnico")).toEqual(defaultPermissionsForRole("laboratorio"));
   });
 
-  it("nível: Laboratório = Compra = Cadastro < Coordenador < Gestor < Administrador", async () => {
+  it("nível: Solicitante = Administrativo < coordenadores < Supervisor < Administrador; chaves antigas mantêm o nível", async () => {
     const { nivelPapel, papelAlcanca } = await import("./permissions");
-    expect(nivelPapel("laboratorio")).toBe(nivelPapel("compra"));
-    expect(nivelPapel("compra")).toBe(nivelPapel("cadastro"));
+    expect(nivelPapel("laboratorio")).toBe(nivelPapel("administrativo"));
     expect(nivelPapel("tecnico")).toBe(nivelPapel("laboratorio"));
-    expect(nivelPapel("cadastro")).toBeLessThan(nivelPapel("coordenador"));
+    expect(nivelPapel("compra")).toBe(nivelPapel("laboratorio"));
+    expect(nivelPapel("cadastro")).toBe(nivelPapel("laboratorio"));
+    expect(nivelPapel("laboratorio")).toBeLessThan(nivelPapel("coordenador"));
+    expect(nivelPapel("coordenador_area")).toBe(nivelPapel("coordenador"));
     expect(nivelPapel("coordenador")).toBeLessThan(nivelPapel("gestor"));
     expect(nivelPapel("gestor")).toBeLessThan(nivelPapel("supervisor"));
     expect(nivelPapel("supervisor")).toBeLessThan(nivelPapel("admin"));
     expect(papelAlcanca("supervisor", "gestor")).toBe(true);
+    expect(papelAlcanca("coordenador", "gestor")).toBe(false);
     expect(papelAlcanca("supervisor", "admin")).toBe(false);
     expect(nivelPapel("inventado")).toBe(-1);
-    expect(papelAlcanca("compra", "coordenador")).toBe(false);
-    expect(papelAlcanca("compra", "laboratorio")).toBe(true);
+    expect(papelAlcanca("administrativo", "coordenador")).toBe(false);
     expect(papelAlcanca("inventado", "laboratorio")).toBe(false);
   });
 
-  it("disputa de reserva: decidem Coordenador, Supervisor e Administrador; o Gestor só pede (0178)", async () => {
+  it("disputa de reserva: decidem Coordenador de projeto, Supervisor e Administrador (0178)", async () => {
     const { PAPEIS, PAPEIS_DECIDEM_DISPUTA_RESERVA, decideDisputaReserva, papelAlcanca } = await import("./permissions");
     const decidem = PAPEIS.map((papel) => papel.value).filter((papel) => decideDisputaReserva(papel));
     expect(decidem).toEqual(["coordenador", "supervisor", "admin"]);
@@ -171,41 +180,34 @@ describe("seis funções (06/11/2026, migration 0146)", () => {
     expect(noBanco).toEqual([...PAPEIS_DECIDEM_DISPUTA_RESERVA].sort());
   });
 
-  it("Compra e Cadastro começam só com o que a função faz, sem salário, orçamento ou auditoria", () => {
-    const compra = defaultPermissionsForRole("compra");
-    expect(compra).toEqual(expect.arrayContaining(["compras.ver", "compras.solicitar", "compras.receber", "recebimento.registrar"]));
-    const cadastro = defaultPermissionsForRole("cadastro");
-    expect(cadastro).toEqual(expect.arrayContaining(["cadastros.ver", "cadastros.editar", "insumos.editar", "projetos.editar"]));
-    for (const chave of ["tecnicos.salario.ver", "orcamentos.visualizar", "orcamentos.pessoal", "auditoria.visualizar"] as const) {
-      expect(compra).not.toContain(chave);
-      expect(cadastro).not.toContain(chave);
-    }
+  it("quem estava numa função que saiu recebe o padrão da função para onde foi (0196)", () => {
+    expect(defaultPermissionsForRole("compra")).toEqual(defaultPermissionsForRole("administrativo"));
+    expect(defaultPermissionsForRole("cadastro")).toEqual(defaultPermissionsForRole("administrativo"));
+    expect(defaultPermissionsForRole("gestor")).toEqual(defaultPermissionsForRole("supervisor"));
   });
 
-  it("a migration 0146 grava a mesma marcação inicial de Compra e Cadastro que o app usa", async () => {
-    const { readFileSync } = await import("node:fs");
-    const { join } = await import("node:path");
-    const sql = readFileSync(join(process.cwd(), "supabase/migrations/0146_seis_funcoes.sql"), "utf8");
-    for (const papel of ["compra", "cadastro"]) {
-      const linha = new RegExp(`\\('${papel}', '(\\{[^']+\\})'::jsonb`).exec(sql);
-      expect(linha, papel).not.toBeNull();
-      const gravado = JSON.parse(linha![1]) as Record<string, boolean>;
-      const padrao = new Set(defaultPermissionsForRole(papel));
-      // chave criada depois da 0146 não está na linha dela: no banco, chave ausente vale "não"
-      const criadasDepois = ["pedido.urgencia", "compras.conduzir"]; // 0183, 0184
-      // 0184: a função Compra passou a ter todas as caixinhas de Compras
-      const ligadasDepois = papel === "compra" ? ["pedido.aprovar", "pedido.urgencia", "compras.cancelar", "compras.conduzir"] : [];
-      expect(Object.keys(gravado).sort()).toEqual(PERMISSOES.map((p) => p.key).filter((chave) => !criadasDepois.includes(chave)).sort());
-      for (const [chave, pode] of Object.entries(gravado)) {
-        expect(pode || ligadasDepois.includes(chave), `${papel} ${chave}`).toBe(padrao.has(chave as never));
-      }
-      for (const chave of criadasDepois) expect(padrao.has(chave as never), `${papel} ${chave}`).toBe(ligadasDepois.includes(chave));
+  it("Coordenador de campo / laboratório: a operação do Coordenador de projeto, sem orçamentos, projetos e compras", () => {
+    const area = new Set(defaultPermissionsForRole("coordenador_area"));
+    for (const chave of ["pedido.aprovar", "planejamento.editar", "estoque.lote.gerir", "estoque.descartar_bloquear", "analises.editar", "insumos.editar"] as const) {
+      expect(area.has(chave), chave).toBe(true);
     }
-    // aditiva: troca CHECK, não remove tabela, coluna, RLS nem trigger
+    for (const chave of ["projetos.editar", "orcamentos.emitir", "orcamentos.cancelar", "orcamentos.pessoal", "compras.aprovar", "compras.cancelar", "tecnicos.salario.ver"] as const) {
+      expect(area.has(chave), chave).toBe(false);
+    }
+    for (const chave of area) expect(defaultPermissionsForRole("coordenador"), chave).toContain(chave);
+  });
+
+  it("a migration 0196 guarda backup e não apaga tabela, coluna, RLS nem trigger", () => {
+    const sql = readFileSync("supabase/migrations/0196_funcoes_solicitante_coordenadores.sql", "utf8");
     const semComentarios = sql.replace(/--.*$/gm, "");
-    expect(semComentarios).not.toMatch(/drop\s+(table|column|policy|trigger|function|schema)/i);
+    expect(semComentarios).not.toMatch(/drop\s+(table|column|policy|trigger|schema)/i);
     expect(semComentarios).not.toMatch(/\btruncate\b|disable\s+row\s+level/i);
-    expect(sql).toContain("when 'tecnico' then 0");
+    expect(semComentarios).toContain("create table kontrol_private.backup_0196_perfis");
+    expect(semComentarios).toContain("caixinha(s) mudariam de valor na troca de função");
+    // a categoria nova tira do Coordenador de projeto as mesmas caixinhas que o app
+    for (const chave of ["projetos.editar", "orcamentos.emitir", "orcamentos.cancelar", "orcamentos.pessoal", "compras.aprovar", "compras.cancelar"]) {
+      expect(semComentarios).toContain("'" + chave + "', false");
+    }
   });
 });
 
@@ -213,7 +215,7 @@ describe("Administrativo (13/11/2026, migration 0180)", () => {
   it("é uma função própria, diferente do Administrador do sistema", async () => {
     const { PAPEIS, nivelPapel, papelAlcanca } = await import("./permissions");
     expect(PAPEIS.find((papel) => papel.value === "administrativo")?.label).toBe("Administrativo");
-    expect(nivelPapel("administrativo")).toBe(nivelPapel("compra"));
+    expect(nivelPapel("administrativo")).toBe(nivelPapel("laboratorio"));
     expect(papelAlcanca("administrativo", "coordenador")).toBe(false);
   });
 
@@ -240,33 +242,28 @@ describe("Administrativo (13/11/2026, migration 0180)", () => {
   it("definir a urgência do pedido é só do Administrativo (e do Administrador, que tem tudo)", async () => {
     const { PERMISSOES } = await import("./permissions");
     expect(PERMISSOES.find((p) => p.key === "pedido.urgencia")?.label).toBe("Definir urgência do pedido");
-    for (const papel of ["laboratorio", "cadastro", "coordenador", "gestor"] as const) {
+    for (const papel of ["laboratorio", "coordenador", "coordenador_area", "supervisor"] as const) {
       expect(defaultPermissionsForRole(papel), papel).not.toContain("pedido.urgencia");
     }
     expect(defaultPermissionsForRole("administrativo")).toContain("pedido.urgencia");
-    // 0184: a função Compra tem todas as caixinhas de Compras
-    expect(defaultPermissionsForRole("compra")).toContain("pedido.urgencia");
     expect(defaultPermissionsForRole("admin")).toContain("pedido.urgencia");
   });
 });
 
 describe("Conduzir a compra inteira (24/11/2026, migration 0184)", () => {
-  it("a função Compra tem todas as caixinhas de Compras, como a migration grava", async () => {
-    const { PERMISSOES } = await import("./permissions");
+  it("a 0184 deu à função Compra todas as caixinhas de Compras", () => {
     const sql = readFileSync("supabase/migrations/0184_conduzir_compra_inteira.sql", "utf8");
     const bloco = sql.slice(sql.indexOf("from unnest(array["), sql.indexOf("]::text[]) as k"));
     const da0184 = [...bloco.matchAll(/'([a-z_.]+)'/g)].map((m) => m[1]);
     const deCompras = PERMISSOES.filter((p) => p.modulo === "Compras").map((p) => p.key);
     expect([...da0184].sort()).toEqual([...deCompras].sort());
-    for (const chave of deCompras) expect(defaultPermissionsForRole("compra"), chave).toContain(chave);
   });
 
-  it("só a função Compra (e o Administrador, que tem tudo) nasce conduzindo a compra inteira", () => {
+  it("desde a 0196 (Compra saiu) nenhuma função nasce conduzindo a compra inteira; o Administrador tem tudo", () => {
     expect(PERMISSOES.find((p) => p.key === "compras.conduzir")?.label).toBe("Conduzir a compra inteira");
-    for (const papel of ["laboratorio", "cadastro", "administrativo", "coordenador", "gestor", "supervisor"] as const) {
+    for (const papel of ["laboratorio", "administrativo", "coordenador", "coordenador_area", "supervisor"] as const) {
       expect(defaultPermissionsForRole(papel), papel).not.toContain("compras.conduzir");
     }
-    expect(defaultPermissionsForRole("compra")).toContain("compras.conduzir");
     expect(defaultPermissionsForRole("admin")).toContain("compras.conduzir");
   });
 });
