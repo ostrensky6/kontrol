@@ -38,6 +38,7 @@ export function CampoInput({
   rotuloOrigem,
   preAprovados = [],
   aoEscolherPessoa,
+  anexos = [],
 }: {
   campo: Campo;
   valor: unknown;
@@ -55,6 +56,8 @@ export function CampoInput({
   preAprovados?: PreAprovadoOpcao[];
   /** indica no campo um usuário que já existe */
   aoEscolherPessoa?: (id: string) => void;
+  /** campos `juntoDe` este: desenhados na mesma caixa, sem rótulo próprio */
+  anexos?: { campo: Campo; valor: unknown; erro?: string }[];
 }) {
   const base =
     "mt-1 " +
@@ -74,7 +77,12 @@ export function CampoInput({
   const avisoId = campo.aviso ? `${inputId}-aviso` : undefined;
   const descritoPor = [avisoId, erroId].filter(Boolean).join(" ") || undefined;
   // inativos só aparecem quando já são o valor atual (CAD2-4)
-  const opcoes = (campo.opcoes ?? []).filter((o) => !o.inativo || String(o.value) === v);
+  const opcoesDaLista = (campo.opcoes ?? []).filter((o) => !o.inativo || String(o.value) === v);
+  // lista fixa (sem `opcoesDe`): o valor gravado antes de a lista existir continua
+  // escolhido até alguém trocar; sem isto, salvar o formulário o apagaria
+  const foraDaLista =
+    campo.tipo === "select" && !campo.opcoesDe && v !== "" && !opcoesDaLista.some((o) => String(o.value) === v);
+  const opcoes = foraDaLista ? [...opcoesDaLista, { value: v, label: `${v} (fora da lista)` }] : opcoesDaLista;
 
   if (campo.somenteLeitura) {
     // Calculado no servidor: sem `name`, nada é enviado e o valor não muda.
@@ -241,6 +249,35 @@ export function CampoInput({
         />
       )}
 
+      {foraDaLista && (
+        <p className="mt-1 text-xs text-warning-strong">
+          “{v}” não está mais na lista. Escolha uma das opções.
+        </p>
+      )}
+      {anexos.map((anexo) => {
+        const anexoId = `campo-${anexo.campo.name}`;
+        const valorAnexo = anexo.valor == null ? "" : String(anexo.valor);
+        const comuns = {
+          id: anexoId,
+          name: anexo.campo.name,
+          defaultValue: valorAnexo,
+          placeholder: anexo.campo.placeholder,
+          "aria-label": anexo.campo.label,
+          "aria-invalid": anexo.erro ? (true as const) : undefined,
+          "aria-describedby": anexo.erro ? `${anexoId}-erro` : undefined,
+          className: cn("mt-2", anexo.erro && "border-destructive focus-visible:ring-destructive"),
+        };
+        return (
+          <div key={anexo.campo.name}>
+            {anexo.campo.tipo === "textarea" ? <Textarea {...comuns} rows={2} /> : <Input {...comuns} type="text" />}
+            {anexo.erro && (
+              <p id={`${anexoId}-erro`} className="mt-1 text-xs text-destructive">
+                {anexo.erro}
+              </p>
+            )}
+          </div>
+        );
+      })}
       {campo.aviso && (
         <p id={avisoId} className="mt-1 text-xs text-muted-foreground">
           {campo.aviso}

@@ -32,7 +32,7 @@ describe("selecoes novas respeitam o ciclo de vida dos insumos", () => {
       "...(comAtivo && r.ativo === false ? { inativo: true } : {}),",
     );
     expect(crudSource).toContain(
-      "const opcoes = (campo.opcoes ?? []).filter((o) => !o.inativo || String(o.value) === v);",
+      "const opcoesDaLista = (campo.opcoes ?? []).filter((o) => !o.inativo || String(o.value) === v);",
     );
   });
 });

@@ -27,7 +27,7 @@ import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
 export const dynamic = "force-dynamic";
 
 const COLUNAS_INSUMO =
-  "especificacao, descricao_detalhada, fabricante, codigo_fabricante, justificativa_tr, especificacoes_tr, criterio_aceitabilidade, unidade";
+  "especificacao, descricao_detalhada, fabricante, codigo_fabricante, justificativa_tr, especificacoes_tr, criterio_aceitabilidade, unidade, tipo_embalagem";
 
 type Orcamento = OrcamentoDoDocumento & { fornecedor_id: number | null };
 type Pessoa = { nome: string | null; email: string | null };
@@ -60,7 +60,7 @@ export default async function DocumentoDaFonte({
   const [{ data: itens }, { data: orcamentos }, { data: projetos }, { data: fontes }, { data: pessoas }] = await Promise.all([
     leitura.de("itens do pedido", supabase
       .from("pedidos_internos_itens")
-      .select(`id, tipo, especificacao, quantidade, unidade, volume, modelo, orcamento_previo, insumos(${COLUNAS_INSUMO})`)
+      .select(`id, tipo, especificacao, quantidade, unidade, quantidade_em, volume, modelo, orcamento_previo, insumos(${COLUNAS_INSUMO})`)
       .eq("pedido_interno_id", pedidoId)
       .order("id")),
     leitura.de("orçamentos", supabase

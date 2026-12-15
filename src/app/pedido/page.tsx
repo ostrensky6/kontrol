@@ -96,7 +96,7 @@ const LABEL_MODALIDADE: Record<string, string> = {
 
 // quadro de aprovações (27/11/2026): laboratório, aprovações gravadas e o termo de referência
 const COLUNAS_PEDIDO =
-  "id, titulo, status, fluxo, natureza, area_id, aprovacao_area_em, aprovacao_area_por, aprovacao_financeiro_em, aprovacao_financeiro_por, solicitante, data_necessidade, urgencia, urgencia_justificativa, ciclo_pagamento, tipo_demanda, modalidade_compra, pedido_compra_id, criado_em, coordenador_projeto_nome, coordenador_projeto_email, projetos(nome, coordenador_id, coordenador, coordenador_nome, coordenador_email), pedidos_compra(id, status), pedidos_internos_itens(id, tipo, especificacao, modelo, volume, quantidade, unidade, orcamento_previo, fornecedor_sugerido, recebido_em), pedidos_internos_anexos(id, tipo, url, storage_path), pedidos_internos_aprovacoes(etapa, decisao, responsavel, comentario, status_origem, criado_em)";
+  "id, titulo, status, fluxo, projeto_id, natureza, area_id, aprovacao_area_em, aprovacao_area_por, aprovacao_financeiro_em, aprovacao_financeiro_por, solicitante, data_necessidade, urgencia, urgencia_justificativa, ciclo_pagamento, tipo_demanda, modalidade_compra, pedido_compra_id, criado_em, coordenador_projeto_nome, coordenador_projeto_email, projetos(nome, coordenador_id, coordenador, coordenador_nome, coordenador_email), pedidos_compra(id, status), pedidos_internos_itens(id, tipo, especificacao, modelo, volume, quantidade, unidade, orcamento_previo, fornecedor_sugerido, recebido_em), pedidos_internos_anexos(id, tipo, url, storage_path), pedidos_internos_aprovacoes(etapa, decisao, responsavel, comentario, status_origem, criado_em)";
 // banco ainda sem as colunas novas: a lista abre com o que existia antes
 const COLUNAS_PEDIDO_ANTIGAS =
   "id, titulo, status, solicitante, data_necessidade, urgencia, pedido_compra_id, criado_em, projetos(nome, coordenador), pedidos_compra(id, status), pedidos_internos_itens(id, tipo, especificacao, modelo, volume, quantidade, unidade, orcamento_previo, fornecedor_sugerido, recebido_em), pedidos_internos_anexos(id, tipo)";
@@ -153,7 +153,7 @@ export default async function PedidoPage({
   const supabase = await createClientUntyped();
   const [pedidosFull, projetosFull, podeExcluir, areas, aguardando, usuariosResp, podeConduzir, usuario] = await Promise.all([
     lerPedidos(supabase, COLUNAS_PEDIDO, todosEncerrados),
-    supabase.from("projetos").select("id, nome, coordenador, coordenador_nome, coordenador_email").order("nome"),
+    supabase.from("projetos").select("id, nome, status, coordenador, coordenador_nome, coordenador_email").order("nome"),
     pode("pedido.aprovar"),
     lerAreasPedido(supabase),
     // o banco diz, pela competência de cada um, o que espera este usuário (0173)
@@ -219,6 +219,8 @@ export default async function PedidoPage({
       projeto,
       coordenador,
       solicitante: pedido.solicitante ?? "—",
+      solicitadoEm: formatDate(pedido.criado_em),
+      solicitadoEmIso: String(pedido.criado_em ?? ""),
       necessidade: formatDate(pedido.data_necessidade),
       urgencia: URGENCIA_LABEL[pedido.urgencia ?? "normal"] ?? pedido.urgencia ?? "Normal",
       ciclo: (rotuloCiclo(pedido.ciclo_pagamento) ?? "—") + (cicloTravadoAte ? ` · abre ${rotuloData(cicloTravadoAte)}` : ""),
@@ -325,6 +327,11 @@ export default async function PedidoPage({
             <QuadroAprovacoes
               linhas={linhasQuadro}
               fontes={((fontesQuadro ?? []) as { nome: string }[]).map((f) => f.nome).filter(Boolean)}
+              projetos={((projetos ?? []) as { id: number; nome: string; status?: string | null }[]).map((p) => ({
+                id: p.id,
+                nome: p.nome,
+                status: p.status ?? null,
+              }))}
             />
           ) : (
             <PedidosPorEtapa

@@ -6,6 +6,7 @@ import { createClient, createClientUntyped } from "@/lib/supabase/server";
 import { usuarioAtual } from "@/lib/auth/roles";
 import { pode } from "@/lib/auth/permissao-efetiva";
 import { computarDemandaPlano } from "@/lib/costing/demanda";
+import { unidadeEmEmbalagens } from "@/lib/estoque/tipo-embalagem";
 import { falha, mensagemDoBanco, type EstadoAcao } from "@/lib/erros";
 import type { FormState } from "./cadastros";
 import { dataIsoEmDias } from "@/lib/formatters";
@@ -83,7 +84,7 @@ export async function comprarFaltasDoPlano(_prev: EstadoAcao, formData: FormData
 
   const { data: insumos, error: insumosError } = await supabase
     .from("insumos")
-    .select("id, ativo, custo_unitario, fornecedores!insumos_fornecedor_id_fkey(nome)")
+    .select("id, ativo, custo_unitario, tipo_embalagem, fornecedores!insumos_fornecedor_id_fkey(nome)")
     .in("id", faltas.map((f) => f.insumo_id));
   const infoMap = new Map((insumos ?? []).map((i) => [i.id, i]));
   if (insumosError || faltas.some((f) => infoMap.get(f.insumo_id)?.ativo !== true)) {
@@ -93,6 +94,7 @@ export async function comprarFaltasDoPlano(_prev: EstadoAcao, formData: FormData
   const itens = faltas.map((f) => {
     const info = infoMap.get(f.insumo_id) as {
       custo_unitario?: number | null;
+      tipo_embalagem?: string | null;
       fornecedores?: { nome: string | null } | { nome: string | null }[] | null;
     } | undefined;
     const fornecedor = Array.isArray(info?.fornecedores)
@@ -105,15 +107,15 @@ export async function comprarFaltasDoPlano(_prev: EstadoAcao, formData: FormData
       ? ` Pedido ajustado para ${quantidadePedido} ${unidade} pela quantidade mínima/múltiplo de compra de ${minimoCompra} ${unidade}.`
       : "";
     const custoUnidade = f.custoUnitario ?? info?.custo_unitario ?? null;
-    // Compra em frascos (unidade oficial do estoque): a falta vem na unidade
-    // física e é arredondada para frascos inteiros.
+    // Compra em embalagens fechadas (unidade oficial do estoque): a falta vem na
+    // unidade física e é arredondada para embalagens inteiras (pacote, caixa, frasco...).
     const conteudo = f.quantidadeEmbalagem && f.quantidadeEmbalagem > 0 ? f.quantidadeEmbalagem : null;
     const frascos = conteudo ? Math.ceil(quantidadePedido / conteudo) : null;
     return {
       insumo_id: f.insumo_id,
       especificacao: f.especificacao,
       quantidade: frascos ?? quantidadePedido,
-      unidade: frascos ? `frasco(s) de ${conteudo} ${unidade}`.trim() : f.unidade,
+      unidade: frascos ? unidadeEmEmbalagens(info?.tipo_embalagem, conteudo, unidade) : f.unidade,
       quantidade_em: frascos ? "embalagem" : "unidade",
       conteudo_embalagem: conteudo,
       orcamento_previo: custoUnidade == null ? null : frascos && conteudo ? custoUnidade * conteudo : custoUnidade,
@@ -149,8 +151,8 @@ export async function adicionarItemPedido(_prev: FormState, formData: FormData):
     return { ok: false, message: "Escolha o insumo e informe uma quantidade maior que zero." };
   }
   const supabase = await createClient();
-  // Compra em frascos: com embalagem cadastrada, a quantidade digitada é de
-  // frascos e o volume de cada um vem do cadastro (ajustável na chegada).
+  // Compra em embalagens fechadas: com embalagem cadastrada, a quantidade digitada
+  // é de embalagens e o conteúdo de cada uma vem do cadastro (ajustável na chegada).
   const { data: insumoRaw, error: insumoError } = await supabase
     .from("insumos")
     .select("quantidade_embalagem, ativo")
@@ -162,7 +164,7 @@ export async function adicionarItemPedido(_prev: FormState, formData: FormData):
   }
   const conteudo = Number(insumo?.quantidade_embalagem) > 0 ? Number(insumo?.quantidade_embalagem) : null;
   if (conteudo && !Number.isInteger(quantidade)) {
-    return { ok: false, message: "Informe a quantidade em frascos inteiros." };
+    return { ok: false, message: "Informe a quantidade em embalagens inteiras." };
   }
   const { error } = await supabase.from("pedidos_compra_itens").insert({
     pedido_id,

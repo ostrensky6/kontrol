@@ -32,6 +32,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { ModeloQuantidadeLote } from "@/lib/estoque/baixa";
+import { nomeEmbalagem, nomeEmbalagemVariavel } from "@/lib/estoque/tipo-embalagem";
 
 type Acao = (fd: FormData) => Promise<{ ok: boolean; message?: string }>;
 type ActionState = (prev: FormState, fd: FormData) => Promise<FormState>;
@@ -42,6 +43,7 @@ export function LoteAcoes({
   status,
   quantidadeAtual,
   unidade,
+  tipoEmbalagem,
   critico,
   validade = null,
   rotuloBaixa = "Dar baixa",
@@ -65,6 +67,8 @@ export function LoteAcoes({
   status: string;
   quantidadeAtual: number;
   unidade: string;
+  /** tipo de embalagem do cadastro do insumo (pacote, caixa, frasco...) */
+  tipoEmbalagem?: string | null;
   critico: boolean;
   /** validade efetiva (aaaa-mm-dd) */
   validade?: string | null;
@@ -253,6 +257,7 @@ export function LoteAcoes({
         <DarBaixaDialog
           lotes={[{ id: loteId, codigoLote, validade, quantidadeAtual, reservado, modeloQuantidade, status }]}
           unidade={unidade}
+          tipoEmbalagem={tipoEmbalagem}
           triggerLabel={rotuloBaixa}
           triggerClassName={compacto ? `${btn} border border-border text-foreground hover:bg-muted` : `${btn} text-danger-strong hover:bg-danger-soft`}
         />
@@ -375,13 +380,13 @@ export function LoteAcoes({
                   ? "Informe a justificativa do descarte. O saldo será zerado."
                 : modal === "excluir"
                   ? "Para lote lançado por engano. Apaga o lote com as movimentações, reservas, contagens e códigos dele; saldos e relatórios passados mudam. Não pode ser desfeito; a auditoria guarda o que foi apagado e o motivo."
-                  : `Informe o saldo contado no inventário. Saldo atual: ${quantidadeAtual} ${emEmbalagens ? "frasco(s)" : unidade}.`}
+                  : `Informe o saldo contado no inventário. Saldo atual: ${quantidadeAtual} ${emEmbalagens ? nomeEmbalagemVariavel(tipoEmbalagem) : unidade}.`}
             </DialogDescription>
           </DialogHeader>
           {modal === "ajuste" && (
             <div>
               <label htmlFor={`lote-${loteId}-saldo-contado`} className="block text-xs font-medium text-muted-foreground">
-                Saldo contado{emEmbalagens ? " (frascos inteiros)" : ""}
+                Saldo contado{emEmbalagens ? ` (número inteiro de ${nomeEmbalagem(tipoEmbalagem, 2)})` : ""}
                 <span className="text-danger-strong"> *</span>
               </label>
               <input

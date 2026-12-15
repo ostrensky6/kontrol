@@ -275,16 +275,12 @@ export function faixasCobertura(itens: readonly InsumoDecisao[]): FaixaCobertura
 
 export type ValorCategoria = { categoria: string; valor: number };
 
-/** Onde está o dinheiro parado: valor em estoque por categoria (as maiores). */
-export function valorPorCategoria(
-  itens: readonly InsumoDecisao[],
-  campo: "categoriaCurta" | "categoriaCompra",
-  limite = 8,
-): ValorCategoria[] {
+/** Onde está o dinheiro parado: valor em estoque por categoria curta (as maiores). */
+export function valorPorCategoria(itens: readonly InsumoDecisao[], limite = 8): ValorCategoria[] {
   const mapa = new Map<string, number>();
   for (const item of itens) {
     if (!(item.valorEstoque > 0)) continue;
-    mapa.set(item[campo], (mapa.get(item[campo]) ?? 0) + item.valorEstoque);
+    mapa.set(item.categoriaCurta, (mapa.get(item.categoriaCurta) ?? 0) + item.valorEstoque);
   }
   return [...mapa.entries()]
     .map(([categoria, valor]) => ({ categoria, valor }))
@@ -652,7 +648,7 @@ export function montarAlertas({
     },
     {
       chave: "varios-abertos",
-      titulo: "Mais de um frasco aberto",
+      titulo: "Mais de uma embalagem aberta",
       descricao: "O mesmo insumo com vários lotes abertos ao mesmo tempo. Terminar um antes de abrir outro.",
       tom: "ambar",
       itens: variosAbertos.map(([insumoId, abertos]) => ({

@@ -20,6 +20,7 @@ import {
   visaoDoEstoque,
 } from "@/lib/estoque/visao-estoque";
 import { hrefFichaInsumo } from "@/lib/estoque/ficha-insumo-rota";
+import { nomeEmbalagemVariavel } from "@/lib/estoque/tipo-embalagem";
 import {
   filtroEstoqueValido,
   montarEstoqueDisponivel,
@@ -62,7 +63,7 @@ type LoteEstoqueDb = LoteDbBaixa & {
   insumo_id: number;
   conteudo_embalagem_snapshot?: number | null;
   recebido_por_id?: string | null;
-  insumos: { especificacao: string | null; unidade: string | null; categoria_compra: string | null } | null;
+  insumos: { especificacao: string | null; unidade: string | null; categoria_compra: string | null; tipo_embalagem?: string | null } | null;
 };
 
 const decimalConsumo = new Intl.NumberFormat("en-US", { useGrouping: false, maximumSignificantDigits: 21 });
@@ -134,7 +135,7 @@ export default async function EstoquePage({
     lerTudo<Record<string, unknown>>((de, ate) =>
       supabaseSemTipos
         .from("lotes_estoque")
-        .select("id, insumo_id, codigo_lote, validade, validade_apos_abertura, quantidade_atual, status, modelo_quantidade, conteudo_embalagem_snapshot, recebido_por_id, insumos(especificacao, unidade, categoria_compra)")
+        .select("id, insumo_id, codigo_lote, validade, validade_apos_abertura, quantidade_atual, status, modelo_quantidade, conteudo_embalagem_snapshot, recebido_por_id, insumos(especificacao, unidade, categoria_compra, tipo_embalagem)")
         .not("status", "in", "(consumido,descartado)")
         .order("validade", { nullsFirst: false })
         .order("id")
@@ -208,6 +209,7 @@ export default async function EstoquePage({
     return {
       ...linha,
       unidadeFisica: s?.unidade ?? "",
+      tipoEmbalagem: (s as { tipo_embalagem?: string | null } | undefined)?.tipo_embalagem ?? null,
       embalagemFechada: s?.modelo_quantidade === "EMBALAGEM_FECHADA",
       lotesBaixa: lotesBaixaPorInsumo.get(linha.insumoId) ?? [],
     };
@@ -239,8 +241,9 @@ export default async function EstoquePage({
       especificacao: ins?.especificacao ?? "—",
       unidade:
         baixa.modeloQuantidade === "EMBALAGEM_FECHADA"
-          ? `frasco(s)${l.conteudo_embalagem_snapshot ? ` de ${formatNumber(l.conteudo_embalagem_snapshot)} ${ins?.unidade ?? ""}`.trimEnd() : ""}`
+          ? `${nomeEmbalagemVariavel(ins?.tipo_embalagem)}${l.conteudo_embalagem_snapshot ? ` de ${formatNumber(l.conteudo_embalagem_snapshot)} ${ins?.unidade ?? ""}`.trimEnd() : ""}`
           : ins?.unidade ?? "",
+      tipoEmbalagem: ins?.tipo_embalagem ?? null,
       codigoLote: l.codigo_lote ?? "—",
       validade: baixa.validade ? formatDate(baixa.validade) : "—",
       validadeIso: baixa.validade,

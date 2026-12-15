@@ -64,7 +64,7 @@ type CompraFormalItemRaw = {
   quantidade_recebida: number | null;
   quantidade_em: string | null;
   conteudo_embalagem: number | null;
-  insumos: { especificacao: string | null; unidade: string | null; codigo_fabricante?: string | null } | null;
+  insumos: { especificacao: string | null; unidade: string | null; codigo_fabricante?: string | null; tipo_embalagem?: string | null } | null;
   pedidos_compra: {
     id: number;
     status: string;
@@ -89,7 +89,7 @@ export default async function RecebimentoPage() {
     leitura.de("insumos", supabase.from("insumos").select("id, especificacao, unidade, codigo_fabricante").eq("ativo", true).order("especificacao")),
     supabase
       .from("pedidos_compra_itens")
-      .select("id, pedido_id, insumo_id, quantidade, quantidade_recebida, quantidade_em, conteudo_embalagem, insumos(especificacao, unidade, codigo_fabricante), pedidos_compra!pedidos_compra_itens_pedido_id_fkey!inner(id, status, projeto, compra_origem_id, fornecedores(nome))")
+      .select("id, pedido_id, insumo_id, quantidade, quantidade_recebida, quantidade_em, conteudo_embalagem, insumos(especificacao, unidade, codigo_fabricante, tipo_embalagem), pedidos_compra!pedidos_compra_itens_pedido_id_fkey!inner(id, status, projeto, compra_origem_id, fornecedores(nome))")
       .is("pedido_interno_item_id", null)
       .order("id", { ascending: false }),
     pode("compras.receber"),
@@ -179,7 +179,7 @@ export default async function RecebimentoPage() {
       pedidoId: item.pedido_id,
       especificacao: insumo?.especificacao ?? `Insumo #${item.insumo_id}`,
       quantidade: Number(item.quantidade),
-      quantidadeRotulo: rotuloQuantidadeItem(item, insumo?.unidade),
+      quantidadeRotulo: rotuloQuantidadeItem(item, insumo),
       quantidadeRecebida: recebido,
       compraFormalId: item.pedido_id,
       unidade: insumo?.unidade ?? null,
@@ -201,6 +201,7 @@ export default async function RecebimentoPage() {
             unidade: insumo?.unidade ?? null,
             emFrascos: emFrascos(item),
             conteudoEmbalagem: item.conteudo_embalagem == null ? null : Number(item.conteudo_embalagem),
+            tipoEmbalagem: insumo?.tipo_embalagem ?? null,
           }
         : null,
     };

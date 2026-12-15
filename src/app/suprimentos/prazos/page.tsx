@@ -73,7 +73,7 @@ export default async function PrazosCompraPage() {
   const { data, error } = await supabase
     .from("pedidos_internos")
     .select(
-      "id, criado_em, enviado_validacao_em, modalidade_compra, instituicao_destino, pedidos_internos_itens(insumo_id, recebido_em, insumos(especificacao, categoria_compra))",
+      "id, criado_em, enviado_validacao_em, modalidade_compra, instituicao_destino, pedidos_internos_itens(insumo_id, recebido_em, insumos(especificacao, nome_item))",
     )
     .not("status", "eq", "cancelado")
     .order("criado_em", { ascending: false })

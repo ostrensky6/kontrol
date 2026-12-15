@@ -2,7 +2,13 @@
 
 import { useMemo, useState } from "react";
 
+import {
+  atendeFiltroCategoriaCurta,
+  categoriaCurtaDaLista,
+  opcoesFiltroCategoriaCurta,
+} from "@/lib/cadastros/categorias-curtas";
 import type { EstoqueParaPedido } from "@/lib/estoque/estoque-para-pedido";
+import { nomeEmbalagem } from "@/lib/estoque/tipo-embalagem";
 import { formatNumber } from "@/lib/formatters";
 import { acharPorCodigoFabricante, marcaComCodigo, rotuloCodigoFabricante } from "@/lib/pedido/codigo-fabricante";
 import { ehItemNovo } from "@/lib/pedido/item-novo";
@@ -10,8 +16,8 @@ import { ehItemNovo } from "@/lib/pedido/item-novo";
 export type PedidoItemCatalogo = {
   id: number;
   especificacao: string | null;
+  /** Categoria curta do insumo (campo "Natureza/Rubrica"): é por ela que o pedido filtra. */
   nomeItem?: string | null;
-  categoriaCompra?: string | null;
   tipoInsumo?: string | null;
   unidade: string | null;
   /** Marca do cadastro do insumo. */
@@ -19,9 +25,11 @@ export type PedidoItemCatalogo = {
   /** Número de catálogo / part number: identifica o produto sem ambiguidade. */
   codigoFabricante?: string | null;
   custoUnitario?: number | null;
-  /** Insumo contado em frascos fechados (0123): item em frascos, preço por frasco. */
+  /** Insumo contado em embalagens fechadas (0123): item em embalagens, preço por embalagem. */
   emFrascos?: boolean;
   conteudoEmbalagem?: number | null;
+  /** Tipo de embalagem do cadastro (0192): pacote, caixa, frasco... Sem ele, "embalagem". */
+  tipoEmbalagem?: string | null;
   custoEmbalagem?: number | null;
   unidades?: string[];
   modelos?: string[];
@@ -172,15 +180,12 @@ export function PedidoItemCamposAssistidos({
     () => catalogo.find((item) => String(item.id) === insumoId) ?? null,
     [catalogo, insumoId],
   );
-  const categorias = useMemo(
-    () => uniq(catalogo.map((item) => item.tipoInsumo ?? item.nomeItem ?? item.categoriaCompra)),
-    [catalogo],
-  );
+  // Só a categoria curta filtra (relatório de 14/12/2026): antes o filtro
+  // misturava tipo técnico, categoria curta e categoria de compra, e o insumo
+  // só aparecia para quem acertasse a grafia de quem cadastrou.
+  const categorias = useMemo(() => opcoesFiltroCategoriaCurta(catalogo.map((item) => item.nomeItem)), [catalogo]);
   const catalogoFiltrado = useMemo(
-    () =>
-      categoriaFiltro
-        ? catalogo.filter((item) => [item.tipoInsumo, item.nomeItem, item.categoriaCompra].includes(categoriaFiltro))
-        : catalogo,
+    () => catalogo.filter((item) => atendeFiltroCategoriaCurta(item.nomeItem, categoriaFiltro)),
     [catalogo, categoriaFiltro],
   );
   const unidadeOptions = uniq([selecionado?.unidade, ...(selecionado?.unidades ?? []), unidade, ...unidadesPadrao]);
@@ -223,8 +228,9 @@ export function PedidoItemCamposAssistidos({
     setModelo(insumo.codigoFabricante ? marcaComCodigo(insumo.fabricante, insumo.codigoFabricante) : insumo.modelos?.[0] ?? "");
     setFornecedor(insumo.fornecedores?.[0] ?? "");
     if (insumo.emFrascos) {
-      // O banco grava o item em frascos; quantidade e preço seguem o frasco.
-      setUnidade("frasco");
+      // O banco grava o item em embalagens fechadas; quantidade e preço seguem a embalagem,
+      // com o nome que o cadastro do insumo dá a ela (pacote, caixa, frasco...).
+      setUnidade(nomeEmbalagem(insumo.tipoEmbalagem, 1));
       setVolume(`${insumo.conteudoEmbalagem} ${insumo.unidade}`);
       setOrcamento(insumo.custoEmbalagem ?? "");
       return;
@@ -268,12 +274,12 @@ export function PedidoItemCamposAssistidos({
       </div>
       <input type="hidden" name="insumo_id" value={insumoId} />
       <div className={span.categoria}>
-        <label htmlFor={ids.categoria} className="block text-xs text-muted-foreground/80">Filtro</label>
+        <label htmlFor={ids.categoria} className="block text-xs text-muted-foreground/80">Categoria</label>
         <select id={ids.categoria} value={categoriaFiltro} onChange={(event) => setCategoriaFiltro(event.target.value)} className={inputCls}>
           <option value="">Todas as categorias</option>
           {categorias.map((categoria) => (
-            <option key={categoria} value={categoria}>
-              {categoria}
+            <option key={categoria.value} value={categoria.value}>
+              {categoria.label}
             </option>
           ))}
         </select>
@@ -487,7 +493,7 @@ function rotuloInsumo(insumo: PedidoItemCatalogo) {
     insumo.especificacao ?? insumo.nomeItem ?? `Insumo #${insumo.id}`,
     rotuloCodigoFabricante(insumo.codigoFabricante),
     insumo.tipoInsumo,
-    insumo.categoriaCompra,
+    categoriaCurtaDaLista(insumo.nomeItem) ?? insumo.nomeItem,
   ]).join(" | ");
   return insumo.sinonimos?.length ? `${base} | também: ${insumo.sinonimos.join(", ")}` : base;
 }

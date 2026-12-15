@@ -8,7 +8,9 @@ import {
   TECH_ID_HEADER,
   TECH_SUFFIX,
 } from "@/lib/cadastros/importacao";
+import { CATEGORIAS_CURTAS } from "@/lib/cadastros/categorias-curtas";
 import { projetarQuantidadeInsumos, type LoteInsumo } from "@/lib/cadastros/insumos";
+import { OPCOES_TIPO_EMBALAGEM } from "@/lib/estoque/tipo-embalagem";
 import { VALOR_MASCARADO, estaMascarado } from "@/lib/cadastros/mascara";
 import { lerLinhasCadastro } from "@/lib/cadastros/salario";
 import { podeVerSalario } from "@/lib/auth/permissao-efetiva";
@@ -188,7 +190,9 @@ export function instrucoesImportacao(cadastros: CadastroConfig[]): string[] {
     "• Números aceitam o formato brasileiro (1.234,56) e datas aceitam dd/mm/aaaa.",
     `• Insumos: a coluna "${QUANTIDADE_INSUMO_LABEL}" só vale para itens novos e cria o estoque inicial (número inteiro de embalagens). Para itens existentes ela é ignorada; entradas e baixas são feitas em Estoque.`,
     `• Insumos: na coluna "${CODIGOS_BARRAS_LABEL}" separe vários códigos por ponto e vírgula. A importação só acrescenta códigos; para tirar um código, edite o insumo no Kontrol. Código já vinculado a outro insumo é ignorado com aviso.`,
-    '• Insumos: "Categoria de compra" é a prioridade da compra e aceita só Crítico, Operacional ou Eventual. O tipo do material (Plástico, EPI, Reagente molecular…) vai em "Natureza/Rubrica". Valor fora da lista não trava a linha: ela entra e o campo fica em branco, com aviso.',
+    `• Insumos: "Natureza/Rubrica" é a categoria do material e aceita só as da lista: ${CATEGORIAS_CURTAS.join(", ")}. "Tipo de embalagem" também é de lista (${OPCOES_TIPO_EMBALAGEM.map((opcao) => opcao.label).join(", ")}). Valor fora da lista não trava a linha: ela entra e o campo fica em branco, com aviso.`,
+    '• Insumos: a coluna "Categoria de compra" (Crítico, Operacional, Eventual) saiu do cadastro em 15/12/2026. Se ela vier na planilha, é ignorada.',
+    '• Insumos: o fornecedor que já está no Kontrol vai em "Fornecedor"; o que ainda não está, com o contato, vai em "Fornecedor fora da lista (empresa e contato)".',
     '• Fornecedor que ainda não existe no Kontrol fica em branco, com aviso. Para já ligar, acrescente uma aba "Fornecedores" (coluna "Razão social / nome") na mesma planilha: ela é importada antes dos insumos.',
     '• Colunas terminadas em "ID" e colunas ocultas são técnicas: não as altere.',
     "",

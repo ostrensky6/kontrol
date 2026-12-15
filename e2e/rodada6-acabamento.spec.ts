@@ -69,6 +69,6 @@ test("Dar baixa marca quantidade e motivo como obrigatórios", async ({ page }) 
   await page.getByRole("button", { name: "Dar baixa" }).click();
   const dialogo = page.getByRole("dialog");
   await expect(dialogo.getByText(/são obrigatórios/)).toBeVisible();
-  await expect(dialogo.locator("label", { hasText: "Frascos a baixar" })).toContainText("*");
+  await expect(dialogo.locator("label", { hasText: "Embalagens a baixar" })).toContainText("*");
   await expect(dialogo.locator("label", { hasText: "Motivo" }).first()).toContainText("*");
 });

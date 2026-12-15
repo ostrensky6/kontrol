@@ -8,6 +8,7 @@ import { CriarPorBotao } from "@/components/common/CriarPorBotao";
 import { Campo } from "@/components/common/Campo";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { nomeEmbalagemVariavel } from "@/lib/estoque/tipo-embalagem";
 import { formatDate, formatNumber } from "@/lib/formatters";
 import { descreverDiferencaInventario, unidadeDoLote, type LoteUnidade } from "@/lib/inventario/contagem";
 import {
@@ -26,7 +27,7 @@ export const dynamic = "force-dynamic";
 
 type LoteDaContagem = LoteUnidade & {
   codigo_lote: string | null;
-  insumos: { especificacao: string | null; unidade: string | null } | null;
+  insumos: { especificacao: string | null; unidade: string | null; tipo_embalagem?: string | null } | null;
 };
 
 type ContagemRow = {
@@ -59,7 +60,7 @@ type ContagemAberta = {
   insumos: ContagemRow["insumos"] | ContagemRow["insumos"][];
 };
 
-/** O que foi contado e em que unidade: lote ("frasco(s) de 1000 Un") ou insumo inteiro (frascos fechados). */
+/** O que foi contado e em que unidade: lote ("pacote(s) de 1000 Un") ou insumo inteiro (embalagens fechadas). */
 function descreverAlvo(c: {
   lote_id: number | null;
   lotes_estoque: unknown;
@@ -71,14 +72,15 @@ function descreverAlvo(c: {
     return {
       lote: lote?.codigo_lote ? `#${c.lote_id} · ${lote.codigo_lote}` : `#${c.lote_id}`,
       insumo: insumo?.especificacao ?? null,
-      unidade: unidadeDoLote(lote, insumo?.unidade ?? null),
+      unidade: unidadeDoLote(lote, insumo?.unidade ?? null, insumo?.tipo_embalagem),
     };
   }
-  const insumo = firstRelation(c.insumos as { especificacao: string | null } | { especificacao: string | null }[] | null);
-  return { lote: "todos os lotes", insumo: insumo?.especificacao ?? null, unidade: "frasco(s)" };
+  type InsumoContado = { especificacao: string | null; tipo_embalagem?: string | null };
+  const insumo = firstRelation(c.insumos as InsumoContado | InsumoContado[] | null);
+  return { lote: "todos os lotes", insumo: insumo?.especificacao ?? null, unidade: nomeEmbalagemVariavel(insumo?.tipo_embalagem) };
 }
 
-const LOTE_SELECT = "codigo_lote, modelo_quantidade, conteudo_embalagem_snapshot, unidade_fisica_snapshot, insumos(especificacao, unidade)";
+const LOTE_SELECT = "codigo_lote, modelo_quantidade, conteudo_embalagem_snapshot, unidade_fisica_snapshot, insumos(especificacao, unidade, tipo_embalagem)";
 
 function firstRelation<T>(value: T | T[] | null | undefined): T | null {
   return Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
@@ -99,12 +101,12 @@ export default async function InventarioPage() {
     leitura.de("locais", supabase.from("locais").select("id, nome").order("nome")),
     leitura.de("lotes", supabase
       .from("lotes_estoque")
-      .select("id, insumo_id, status, codigo_lote, quantidade_atual, local_id, modelo_quantidade, conteudo_embalagem_snapshot, unidade_fisica_snapshot, locais(nome), insumos(especificacao, unidade)")
+      .select("id, insumo_id, status, codigo_lote, quantidade_atual, local_id, modelo_quantidade, conteudo_embalagem_snapshot, unidade_fisica_snapshot, locais(nome), insumos(especificacao, unidade, tipo_embalagem)")
       .not("status", "in", "(consumido,descartado)")
       .order("id", { ascending: false })),
     leitura.de("contagens do inventário", supabase
       .from("inventario_contagens")
-      .select(`id, ciclo_id, lote_id, insumo_id, quantidade_sistema, quantidade_contada, divergencia, justificativa, ajuste_aplicado, contado_em, inventario_ciclos(nome), locais(nome), lotes_estoque(${LOTE_SELECT}), insumos(especificacao)`)
+      .select(`id, ciclo_id, lote_id, insumo_id, quantidade_sistema, quantidade_contada, divergencia, justificativa, ajuste_aplicado, contado_em, inventario_ciclos(nome), locais(nome), lotes_estoque(${LOTE_SELECT}), insumos(especificacao, tipo_embalagem)`)
       .order("contado_em", { ascending: false })
       .limit(25)),
     // insumos contados em embalagens fechadas: contagem sem lote
@@ -120,7 +122,7 @@ export default async function InventarioPage() {
   const { data: contagensAbertas } = idsAbertos.length
     ? await leitura.de("contagens do inventário", supabase
         .from("inventario_contagens")
-        .select(`id, ciclo_id, lote_id, insumo_id, quantidade_sistema, quantidade_contada, divergencia, ajuste_aplicado, lotes_estoque(${LOTE_SELECT}), insumos(especificacao)`)
+        .select(`id, ciclo_id, lote_id, insumo_id, quantidade_sistema, quantidade_contada, divergencia, ajuste_aplicado, lotes_estoque(${LOTE_SELECT}), insumos(especificacao, tipo_embalagem)`)
         .in("ciclo_id", idsAbertos))
     : { data: [] as ContagemAberta[] };
   const abertas = (contagensAbertas ?? []) as unknown as ContagemAberta[];
@@ -157,8 +159,8 @@ export default async function InventarioPage() {
     const localRaw = lote.locais as { nome: string | null } | { nome: string | null }[] | null;
     const local = Array.isArray(localRaw) ? (localRaw[0] ?? null) : localRaw;
     const insumoRaw = lote.insumos as
-      | { especificacao: string | null; unidade: string | null }
-      | { especificacao: string | null; unidade: string | null }[]
+      | { especificacao: string | null; unidade: string | null; tipo_embalagem?: string | null }
+      | { especificacao: string | null; unidade: string | null; tipo_embalagem?: string | null }[]
       | null;
     const insumo = Array.isArray(insumoRaw) ? (insumoRaw[0] ?? null) : insumoRaw;
 
@@ -169,8 +171,8 @@ export default async function InventarioPage() {
       localId: lote.local_id == null ? null : Number(lote.local_id),
       localNome: local?.nome ?? null,
       insumoDescricao: insumo?.especificacao ?? null,
-      // mesma unidade do Controle de Estoque ("frasco(s) de 1000 Un")
-      unidade: unidadeDoLote(lote as LoteUnidade, insumo?.unidade ?? null),
+      // mesma unidade do Controle de Estoque ("pacote(s) de 1000 Un")
+      unidade: unidadeDoLote(lote as LoteUnidade, insumo?.unidade ?? null, insumo?.tipo_embalagem),
     };
   });
   const fechadasPorInsumo = new Map<number, number>();

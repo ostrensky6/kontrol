@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   FILTROS_AVISO,
-  FILTROS_CRITICIDADE,
   FILTROS_SITUACAO_CONTROLE,
   VISOES_SITUACAO,
   avisosDoInsumo,
@@ -34,7 +33,6 @@ const aviso = (dados: Partial<AvisoDb> & { id: number }): AvisoDb => ({
 const insumo = (dados: Partial<InsumoParaControle> & { insumoId: number }): InsumoParaControle => ({
   especificacao: `Insumo ${dados.insumoId}`,
   sinais: [],
-  categoriaCompra: "operacional",
   avisos: [],
   ...dados,
 });
@@ -86,17 +84,17 @@ describe("filtro pelos avisos: pendentes, tratados e sem aviso", () => {
   });
 });
 
-describe("os quatro filtros da visão por insumo", () => {
+describe("os três filtros da visão por insumo", () => {
   const itens = [
-    insumo({ insumoId: 1, especificacao: "Mix PCR", sinais: ["sem_disponivel", "reposicao"], categoriaCompra: "critico", avisos: [{ status: "nao_lida" }] }),
-    insumo({ insumoId: 2, especificacao: "Etanol 70%", sinais: ["vencendo"], categoriaCompra: "operacional", avisos: [{ status: "lida" }] }),
-    insumo({ insumoId: 3, especificacao: "Kit extração", sinais: [], categoriaCompra: "eventual" }),
+    insumo({ insumoId: 1, especificacao: "Mix PCR", sinais: ["sem_disponivel", "reposicao"], avisos: [{ status: "nao_lida" }] }),
+    insumo({ insumoId: 2, especificacao: "Etanol 70%", sinais: ["vencendo"], avisos: [{ status: "lida" }] }),
+    insumo({ insumoId: 3, especificacao: "Kit extração", sinais: [] }),
   ];
-  const base = { busca: "", situacao: "todos", criticidade: "todos", avisos: "todos" };
+  const base = { busca: "", situacao: "todos", avisos: "todos" };
   const ids = (filtros: Partial<typeof base>) => filtrarInsumosDoControle(itens, { ...base, ...filtros }).map((i) => i.insumoId);
 
   it("situação: Nunca recebido tem filtro próprio e fica fora de Em dia e de Precisa de atenção", () => {
-    const comNunca = [...itens, insumo({ insumoId: 4, especificacao: "Tampão novo", sinais: [], nuncaRecebido: true, categoriaCompra: "operacional" })];
+    const comNunca = [...itens, insumo({ insumoId: 4, especificacao: "Tampão novo", sinais: [], nuncaRecebido: true })];
     const idsDe = (situacao: string) => filtrarInsumosDoControle(comNunca, { ...base, situacao }).map((i) => i.insumoId);
     expect(idsDe("nunca_recebido")).toEqual([4]);
     expect(idsDe("ok")).toEqual([3]);
@@ -114,20 +112,14 @@ describe("os quatro filtros da visão por insumo", () => {
     expect(ids({ situacao: "ok" })).toEqual([3]);
   });
 
-  it("criticidade usa a categoria de compra do cadastro", () => {
-    expect(FILTROS_CRITICIDADE.map((f) => f.valor)).toEqual(["todos", "critico", "operacional", "eventual"]);
-    expect(ids({ criticidade: "critico" })).toEqual([1]);
-    expect(ids({ criticidade: "eventual" })).toEqual([3]);
-  });
-
   it("busca pelo nome ou pelo número; os filtros somam", () => {
     expect(ids({ busca: "etanol" })).toEqual([2]);
     expect(ids({ busca: "3" })).toEqual([3]);
     expect(ids({ situacao: "atencao", avisos: "pendentes" })).toEqual([1]);
     expect(ids({ situacao: "atencao", avisos: "tratados" })).toEqual([2]);
     expect(ids({ avisos: "sem_aviso" })).toEqual([3]);
-    // negativa: crítico em dia não existe nesta lista
-    expect(ids({ situacao: "ok", criticidade: "critico" })).toEqual([]);
+    // negativa: em dia com aviso pendente não existe nesta lista
+    expect(ids({ situacao: "ok", avisos: "pendentes" })).toEqual([]);
   });
 
   it("a lista abre em Precisa de atenção, e valor desconhecido na URL volta ao padrão", () => {

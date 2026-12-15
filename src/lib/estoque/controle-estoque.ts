@@ -88,19 +88,9 @@ export function insumoAtendeAvisos(avisos: readonly Pick<AvisoInsumo, "status">[
   }
 }
 
-/** Criticidade é a categoria de compra do cadastro do insumo. */
-export const FILTROS_CRITICIDADE = [
-  { valor: "todos", rotulo: "Todas" },
-  { valor: "critico", rotulo: "Crítico" },
-  { valor: "operacional", rotulo: "Operacional" },
-  { valor: "eventual", rotulo: "Eventual" },
-] as const;
-
-export type FiltroCriticidade = (typeof FILTROS_CRITICIDADE)[number]["valor"];
-
-export function insumoAtendeCriticidade(categoriaCompra: string | null | undefined, filtro: string): boolean {
-  return filtro === "todos" || categoriaCompra === filtro;
-}
+// O filtro de criticidade (a "Categoria de compra" do cadastro: crítico,
+// operacional, eventual) saiu em 15/12/2026 junto com o campo, a pedido do
+// relatório de 14/12: só a categoria curta classifica o insumo.
 
 /** Filtro de situação da visão por insumo. Abre em "Precisa de atenção". */
 export const FILTROS_SITUACAO_CONTROLE = [
@@ -132,19 +122,17 @@ export type InsumoParaControle = {
   sinais: readonly SinalInsumo[];
   /** nunca teve lote: não é "Sem estoque" nem "Em dia" */
   nuncaRecebido?: boolean;
-  categoriaCompra: string | null;
   avisos: readonly Pick<AvisoInsumo, "status">[];
 };
 
-export type FiltrosControle = { busca: string; situacao: string; criticidade: string; avisos: string };
+export type FiltrosControle = { busca: string; situacao: string; avisos: string };
 
-/** Os quatro filtros da visão por insumo, juntos. */
+/** Os três filtros da visão por insumo, juntos. */
 export function filtrarInsumosDoControle<T extends InsumoParaControle>(itens: readonly T[], filtros: FiltrosControle): T[] {
   const busca = filtros.busca.trim().toLowerCase();
   return itens.filter((item) => {
     if (busca && !item.especificacao.toLowerCase().includes(busca) && !String(item.insumoId).includes(busca)) return false;
     if (!insumoAtendeFiltro(item.sinais, filtros.situacao, Boolean(item.nuncaRecebido))) return false;
-    if (!insumoAtendeCriticidade(item.categoriaCompra, filtros.criticidade)) return false;
     return insumoAtendeAvisos(item.avisos, filtros.avisos);
   });
 }

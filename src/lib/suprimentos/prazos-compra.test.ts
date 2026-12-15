@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { amostrasPrazo, caminhoCompra, confianca, percentil, resumirPrazos, type PedidoPrazoRow } from "./prazos-compra";
 
-const item = (recebido_em: string | null, especificacao = "Kit X", categoria_compra: string | null = "Reagentes") => ({
-  insumo_id: 1, recebido_em, insumos: { especificacao, categoria_compra },
+const item = (recebido_em: string | null, especificacao = "Kit X", nome_item: string | null = "Reagentes") => ({
+  insumo_id: 1, recebido_em, insumos: { especificacao, nome_item },
 });
 const pedido = (id: number, extra: Partial<PedidoPrazoRow>): PedidoPrazoRow => ({
   id, criado_em: "2026-01-01T00:00:00Z", enviado_validacao_em: null, modalidade_compra: null, instituicao_destino: null,

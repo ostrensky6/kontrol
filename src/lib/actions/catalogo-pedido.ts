@@ -29,7 +29,7 @@ export async function carregarCatalogoNovoPedido(): Promise<CatalogoNovoPedido> 
   const [insumos, historico, fornecedores, lotesLegado, estoque] = await Promise.all([
     supabase
       .from("insumos")
-      .select("id, especificacao, nome_item, categoria_compra, unidade, unidade_consumo, fabricante, codigo_fabricante, custo_unitario, quantidade_embalagem, custo_total_embalagem, sinonimos, tipo_insumos(nome), fornecedores!insumos_fornecedor_id_fkey(nome)")
+      .select("id, especificacao, nome_item, tipo_embalagem, unidade, unidade_consumo, fabricante, codigo_fabricante, custo_unitario, quantidade_embalagem, custo_total_embalagem, sinonimos, tipo_insumos(nome), fornecedores!insumos_fornecedor_id_fkey(nome)")
       .eq("ativo", true)
       .order("especificacao"),
     supabase

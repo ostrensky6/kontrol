@@ -5,6 +5,8 @@
  * Só entram itens recebidos; compra aberta ou atrasada não é prazo concluído.
  */
 
+import { categoriaCurtaDaLista } from "@/lib/cadastros/categorias-curtas";
+
 export type PedidoPrazoRow = {
   id: number;
   criado_em: string | null;
@@ -15,7 +17,8 @@ export type PedidoPrazoRow = {
     | readonly {
         insumo_id: number | null;
         recebido_em: string | null;
-        insumos: { especificacao: string | null; categoria_compra: string | null } | null;
+        /** nome_item = categoria curta do insumo ("Natureza/Rubrica") */
+        insumos: { especificacao: string | null; nome_item: string | null } | null;
       }[]
     | null;
 };
@@ -75,7 +78,7 @@ export function amostrasPrazo(pedidos: readonly PedidoPrazoRow[]): AmostraPrazo[
         caminho,
         insumo_id: item.insumo_id,
         insumo: item.insumos?.especificacao?.trim() || "Item sem insumo cadastrado",
-        categoria: item.insumos?.categoria_compra?.trim() || "Sem categoria",
+        categoria: categoriaCurtaDaLista(item.insumos?.nome_item) ?? (item.insumos?.nome_item?.trim() || "Sem categoria"),
         dias: Math.round((fim - inicio) / DIA_MS),
       });
     }

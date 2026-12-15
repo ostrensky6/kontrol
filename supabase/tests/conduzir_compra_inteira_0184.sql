@@ -24,6 +24,16 @@ set local statement_timeout = '60s';
 create or replace function kontrol_private.hoje_brasilia() returns date
   language sql stable set search_path = '' as $$ select date '2026-11-24' $$;
 
+-- O ciclo do pedido vem do relógio de verdade (ciclo_para(now(), ...)), não do "hoje" fixado acima.
+-- Com dezembro escrito à mão, o teste só passava rodando entre 11/11 e 10/12/2026. O ciclo esperado
+-- é calculado aqui; ele é sempre posterior a 24/11/2026, então a trava do ciclo seguinte continua valendo.
+create function pg_temp.ciclo_esperado() returns date language sql as $$
+  select kontrol_private.ciclo_para(now(), false)
+$$;
+create function pg_temp.rotulo_esperado() returns text language sql as $$
+  select kontrol_private.rotulo_ciclo(pg_temp.ciclo_esperado())
+$$;
+
 create function pg_temp.como(p_rotulo text) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub', md5('kontrol-cc-' || p_rotulo)::uuid::text, true);
@@ -148,8 +158,8 @@ reset role;
 
 do $$
 begin
-  if (select ciclo_pagamento from public.pedidos_internos where id = pg_temp.id('pedido')) <> date '2026-12-01' then
-    raise exception 'conduzir_compra_inteira: aprovado em 24/11, o pedido deveria cair no ciclo de dezembro, caiu em %',
+  if (select ciclo_pagamento from public.pedidos_internos where id = pg_temp.id('pedido')) <> pg_temp.ciclo_esperado() then
+    raise exception 'conduzir_compra_inteira: o pedido deveria cair no ciclo %, caiu em %', pg_temp.ciclo_esperado(),
       (select ciclo_pagamento from public.pedidos_internos where id = pg_temp.id('pedido'));
   end if;
 end $$;
@@ -193,7 +203,7 @@ begin
   end if;
   if not exists (select 1 from public.eventos_status e
                   where e.entidade = 'pedido_interno' and e.entidade_id = pg_temp.id('pedido')
-                    and e.observacao like 'Seguiu para compras antes do ciclo de dezembro/2026 abrir%') then
+                    and e.observacao like 'Seguiu para compras antes do ciclo de ' || pg_temp.rotulo_esperado() || ' abrir%') then
     raise exception 'conduzir_compra_inteira: a passagem antes do ciclo deveria ficar na linha do tempo';
   end if;
   if not exists (select 1 from public.pedidos_internos_aprovacoes a
@@ -234,7 +244,7 @@ reset role;
 select pg_temp.como('compras');
 set local role authenticated;
 select pg_temp.exigir_erro(format('select public.formalizar_pedido_interno(%s)', pg_temp.id('p3')),
-  '22023', 'Este pedido entrou no ciclo de compras de dezembro/2026');
+  '22023', 'Este pedido entrou no ciclo de compras de ' || pg_temp.rotulo_esperado());
 reset role;
 
 -- ---- 4. Caixinha marcada só para uma pessoa da função Gestor -------------------------------

@@ -22,6 +22,7 @@ import {
 } from "@/lib/actions/pedidos-internos";
 import { formularioSemPerda } from "@/lib/formulario-sem-perda";
 import { COLUNAS_QUADRO, type ChaveAprovacao, type SituacaoAprovacao } from "@/lib/pedido/quadro-aprovacoes";
+import { projetosParaVerba, type ProjetoParaVerba } from "@/lib/pedido/projeto-verba";
 import { cn } from "@/lib/utils";
 
 export type ColunaDoQuadro = {
@@ -50,6 +51,8 @@ export type LinhaQuadro = {
   numero: string;
   titulo: string;
   projeto: string;
+  /** 0194: projeto atual do pedido (vem escolhido no campo "Projeto da verba" do financeiro) */
+  projetoId?: number | null;
   solicitante: string;
   data: string;
   dataOrdem: string;
@@ -259,10 +262,12 @@ function DecisaoComMotivo({
 }
 
 /** Aprovar, devolver ou reprovar ali mesmo, para quem é a vez de decidir. */
-function Decidir({ linha, fontes }: { linha: LinhaQuadro; fontes: string[] }) {
+function Decidir({ linha, fontes, projetos }: { linha: LinhaQuadro; fontes: string[]; projetos: ProjetoParaVerba[] }) {
   const decisao = linha.decisao!;
   const acoes = decisao.fluxoNovo ? ACAO_FLUXO_NOVO : ACOES[decisao.chave];
   const pedeFonte = Boolean(decisao.fluxoNovo && decisao.chave === "financeiro");
+  // 0194: o financeiro indica o projeto da verba; o projeto do pedido vem escolhido
+  const projetosVerba = pedeFonte ? projetosParaVerba(projetos, linha.projetoId ?? null) : [];
   const [estadoAprovar, aprovar] = useAcao(acoes.aprovar);
   const [estadoDevolver, devolver] = useAcao(acoes.devolver);
   const [estadoReprovar, reprovar] = useAcao(reprovarPedidoInterno);
@@ -297,6 +302,22 @@ function Decidir({ linha, fontes }: { linha: LinhaQuadro; fontes: string[] }) {
               {fontes.map((nome) => (
                 <option key={nome} value={nome}>
                   {nome}
+                </option>
+              ))}
+            </select>
+          )}
+          {pedeFonte && projetosVerba.length > 0 && (
+            <select
+              name="projeto_verba_id"
+              defaultValue={linha.projetoId != null ? String(linha.projetoId) : ""}
+              aria-label={`Projeto da verba do pedido ${linha.numero}`}
+              title="Projeto da verba: a aprovação seguinte vai para o coordenador deste projeto"
+              className="mb-1.5 h-8 w-full rounded-md border border-input bg-card px-2 text-sm"
+            >
+              {linha.projetoId == null && <option value="">Sem projeto (Supervisão)</option>}
+              {projetosVerba.map((p) => (
+                <option key={p.id} value={p.id}>
+                  Verba: {p.nome}
                 </option>
               ))}
             </select>
@@ -343,7 +364,7 @@ function Decidir({ linha, fontes }: { linha: LinhaQuadro; fontes: string[] }) {
   );
 }
 
-function colunas(temDecisao: boolean, fontes: string[]): ColumnDef<LinhaQuadro, unknown>[] {
+function colunas(temDecisao: boolean, fontes: string[], projetos: ProjetoParaVerba[]): ColumnDef<LinhaQuadro, unknown>[] {
   const cols: ColumnDef<LinhaQuadro, unknown>[] = [
     {
       id: "pedido",
@@ -419,7 +440,7 @@ function colunas(temDecisao: boolean, fontes: string[]): ColumnDef<LinhaQuadro, 
       id: "decidir",
       header: "Sua decisão",
       enableSorting: false,
-      cell: ({ row }) => (row.original.decisao ? <Decidir linha={row.original} fontes={fontes} /> : null),
+      cell: ({ row }) => (row.original.decisao ? <Decidir linha={row.original} fontes={fontes} projetos={projetos} /> : null),
     });
   }
   return cols;
@@ -431,7 +452,16 @@ type Filtro = "andamento" | "minha_vez" | "todos";
  * Quadro de aprovações: o que foi pedido, por quem, e onde já foi aprovado.
  * Para quem coordena, a coluna "Sua decisão" aprova ou devolve ali mesmo.
  */
-export function QuadroAprovacoes({ linhas, fontes = [] }: { linhas: LinhaQuadro[]; fontes?: string[] }) {
+export function QuadroAprovacoes({
+  linhas,
+  fontes = [],
+  projetos = [],
+}: {
+  linhas: LinhaQuadro[];
+  fontes?: string[];
+  /** 0194: projetos para o campo "Projeto da verba" do financeiro */
+  projetos?: ProjetoParaVerba[];
+}) {
   const minhaVez = linhas.filter((l) => l.decisao).length;
   const [filtro, setFiltro] = useState<Filtro>(minhaVez > 0 ? "minha_vez" : "andamento");
   const visiveis = useMemo(
@@ -467,7 +497,7 @@ export function QuadroAprovacoes({ linhas, fontes = [] }: { linhas: LinhaQuadro[
       </div>
       <DataTable
         data={visiveis}
-        columns={colunas(temDecisao, fontes)}
+        columns={colunas(temDecisao, fontes, projetos)}
         searchPlaceholder="Buscar pedido, item, projeto ou solicitante..."
         emptyText={
           filtro === "minha_vez"
@@ -504,7 +534,7 @@ export function QuadroAprovacoes({ linhas, fontes = [] }: { linhas: LinhaQuadro[
                 Termo de referência
               </a>
             )}
-            {l.decisao && <Decidir linha={l} fontes={fontes} />}
+            {l.decisao && <Decidir linha={l} fontes={fontes} projetos={projetos} />}
           </div>
         )}
       />

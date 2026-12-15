@@ -34,6 +34,7 @@ import { pode, podeVerSalario } from "@/lib/auth/permissao-efetiva";
 import { temPapel } from "@/lib/auth/roles";
 import type { PermissaoUsuario } from "@/lib/auth/permissions";
 import { lerTudo } from "@/lib/supabase/ler-tudo";
+import { textoPatrimonios, type UnidadePatrimonio } from "@/lib/equipamentos/patrimonios";
 
 /** Tabelas com coluna `ativo`: inativos só aparecem no seletor como valor atual. */
 const FONTES_COM_ATIVO = new Set(["fornecedores", "clientes", "tipo_insumos", "insumos", "coordenacoes_area"]);
@@ -252,6 +253,31 @@ export async function CadastroPagina({
         .sort((a, b) => String(a.validade ?? "9999").localeCompare(String(b.validade ?? "9999")))
         .map((l) => loteBaixaDeDb(l as unknown as LoteDbBaixa, reservadoPorLote)),
     }));
+  }
+
+  if (slug === "equipamentos") {
+    // números do patrimônio: um por unidade (as unidades de Estoque > Equipamentos)
+    const { data: unidades, error: unidadesError } = await lerTudo<UnidadePatrimonio & { equipamento_id: number }>((de, ate) =>
+      supabase
+        .from("equipamento_unidades")
+        .select("id, equipamento_id, codigo_patrimonio, numero_serie")
+        .eq("ativo", true)
+        .order("id")
+        .range(de, ate),
+    );
+    if (unidadesError) throw new Error(`Não foi possível ler as unidades dos equipamentos: ${unidadesError.message}`);
+    const unidadesPorEquipamento = new Map<string, UnidadePatrimonio[]>();
+    for (const unidade of unidades ?? []) {
+      const chave = String(unidade.equipamento_id);
+      unidadesPorEquipamento.set(chave, [
+        ...(unidadesPorEquipamento.get(chave) ?? []),
+        { id: Number(unidade.id), codigo_patrimonio: unidade.codigo_patrimonio, numero_serie: unidade.numero_serie },
+      ]);
+    }
+    linhas = linhas.map((r) => {
+      const doEquipamento = unidadesPorEquipamento.get(String(r.id)) ?? [];
+      return { ...r, patrimonios: doEquipamento, patrimonios_texto: textoPatrimonios(doEquipamento) || "—" };
+    });
   }
 
   // injeta opções dinâmicas nos selects que referenciam outra tabela. Registros

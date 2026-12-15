@@ -129,14 +129,13 @@ export function PainelSituacaoEstoque({
   );
   const ativos = alertas.filter((alerta) => alerta.itens.length > 0);
   const emOrdem = erro ? [] : alertas.filter((alerta) => alerta.itens.length === 0);
-  const filtrosDeSelecao = Boolean(filtros.categoriaCompra || filtros.categoriaCurta);
-  const campoCategoria = filtros.categoriaCurta ? "categoriaCompra" : "categoriaCurta";
+  const filtrosDeSelecao = Boolean(filtros.categoriaCurta);
   const porCategoria = useMemo(
-    () => resumoPorCategoria(recorte.filter((item) => item.estadoSaldo === "saldo_sistema"), campoCategoria, 8),
-    [recorte, campoCategoria],
+    () => resumoPorCategoria(recorte.filter((item) => item.estadoSaldo === "saldo_sistema"), 8),
+    [recorte],
   );
   const temNuncaRecebido = porCategoria.some((linha) => linha.nuncaRecebido > 0);
-  const valores = useMemo(() => valorPorCategoria(recorte, campoCategoria), [recorte, campoCategoria]);
+  const valores = useMemo(() => valorPorCategoria(recorte), [recorte]);
   const cobertura = useMemo(() => faixasCobertura(recorte), [recorte]);
   const movimentosMes = useMemo(
     // sempre só os insumos do painel (ativos), mesmo sem filtro
@@ -149,7 +148,6 @@ export function PainelSituacaoEstoque({
   const temCobertura = cobertura.some((faixa) => faixa.insumos > 0);
   const urgentes = ativos.filter((alerta) => alerta.tom === "vermelho").length;
 
-  const opcoesCompra = useMemo(() => opcoesFiltro(insumos, filtros, "categoriaCompra"), [insumos, filtros]);
   const opcoesCurta = useMemo(() => opcoesFiltro(insumos, filtros, "categoriaCurta"), [insumos, filtros]);
 
   function mudar(campo: keyof FiltrosPainel, valor: string) {
@@ -171,17 +169,6 @@ export function PainelSituacaoEstoque({
       <p className="text-xs text-muted-foreground">Saldo registrado no sistema · Conferência física não comprovada.</p>
 
       <div className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-card p-3 shadow-sm">
-        <label className="grid min-w-48 flex-1 gap-1 text-xs font-medium text-muted-foreground sm:flex-none">
-          Categoria de compra
-          <Select value={filtros.categoriaCompra} onChange={(e) => mudar("categoriaCompra", e.target.value)}>
-            <option value="">Todas</option>
-            {opcoesCompra.map((valor) => (
-              <option key={valor} value={valor}>
-                {valor}
-              </option>
-            ))}
-          </Select>
-        </label>
         <label className="grid min-w-48 flex-1 gap-1 text-xs font-medium text-muted-foreground sm:flex-none">
           Natureza/Rubrica
           <Select value={filtros.categoriaCurta} onChange={(e) => mudar("categoriaCurta", e.target.value)}>
@@ -299,7 +286,7 @@ export function PainelSituacaoEstoque({
         </Grafico>
 
         <Grafico
-          titulo={filtros.categoriaCurta ? "Situação por categoria de compra" : "Situação por categoria curta"}
+          titulo="Situação por categoria"
           subtitulo="Saldos conhecidos no sistema por situação. As categorias com mais itens críticos vêm primeiro."
         >
           {graficosIncompletos.categorias ? (

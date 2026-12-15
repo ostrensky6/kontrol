@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import type { FormState } from "@/lib/actions/cadastros";
+import { nomeEmbalagem, nomeEmbalagemMaiusculo } from "@/lib/estoque/tipo-embalagem";
 import { enviarSemReset } from "@/lib/formulario-sem-perda";
 
 /**
@@ -27,6 +28,7 @@ export function AjusteInventarioButton({
   abertoInicial = false,
   embalagemFechada = false,
   emFrascos = false,
+  tipoEmbalagem,
   triggerLabel = "Registrar chegada",
   triggerClassName,
 }: {
@@ -36,8 +38,10 @@ export function AjusteInventarioButton({
   abertoInicial?: boolean;
   /** insumo contado em embalagens fechadas: o lote entra liberado, em número inteiro */
   embalagemFechada?: boolean;
-  /** insumo contado em frascos (ainda sem lote de frascos): a entrada vai em quarentena, em frascos inteiros */
+  /** insumo contado em embalagens (ainda sem lote de embalagens): a entrada vai em quarentena, em embalagens inteiras */
   emFrascos?: boolean;
+  /** tipo de embalagem do cadastro do insumo (pacote, caixa, frasco...); sem ele, "embalagem" */
+  tipoEmbalagem?: string | null;
   triggerLabel?: string;
   triggerClassName?: string;
 }) {
@@ -130,7 +134,7 @@ export function AjusteInventarioButton({
               </p>
               <p>
                 {embalagemFechada
-                  ? "O lote entra disponível para uso, contado em frascos fechados."
+                  ? "O lote entra disponível para uso, contado em embalagens fechadas."
                   : "O lote entra disponível para uso assim que a chegada é registrada."}
               </p>
               <HelpExample>
@@ -177,7 +181,7 @@ export function AjusteInventarioButton({
             <input type="hidden" name="operacao_id" value={operacaoId} />
             <div className="col-span-1">
               <label htmlFor={`entrada-qtd-${insumoId}`} className="block text-xs font-medium text-muted-foreground">
-                {embalagemFechada ? "Embalagens" : emFrascos ? "Frascos" : "Quantidade"} <span className="text-danger-strong">*</span>
+                {embalagemFechada || emFrascos ? nomeEmbalagemMaiusculo(tipoEmbalagem) : "Quantidade"} <span className="text-danger-strong">*</span>
               </label>
               <input
                 ref={quantidadeRef}
@@ -215,7 +219,7 @@ export function AjusteInventarioButton({
             </div>
             <div className="col-span-1">
               <label htmlFor={`entrada-custo-${insumoId}`} className="block text-xs font-medium text-muted-foreground">
-                {embalagemFechada ? "Custo por embalagem (R$)" : emFrascos ? "Custo por frasco (R$)" : "Custo unitário (R$)"}
+                {embalagemFechada || emFrascos ? `Custo por ${nomeEmbalagem(tipoEmbalagem, 1)} (R$)` : "Custo unitário (R$)"}
                 {embalagemFechada && <span className="text-danger-strong"> *</span>}
               </label>
               <input

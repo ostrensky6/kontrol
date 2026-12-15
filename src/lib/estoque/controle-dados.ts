@@ -13,6 +13,7 @@ import { avisosDoInsumo, resumirSinais, type AvisoDb, type AvisoInsumo, type Res
 import { ROTULO_STATUS_LOTE } from "@/lib/estoque/ficha-insumo";
 import { lerInsumosJaRecebidos } from "@/lib/estoque/ja-recebidos";
 import { janelaVencimentoDias, loteVenceEmBreve } from "@/lib/estoque/situacao-insumo";
+import { nomeEmbalagemVariavel } from "@/lib/estoque/tipo-embalagem";
 import { formatDate, formatNumber } from "@/lib/formatters";
 import { noGlossario } from "@/lib/glossario";
 import { lerTudo } from "@/lib/supabase/ler-tudo";
@@ -31,21 +32,21 @@ import {
  * diferente em telas diferentes. A contagem do Início sai da mesma leitura.
  */
 
-type SaldoControleDb = SaldoDisponivelDb & { categoria_compra?: string | null; modelo_quantidade?: string | null };
+type SaldoControleDb = SaldoDisponivelDb & { modelo_quantidade?: string | null; tipo_embalagem?: string | null };
 type AlertaControleDb = AlertaDisponivelDb & { validade?: string | null };
 type LoteControleDb = LoteDbBaixa & {
   insumo_id: number;
   conteudo_embalagem_snapshot?: number | null;
   recebido_por_id?: string | null;
-  insumos: { especificacao: string | null; unidade: string | null; categoria_compra: string | null } | null;
+  insumos: { especificacao: string | null; unidade: string | null; categoria_compra: string | null; tipo_embalagem?: string | null } | null;
 };
 type ReservaDb = { lote_id: number | null; quantidade: number | null; quantidade_consumida: number | null; status: string | null };
 
 export type InsumoControle = LinhaEstoqueDisponivel & {
-  /** categoria de compra do cadastro: critico, operacional ou eventual */
-  categoriaCompra: string | null;
   /** unidade física do cadastro (mL, g…), para a baixa */
   unidadeFisica: string;
+  /** tipo de embalagem do cadastro (pacote, caixa, frasco...); null = "embalagem" */
+  tipoEmbalagem: string | null;
   lotesBaixa: LoteBaixa[];
   avisos: AvisoInsumo[];
   /** lotes vencidos ou vencendo do insumo, com a data */
@@ -93,7 +94,7 @@ async function lerBase(supabase: SupabaseClient): Promise<LeituraBase> {
       supabase
         .from("lotes_estoque")
         .select(
-          "id, insumo_id, codigo_lote, validade, validade_apos_abertura, quantidade_atual, status, modelo_quantidade, conteudo_embalagem_snapshot, recebido_por_id, insumos(especificacao, unidade, categoria_compra)",
+          "id, insumo_id, codigo_lote, validade, validade_apos_abertura, quantidade_atual, status, modelo_quantidade, conteudo_embalagem_snapshot, recebido_por_id, insumos(especificacao, unidade, categoria_compra, tipo_embalagem)",
         )
         .not("status", "in", "(consumido,descartado)")
         .order("validade", { nullsFirst: false })
@@ -232,8 +233,8 @@ export async function carregarControleEstoque(
     const saldo = saldoPorInsumo.get(linha.insumoId);
     return {
       ...linha,
-      categoriaCompra: saldo?.categoria_compra ?? null,
       unidadeFisica: saldo?.unidade ?? "",
+      tipoEmbalagem: saldo?.tipo_embalagem ?? null,
       lotesBaixa: lotesBaixaPorInsumo.get(linha.insumoId) ?? [],
       avisos: avisosDoInsumo(avisos, linha.insumoId, linha.especificacao),
       validades: validadesPorInsumo.get(linha.insumoId) ?? [],
@@ -252,8 +253,9 @@ export async function carregarControleEstoque(
         especificacao: lote.insumos?.especificacao ?? "—",
         unidade:
           baixa.modeloQuantidade === "EMBALAGEM_FECHADA"
-            ? `frasco(s)${lote.conteudo_embalagem_snapshot ? ` de ${formatNumber(lote.conteudo_embalagem_snapshot)} ${unidade}`.trimEnd() : ""}`
+            ? `${nomeEmbalagemVariavel(lote.insumos?.tipo_embalagem)}${lote.conteudo_embalagem_snapshot ? ` de ${formatNumber(lote.conteudo_embalagem_snapshot)} ${unidade}`.trimEnd() : ""}`
             : unidade,
+        tipoEmbalagem: lote.insumos?.tipo_embalagem ?? null,
         codigoLote: lote.codigo_lote ?? "—",
         validade: baixa.validade ? formatDate(baixa.validade) : "—",
         validadeIso: baixa.validade,

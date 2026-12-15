@@ -161,7 +161,7 @@ export const PERMISSOES: Array<{
   { key: "recebimento.registrar", modulo: "Compras", label: "Confirmar entrega de pedidos", descricao: "Confirmar que o material chegou ou o serviço foi feito, antes do pagamento. A chegada de cada item é registrada pela compra (“Registrar chegada de compras”)." },
   // ---- Estoque (antes, parte de "Suprimentos") ----
   { key: "estoque.ver", modulo: "Estoque", label: "Acessar Estoque", descricao: "Ver saldos, lotes, inventário, etiquetas e equipamentos." },
-  { key: "estoque.movimentar", modulo: "Estoque", label: "Dar baixa e registrar entradas", descricao: "Retirar material, abrir frascos, dar baixa e lançar entradas manuais." },
+  { key: "estoque.movimentar", modulo: "Estoque", label: "Dar baixa e registrar entradas", descricao: "Retirar material, abrir embalagens, dar baixa e lançar entradas manuais." },
   { key: "estoque.lote.aceitar", modulo: "Estoque", label: "Aceitar lotes", descricao: "Sem uso desde 27/09/2026: o lote entra disponível ao registrar a chegada, sem quarentena." },
   { key: "estoque.lote.gerir", modulo: "Estoque", label: "Corrigir estoque", descricao: "Ajustar saldos, inventário, estornar recebimentos e excluir lotes lançados por engano." },
   { key: "estoque.descartar_bloquear", modulo: "Estoque", label: "Bloquear e descartar lotes", descricao: "Bloquear, desbloquear e descartar lotes." },

@@ -40,18 +40,19 @@ test("situação do estoque: origem dos alertas e filtro na URL", async ({ page 
   await expect(page).toHaveURL(/ver=graficos/);
   const graficos = page.getByRole("region", { name: "Gráficos do estoque" });
   // As opções existem no HTML inicial; o gráfico montado confirma a hidratação.
+  // 15/12/2026: "Categoria de compra" saiu; a categoria do insumo é só a Natureza/Rubrica.
   await expect(graficos.getByRole("application").first()).toBeVisible();
-  await page.getByLabel("Categoria de compra").selectOption({ label: "Sem categoria" });
-  await expect(page).toHaveURL(/compra=/);
+  await page.getByLabel("Natureza/Rubrica").selectOption({ label: "Sem categoria" });
+  await expect(page).toHaveURL(/curta=/);
   await page.reload();
-  await expect(page.getByLabel("Categoria de compra")).not.toHaveValue("");
+  await expect(page.getByLabel("Natureza/Rubrica")).not.toHaveValue("");
   // o filtro de categoria acompanha a troca de visão
   await visoes.getByRole("link", { name: /Por insumo/ }).click();
   await expect(page).not.toHaveURL(/ver=/);
-  await expect(page).toHaveURL(/compra=/);
-  await expect(page.getByLabel("Categoria de compra")).not.toHaveValue("");
+  await expect(page).toHaveURL(/curta=/);
+  await expect(page.getByLabel("Natureza/Rubrica")).not.toHaveValue("");
   await page.getByRole("button", { name: "Limpar filtros", exact: true }).click();
-  await expect(page).not.toHaveURL(/compra=/);
+  await expect(page).not.toHaveURL(/curta=/);
 
   for (const [width, theme] of [[1280, "light"], [375, "dark"]] as const) {
     await page.setViewportSize({ width, height: 900 });

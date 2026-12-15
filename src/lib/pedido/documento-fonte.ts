@@ -9,6 +9,8 @@
  * no Termo de Referência. Aqui só se monta o conteúdo; as páginas desenham.
  */
 
+import { nomeEmbalagem, tipoEmbalagemValido } from "@/lib/estoque/tipo-embalagem";
+
 export type ModeloDocumento = "solicitacao_compras" | "termo_referencia";
 
 export const MODELOS_DOCUMENTO: Record<ModeloDocumento, { titulo: string; fonte: string }> = {
@@ -77,6 +79,8 @@ export type InsumoDoDocumento = {
   especificacoes_tr?: string | null;
   criterio_aceitabilidade?: string | null;
   unidade?: string | null;
+  /** 0192: como a embalagem do insumo é chamada (pacote, caixa, frasco...). */
+  tipo_embalagem?: string | null;
 };
 
 export type ItemDoDocumento = {
@@ -85,6 +89,8 @@ export type ItemDoDocumento = {
   especificacao: string;
   quantidade: number;
   unidade?: string | null;
+  /** "embalagem" = quantidade contada em embalagens fechadas (0123). */
+  quantidade_em?: string | null;
   volume?: string | null;
   modelo?: string | null;
   orcamento_previo?: number | null;
@@ -106,6 +112,17 @@ export type LinhaDocumento = {
   valorUnitario: number | null;
   valorTotal: number | null;
 };
+
+/**
+ * Coluna "Unid." do documento. Item pedido em embalagens fechadas leva o tipo
+ * de embalagem do cadastro do insumo (pacote, caixa, kit...), mesmo em pedido
+ * antigo gravado como "frasco". Sem tipo no cadastro, vale o que o item diz.
+ */
+export function unidadeDoItem(item: Pick<ItemDoDocumento, "unidade" | "quantidade_em" | "insumos">): string {
+  const tipo = item.insumos?.tipo_embalagem;
+  if (item.quantidade_em === "embalagem" && tipoEmbalagemValido(tipo)) return nomeEmbalagem(tipo, 1);
+  return texto(item.unidade) || texto(item.insumos?.unidade) || "un.";
+}
 
 function texto(valor: string | null | undefined): string {
   return String(valor ?? "").replace(/\s+/g, " ").trim();
@@ -189,7 +206,7 @@ export function linhasDoDocumento(
     return {
       numero: indice + 1,
       especificacao: especificacaoDoItem(item),
-      unidade: texto(item.unidade) || texto(item.insumos?.unidade) || "un.",
+      unidade: unidadeDoItem(item),
       quantidade,
       valorUnitario: unitario,
       valorTotal: totalDaLinha,

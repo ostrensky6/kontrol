@@ -351,30 +351,40 @@ describe("importação XLSX de cadastros (só adicionar e atualizar)", () => {
     });
   });
 
-  it("categoria de compra fora da lista não recusa a linha: aviso com os valores aceitos", async () => {
+  it("categoria e tipo de embalagem fora da lista não recusam a linha; grafia conhecida entra com o nome da lista; Categoria de compra é ignorada", async () => {
     const { importarCadastrosWorkbook } = await import("./cadastros");
 
     const result = await importarCadastrosWorkbook(
       { ok: false },
       await planilha({
         Insumos: [
-          ["Item específico / SKU", "Categoria curta", "Unidade da embalagem", "Categoria de compra"],
-          ["Ponteira 200 µL", "Plástico", "caixa", "Plástico"],
-          ["Luva nitrílica M", "EPI", "caixa", "EPI"],
-          ["Taq polimerase", "Reagente molecular", "kit", "critico"],
+          ["Item específico / SKU", "Categoria curta", "Unidade da embalagem", "Tipo de embalagem", "Categoria de compra"],
+          ["Ponteira 200 µL", "Plásticos", "caixa", "Caixa", "critico"],
+          ["Luva nitrílica M", "epi", "caixa", "pacote", "EPI"],
+          ["Taq polimerase", "Enzimas", "kit", "Balde", "critico"],
         ],
       }),
     );
 
     expect(result.resumo?.[0]).toMatchObject({ inseridos: 3, ignorados: 0 });
     const dados = rpc.mock.calls.map((chamada) => chamada[1].p_dados_insumo);
+    // "Plásticos" e "epi" são grafias conhecidas: entram com o nome da lista
     expect(dados[0]).toMatchObject({ especificacao: "Ponteira 200 µL", nome_item: "Plástico" });
-    expect(dados[0].categoria_compra ?? null).toBeNull();
-    expect(dados[2]).toMatchObject({ categoria_compra: "critico" });
+    expect(dados[1]).toMatchObject({ especificacao: "Luva nitrílica M", nome_item: "EPI" });
+    // fora da lista: a linha entra e a categoria fica em branco
+    expect(dados[2].nome_item ?? null).toBeNull();
+    // a prioridade antiga não é mais gravada em insumo novo
+    for (const dado of dados) expect(dado.categoria_compra ?? null).toBeNull();
+    // o tipo de embalagem grava logo depois da criação (fora da lista fechada da RPC)
+    const extras = updates.filter((u) => u.table === "insumos").map((u) => u.payload);
+    expect(extras).toEqual([{ tipo_embalagem: "caixa" }, { tipo_embalagem: "pacote" }]);
     const avisos = result.resumo?.[0].avisos.join("\n") ?? "";
     expect(avisos).toContain(
-      'Linha 2, Categoria de compra: valor inválido "Plástico" (aceitos: "Crítico", "Operacional", "Eventual"; é a prioridade da compra; o tipo do material (Plástico, EPI, Reagente…) vai em Natureza/Rubrica); ficou em branco',
+      'Linha 4, Natureza/Rubrica: valor inválido "Enzimas" (aceitos: "Consumíveis", "Reagente molecular", "Reagente de uso geral", "Plástico", "EPI", "Produto de limpeza", "Exclusivos"; use uma das categorias da lista); ficou em branco',
     );
+    expect(avisos).toContain('Linha 4, Tipo de embalagem: valor inválido "Balde"');
+    expect(avisos).toContain('A coluna "Categoria de compra" saiu do cadastro de insumos e foi ignorada.');
+    expect(avisos).not.toContain("Colunas não reconhecidas");
   });
 
   it("modelo exportado traz Instruções, quantidade atual e volta sem alterações ao ser reimportado", async () => {

@@ -14,10 +14,10 @@ import {
 } from "./painel-decisao";
 
 const insumos = [
-  { id: 1, especificacao: "Ladder", nome_item: "Ladder", categoria_compra: "Reagentes", ponto_reposicao: 2 },
-  { id: 2, especificacao: "Beads", nome_item: "Beads", categoria_compra: "Reagentes", ponto_reposicao: 3 },
-  { id: 3, especificacao: "Ponteira", nome_item: "Ponteira", categoria_compra: "Plásticos", ponto_reposicao: 5 },
-  { id: 4, especificacao: "Tubo", nome_item: null, categoria_compra: null, ponto_reposicao: 0 },
+  { id: 1, especificacao: "Ladder", nome_item: "Reagente molecular", ponto_reposicao: 2 },
+  { id: 2, especificacao: "Beads", nome_item: "Reagente molecular", ponto_reposicao: 3 },
+  { id: 3, especificacao: "Ponteira", nome_item: "Plástico", ponto_reposicao: 5 },
+  { id: 4, especificacao: "Tubo", nome_item: null, ponto_reposicao: 0 },
 ];
 const saldos = [
   { insumo_id: 1, disponivel: 0 },
@@ -117,9 +117,9 @@ describe("fila e resumo", () => {
 
   it("faixas de cobertura, valor por categoria e mais usados", () => {
     expect(faixasCobertura(itens).map((f) => f.insumos)).toEqual([1, 1, 0, 0, 1, 1]);
-    expect(valorPorCategoria(itens, "categoriaCompra")).toEqual([
-      { categoria: "Reagentes", valor: 400 },
-      { categoria: "Plásticos", valor: 100 },
+    expect(valorPorCategoria(itens)).toEqual([
+      { categoria: "Reagente molecular", valor: 400 },
+      { categoria: "Plástico", valor: 100 },
       { categoria: "Sem categoria", valor: 50 },
     ]);
     const movs = [
@@ -292,7 +292,7 @@ describe("painel de alertas", () => {
         "Lotes vencidos com saldo",
         "Compras atrasadas",
         "Aberto fora da ordem de validade",
-        "Mais de um frasco aberto",
+        "Mais de uma embalagem aberta",
         "Vencem em breve",
       ]);
       // quarentena, bloqueado e sem validade existem no painel, mas não entram na contagem

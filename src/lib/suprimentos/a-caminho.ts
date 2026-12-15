@@ -58,6 +58,7 @@ export type InsumoACaminhoDb = {
   id: number;
   especificacao: string | null;
   unidade: string | null;
+  tipo_embalagem?: string | null;
 };
 
 export type ItemACaminho = {
@@ -144,7 +145,6 @@ export function montarACaminho({
     const compra = compraPorId.get(prazo.pedido_id);
     const insumo = prazo.insumo_id != null ? insumoPorId.get(prazo.insumo_id) : undefined;
     const interno = internoPorCompra.get(prazo.pedido_id) ?? null;
-    const unidade = insumo?.unidade ?? null;
 
     const solicitado = num(item?.quantidade);
     // mesma regra da view: item com lote e sem quantidade recebida conta como recebido
@@ -172,9 +172,9 @@ export function montarACaminho({
       caminho,
       situacao: SITUACAO_COMPRA_A_CAMINHO[prazo.status ?? ""] ?? (prazo.status ?? "—"),
       aguardaAprovacao: prazo.status === "solicitado",
-      solicitado: item ? rotuloQuantidadeItem(formato, unidade, solicitado) : "—",
-      recebido: item ? rotuloQuantidadeItem(formato, unidade, recebido) : "—",
-      pendente: item ? rotuloQuantidadeItem(formato, unidade, pendenteItem) : "—",
+      solicitado: item ? rotuloQuantidadeItem(formato, insumo, solicitado) : "—",
+      recebido: item ? rotuloQuantidadeItem(formato, insumo, recebido) : "—",
+      pendente: item ? rotuloQuantidadeItem(formato, insumo, pendenteItem) : "—",
       pendenteEstoque,
       previsao,
       previsaoInformada: Boolean(informada),
@@ -264,7 +264,7 @@ export async function lerACaminho(supabase: SupabaseClient, hojeIso: string, ins
         .in("pedido_compra_id", ids),
     ),
     insumoIds.length
-      ? blocos<InsumoACaminhoDb>(insumoIds, (ids) => supabase.from("insumos").select("id, especificacao, unidade").in("id", ids))
+      ? blocos<InsumoACaminhoDb>(insumoIds, (ids) => supabase.from("insumos").select("id, especificacao, unidade, tipo_embalagem").in("id", ids))
       : Promise.resolve({ data: [] as InsumoACaminhoDb[], error: null }),
   ]);
   const erro = [compras, itens, internos, insumos].map((r) => r.error?.message).filter(Boolean).join("; ") || null;

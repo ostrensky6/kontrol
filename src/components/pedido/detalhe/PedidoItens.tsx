@@ -10,6 +10,7 @@ import {
 } from "@/components/pedido/PedidoItemCamposAssistidos";
 import { HelpTip } from "@/components/common/HelpTip";
 import { FormComMensagem } from "@/components/pedido/FormComMensagem";
+import { nomeEmbalagem } from "@/lib/estoque/tipo-embalagem";
 import { formatCurrency as brl, formatNumber as fmt } from "@/lib/formatters";
 import {
   type PedidoInternoItem,
@@ -162,7 +163,7 @@ export function PedidoItens({
                 </TableCell>
                 <TableCell className="whitespace-nowrap text-right tabular-nums">
                   {item.quantidade_em === "embalagem" && item.conteudo_embalagem
-                    ? `${fmt(item.quantidade)} ${Number(item.quantidade) === 1 ? "frasco" : "frascos"} de ${fmt(item.conteudo_embalagem)} ${item.insumos?.unidade ?? ""}`.trim()
+                    ? `${fmt(item.quantidade)} ${nomeEmbalagem(item.insumos?.tipo_embalagem, Number(item.quantidade))} de ${fmt(item.conteudo_embalagem)} ${item.insumos?.unidade ?? ""}`.trim()
                     : `${fmt(item.quantidade)} ${item.unidade ?? item.insumos?.unidade ?? ""}`}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{brl(item.orcamento_previo)}</TableCell>

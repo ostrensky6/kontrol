@@ -320,7 +320,7 @@ async function detalheInventario(tipo: EntidadeScanner, id: number) {
   if (tipo === "lote") {
     const { data } = await supabase
       .from("lotes_estoque")
-      .select("id, codigo_lote, validade, quantidade_atual, local_id, modelo_quantidade, conteudo_embalagem_snapshot, unidade_fisica_snapshot, locais(nome), insumos(especificacao, unidade)")
+      .select("id, codigo_lote, validade, quantidade_atual, local_id, modelo_quantidade, conteudo_embalagem_snapshot, unidade_fisica_snapshot, locais(nome), insumos(especificacao, unidade, tipo_embalagem)")
       .eq("id", id)
       .maybeSingle();
 
@@ -329,8 +329,8 @@ async function detalheInventario(tipo: EntidadeScanner, id: number) {
     const localRaw = data.locais as { nome: string | null } | { nome: string | null }[] | null;
     const local = Array.isArray(localRaw) ? (localRaw[0] ?? null) : localRaw;
     const insumoRaw = data.insumos as
-      | { especificacao: string | null; unidade: string | null }
-      | { especificacao: string | null; unidade: string | null }[]
+      | { especificacao: string | null; unidade: string | null; tipo_embalagem?: string | null }
+      | { especificacao: string | null; unidade: string | null; tipo_embalagem?: string | null }[]
       | null;
     const insumo = Array.isArray(insumoRaw) ? (insumoRaw[0] ?? null) : insumoRaw;
 
@@ -343,8 +343,8 @@ async function detalheInventario(tipo: EntidadeScanner, id: number) {
       localId: data.local_id == null ? null : Number(data.local_id),
       localNome: local?.nome ?? null,
       insumoDescricao: insumo?.especificacao ?? null,
-      // mesma unidade do Controle de Estoque ("frasco(s) de 1000 Un")
-      unidade: unidadeDoLote(data, insumo?.unidade ?? null),
+      // mesma unidade do Controle de Estoque ("pacote(s) de 1000 Un")
+      unidade: unidadeDoLote(data, insumo?.unidade ?? null, insumo?.tipo_embalagem),
     };
   }
 

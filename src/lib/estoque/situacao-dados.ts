@@ -42,7 +42,7 @@ export async function carregarSituacaoEstoque(
     lerTudo<InsumoPainelDb>((de, ate) =>
       supabase
         .from("insumos")
-        .select("id, especificacao, nome_item, categoria_compra, fabricante, codigo_fabricante, unidade, ponto_reposicao")
+        .select("id, especificacao, nome_item, fabricante, codigo_fabricante, unidade, ponto_reposicao")
         .eq("ativo", true)
         .order("id")
         .range(de, ate),

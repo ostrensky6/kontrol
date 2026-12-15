@@ -8,6 +8,8 @@
  * planilha; ao salvar, o app revalida o que depende (custeio, orçamentos,
  * estoque…).
  */
+import { APELIDOS_CATEGORIA_CURTA, CATEGORIAS_CURTAS } from "@/lib/cadastros/categorias-curtas";
+import { OPCOES_TIPO_EMBALAGEM } from "@/lib/estoque/tipo-embalagem";
 
 export type CampoTipo =
   | "text"
@@ -68,6 +70,17 @@ export type Campo = {
    * fora da lista do campo (ex.: o que vai em outra coluna).
    */
   dicaImportacao?: string;
+  /**
+   * Lista fixa: outras grafias aceitas na planilha (sem acento, em minúsculas)
+   * e a opção a que cada uma corresponde. Ex.: "plasticos" → "Plástico".
+   */
+  apelidosOpcoes?: [string, string][];
+  /**
+   * Campo sem rótulo próprio, desenhado dentro da caixa do campo indicado
+   * (ex.: a linha "fornecedor fora da lista" sob o seletor de fornecedor).
+   * O `label` vira o nome acessível e o título da coluna na planilha.
+   */
+  juntoDe?: string;
   /** exemplo curto exibido junto da ajuda */
   exemplo?: string;
   colSpan?: 1 | 2;
@@ -358,6 +371,8 @@ export const CADASTROS: Record<string, CadastroConfig> = {
     colunas: [
       { key: "nome", label: "Equipamento" },
       { key: "quantidade", label: "Qtd", tipo: "number", alinhar: "right" },
+      // 15/12/2026: números do patrimônio das unidades (equipamento_unidades), um por unidade
+      { key: "patrimonios_texto", label: "Patrimônio", calculada: true },
       { key: "custo_unitario", label: "Custo un.", tipo: "currency", alinhar: "right" },
       { key: "vida_util_anos", label: "Vida útil (anos)", tipo: "number", alinhar: "right" },
       { key: "data_validade", label: "Validade", tipo: "date" },
@@ -455,13 +470,17 @@ export const CADASTROS: Record<string, CadastroConfig> = {
         exportar: false,
       },
       // nomes da planilha de solicitação de compras (Antonio, 27/11/2026: "pode trocar o nome")
+      // 15/12/2026 (relatório da Rafaela): lista fixa, sem texto livre; é a única
+      // categoria do insumo e é por ela que a compra filtra
       {
         name: "nome_item",
         label: "Natureza/Rubrica",
-        tipo: "text",
-        placeholder: "Consumíveis, Reagente molecular, EPI…",
-        rotulosAntigos: ["Categoria curta"],
-        ajuda: "Tipo do material, como na planilha de compras (Consumíveis, Reagente molecular, Reagente de uso geral…).",
+        tipo: "select",
+        opcoes: CATEGORIAS_CURTAS.map((categoria) => ({ value: categoria, label: categoria })),
+        apelidosOpcoes: APELIDOS_CATEGORIA_CURTA,
+        rotulosAntigos: ["Categoria curta", "Categoria"],
+        ajuda: "Categoria do material, escolhida na lista. É por ela que o insumo é encontrado no pedido e nos filtros do estoque.",
+        dicaImportacao: "use uma das categorias da lista",
       },
       { name: "especificacao", label: "Item", tipo: "text", obrigatorio: true, colSpan: 2, rotulosAntigos: ["Item específico / SKU", "Itens", "Especificação", "Insumo", "Produto", "Reagente", "Descrição", "Descrição do item"], ajuda: "Nome do insumo, exato (marca e apresentação). É ele que aparece no pedido, na compra, no estoque e nos **lotes**." },
       { name: "fabricante", label: "Marca / fabricante", tipo: "text", placeholder: "Qiagen, Illumina, KASVI…", rotulosAntigos: ["Marcas/código (Preferencia) para pedir no orçamento", "Marcas/código"], ajuda: "Marca de preferência para pedir no orçamento." },
@@ -498,6 +517,16 @@ export const CADASTROS: Record<string, CadastroConfig> = {
         ajuda: "Quanto vem em 1 embalagem fechada, na unidade da embalagem.",
         exemplo: "Frasco de 500 mL → 500.",
       },
+      // 0192 (relatório de 14/12/2026): a compra, o estoque e o termo saíam sempre como "frasco"
+      {
+        name: "tipo_embalagem",
+        label: "Tipo de embalagem",
+        tipo: "select",
+        opcoes: OPCOES_TIPO_EMBALAGEM,
+        ajuda: "Como a embalagem fechada é chamada: pacote, caixa, kit, frasco… Aparece no pedido, no estoque e na coluna **Unid.** do termo de referência. Sem escolher, o Kontrol escreve só \"embalagem\".",
+        exemplo: "Pacote com 200 microtubos → Tipo de embalagem: Pacote; o estoque mostra \"6 pacote(s) de 200 Un\".",
+        dicaImportacao: "use um dos tipos da lista",
+      },
       {
         name: "unidade",
         label: "Unidade da embalagem",
@@ -526,29 +555,29 @@ export const CADASTROS: Record<string, CadastroConfig> = {
         exemplo: "Embalagem em mL e consumo em µL → 1 mL = 1000 µL → fator **1000**.",
       },
 
-      { name: "fornecedor_id", label: "Fornecedor principal", tipo: "select", opcoesDe: "fornecedores", grupo: "Compra e fornecedor" },
+      // 15/12/2026: um campo só de fornecedor. A lista dos cadastrados e, na mesma
+      // caixa, a linha para quem ainda não é cadastrado (antes eram dois campos).
+      {
+        name: "fornecedor_id",
+        label: "Fornecedor",
+        tipo: "select",
+        opcoesDe: "fornecedores",
+        colSpan: 2,
+        grupo: "Compra e fornecedor",
+        rotulosAntigos: ["Fornecedor principal"],
+        ajuda: "Escolha o fornecedor na lista. Se ele ainda não é cadastrado, escreva a empresa e o contato na linha de baixo: é a quem pedir orçamento.",
+      },
       {
         name: "fornecedores_sugeridos",
-        label: "Sugestão de fornecedores/contato",
+        label: "Fornecedor fora da lista (empresa e contato)",
         tipo: "textarea",
-        colSpan: 2,
-        placeholder: "Empresa (e-mail ou telefone); outra empresa…",
-        rotulosAntigos: ["Sugestão de Fornecedores/contato para pedir orçamento"],
-        ajuda: "A quem pedir orçamento, com o contato. Pode ser fornecedor ainda não cadastrado.",
+        juntoDe: "fornecedor_id",
+        placeholder: "Não está na lista? Empresa (e-mail ou telefone); outra empresa…",
+        rotulosAntigos: ["Sugestão de fornecedores/contato", "Sugestão de Fornecedores/contato para pedir orçamento"],
       },
       { name: "fornecedor_alt_id", label: "Fornecedor alternativo", tipo: "select", opcoesDe: "fornecedores", oculto: true },
-      {
-        name: "categoria_compra",
-        label: "Categoria de compra",
-        tipo: "select",
-        opcoes: [
-          { value: "critico", label: "Crítico" },
-          { value: "operacional", label: "Operacional" },
-          { value: "eventual", label: "Eventual" },
-        ],
-        ajuda: "**Crítico** ganha destaque nas sugestões de compra. Ao aceitar um lote crítico, é preciso informar responsável e critério de aceite.",
-        dicaImportacao: "é a prioridade da compra; o tipo do material (Plástico, EPI, Reagente…) vai em Natureza/Rubrica",
-      },
+      // "Categoria de compra" (crítico, operacional, eventual) saiu do formulário,
+      // dos filtros e da planilha em 15/12/2026; o que estava gravado fica no banco.
       {
         name: "controlado",
         label: "Produto controlado (só pela FUNPAR)",
@@ -674,7 +703,7 @@ export const CADASTROS: Record<string, CadastroConfig> = {
         label: "Data de validade",
         tipo: "date",
         bloco: "estoque_inicial",
-        ajuda: "Data **impressa na embalagem**. Se ficar vazia, é calculada pela validade em dias. Obrigatória para item **crítico** com quantidade.",
+        ajuda: "Data **impressa na embalagem**. Se ficar vazia, é calculada pela validade em dias.",
       },
     ],
   },

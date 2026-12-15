@@ -89,8 +89,9 @@ begin
   if s.reservado <> 0 or s.disponivel <> 2 then
     raise exception '0127: reserva em lote vencido nao pode esconder o disponivel (reservado %, disponivel %)', s.reservado, s.disponivel;
   end if;
-  if s.unidade_saldo <> 'frasco(s) de 100 mL' then
-    raise exception '0127: unidade do saldo deveria ser "frasco(s) de 100 mL" (obtido %)', s.unidade_saldo;
+  -- 0192: o saldo fala o tipo de embalagem do cadastro; sem tipo, "embalagem(ns)" no lugar de "frasco(s)"
+  if s.unidade_saldo <> 'embalagem(ns) de 100 mL' then
+    raise exception '0127: unidade do saldo deveria ser "embalagem(ns) de 100 mL" (obtido %)', s.unidade_saldo;
   end if;
   if not exists (select 1 from public.v_alertas_estoque a join public.lotes_estoque l on l.id = a.lote_id
                  where a.tipo = 'vencido' and l.codigo_lote = 'TS-0127-RES') then

@@ -307,7 +307,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Nunca recebido é o insumo cadastrado que ainda não teve nenhuma chegada, como o item novo cadastrado pelo pedido. Ele não conta como Sem estoque, não entra em 'Precisa de atenção' e fica fora da Saúde do estoque. Aparece no quadro cinza 'Nunca recebidos' e no filtro 'Nunca recebido' da lista por insumo e de Saldo e lotes. Se tiver mínimo definido, aparece em Repor. Com a primeira chegada, passa a seguir as regras de todo insumo.",
           "Repor é uma sugestão para análise: considera consumo (saída desfeita por leitura não conta), pedidos abertos e prazo cadastrado. 'Gerar pedidos de reposição', no topo do painel, cria um pedido em rascunho com esses insumos; o botão existe só nessa tela.",
           "O quadro 'A caminho', no fim do painel, lista as compras feitas e não recebidas, para conferir antes de pedir de novo. Ele aparece para quem tem acesso a Compras.",
-          "Filtre os alertas por categoria de compra (Crítico, Operacional, Eventual) ou por Natureza/Rubrica. O gráfico de movimentos conta registros dos últimos 12 meses e fica indisponível se a leitura estiver incompleta.",
+          "Filtre os alertas por Natureza/Rubrica, a categoria do insumo (Consumíveis, Reagente molecular, Plástico, EPI…). O gráfico de movimentos conta registros dos últimos 12 meses e fica indisponível se a leitura estiver incompleta.",
         ],
       },
       {
@@ -316,7 +316,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "No topo ficam cinco números: Sem estoque, Repor, Vencidos ou vencendo, Compra atrasada e Saúde do estoque. Cada número abre a lista por insumo já filtrada. Um insumo com dois sinais conta nos dois números.",
           "Saúde do estoque é o percentual de insumos em dia, sem nenhum sinal, entre os que já foram recebidos. Exemplo: 40 insumos, 30 em dia, saúde de 75%.",
           "Por insumo: os quadros de alerta e, logo abaixo, 'Tratar por insumo'. Cada insumo aparece com os seus sinais, o disponível comparado ao mínimo e os avisos que o sistema gerou para ele. A lista abre em 'Precisa de atenção'.",
-          "Filtros de 'Tratar por insumo': busca, situação, criticidade (crítico, operacional ou eventual, do cadastro do insumo) e avisos do sistema (com aviso pendente, com avisos tratados ou sem aviso).",
+          "Filtros de 'Tratar por insumo': busca, situação e avisos do sistema (com aviso pendente, com avisos tratados ou sem aviso).",
           "'Tratar alerta' marca o aviso como lido para você; 'Arquivar' tira o aviso da sua lista. Nenhum dos dois muda o estoque. Para agir no estoque use 'Dar baixa' e 'Pedir reposição', no mesmo cartão.",
           "Por lote: os lotes com saldo que estão vencidos, vencem em breve ou não têm validade, com as ações de cada lote (dar baixa, bloquear, descartar). 'Todos' mostra a lista inteira.",
           "Gráficos: cobertura, situação por categoria, valor em estoque, entradas e saídas por mês e 'Insumos por situação', em que cada insumo entra uma vez, na situação mais grave. Ao lado ficam as notas de controle e a saúde do estoque.",
@@ -356,7 +356,8 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Estoque → 'Planilha de insumos' baixa a lista completa de insumos em Excel.",
           "Cadastros → Insumos → 'Planilha' baixa a mesma lista.",
           "Para importar alterações, use Cadastros → 'Importar XLSX' (no topo da tela, ao lado de 'Cadastrar insumo'); escolher o arquivo já envia.",
-          "Na importação, 'Categoria de compra' aceita só Crítico, Operacional ou Eventual (é a prioridade). O tipo do material vai em 'Natureza/Rubrica'. Valor fora da lista ou fornecedor ainda não cadastrado não trava a linha: o campo fica em branco e aparece um aviso.",
+          "Na importação, 'Natureza/Rubrica' (a categoria do insumo) e 'Tipo de embalagem' aceitam só os valores da lista do formulário; grafias conhecidas, como 'Plásticos', entram com o nome da lista. Valor fora da lista ou fornecedor ainda não cadastrado não trava a linha: o campo fica em branco e aparece um aviso.",
+          "A coluna 'Categoria de compra' saiu do cadastro: se vier na planilha, é ignorada com aviso. O fornecedor que ainda não está no Kontrol vai em 'Fornecedor fora da lista (empresa e contato)'.",
           "Avisos e erros iguais em várias linhas aparecem uma vez só, com as linhas listadas.",
         ],
       },
@@ -373,6 +374,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         itens: [
           "Equipamentos é uma tela só, em Estoque, com três abas: Unidades (cada aparelho, a manutenção e os avisos), Tipos e custo (o cadastro de equipamentos e o custo por dia) e Previsão de compra (o que a equipe vai precisar comprar).",
           "Na aba Unidades, cada aparelho físico é uma unidade, com patrimônio ou número de série. Use 'Cadastrar unidade física' para incluir uma.",
+          "O número do patrimônio também entra no cadastro do equipamento (aba Tipos e custo, ou Cadastros → Equipamentos): ao criar ou editar, o campo 'Número do patrimônio' abre um espaço para cada unidade, seguindo a Quantidade. Com quantidade 3, são três números no mesmo cadastro. Cada número vira uma unidade da aba Unidades; apagar o número não apaga a unidade. O mesmo número não pode estar em duas unidades.",
           "Na ficha da unidade, 'Definir frequência e aviso' diz de quantos em quantos dias a calibração ou manutenção é feita e com quantos dias de antecedência avisar.",
           "Depois de cada serviço, use 'Registrar manutenção ou calibração'. Se o certificado traz a próxima data, informe-a; senão o Kontrol soma a frequência.",
           "Os avisos aparecem no topo da página quando o vencimento se aproxima e ficam lá até alguém agendar o serviço ou clicar em 'Encaminhar' e dizer o que foi decidido.",
@@ -468,7 +470,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Na lista, 'Ver' e 'Editar' ficam à vista; excluir ou cancelar um plano fica no menu '…' da linha e dentro do próprio plano, sempre com motivo.",
           "Clique em 'Reservar insumos': os lotes ficam separados, mas o saldo ainda não sai do estoque.",
           "Separe o material e escaneie os lotes para conferir com a reserva.",
-          "'Retirar insumos e iniciar' tira do estoque os frascos reservados e registra quem retirou; sobras não voltam ao almoxarifado. 'Concluir análise' encerra a execução.",
+          "'Retirar insumos e iniciar' tira do estoque as embalagens reservadas e registra quem retirou; sobras não voltam ao almoxarifado. 'Concluir análise' encerra a execução.",
         ],
       },
       {
@@ -517,8 +519,9 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         itens: [
           "Quem pede clica em 'Novo pedido', preenche título, projeto (ou 'sem projeto'), laboratório ou campo, tipo de material, objetivo e justificativa, adiciona os itens e anexa o orçamento prévio (e o termo de referência, quando houver). 'Enviar para aprovação' manda para a primeira aprovação.",
           "A coordenação do laboratório (Genética, LQA, LHM, LAPOA) ou do campo aprova com 'Aprovar pelo laboratório ou campo'.",
-          "O financeiro (função Administrativo) escolhe a fonte de pagamento (Ineo, Funpar, ATGC, CNPq ou outra cadastrada) e aprova com 'Aprovar com esta fonte'. A rubrica é opcional.",
-          "O coordenador do projeto (sem projeto, a Supervisão) dá a última das três aprovações com 'Aprovar pedido'.",
+          "O financeiro (função Administrativo) escolhe a fonte de pagamento (Ineo, Funpar, ATGC, CNPq ou outra cadastrada) e o projeto da verba, e aprova com 'Aprovar com esta fonte'. A rubrica é opcional.",
+          "'Projeto da verba' é o projeto que paga. Vem com o projeto que quem pediu indicou; se o dinheiro sai de outro, o financeiro troca ali. O pedido passa a ser desse projeto: a aprovação seguinte vai para o coordenador dele, e o termo de referência e o custo seguem o mesmo projeto. O topo do pedido mostra 'Aberto para', com o projeto indicado por quem pediu.",
+          "O coordenador do projeto da verba (sem projeto, a Supervisão) dá a última das três aprovações com 'Aprovar pedido'.",
           "O pedido volta para quem pediu fazer a cotação: no quadro 'Cotação: 3 orçamentos', registra 3 orçamentos de fornecedores diferentes, cada um com o documento, e usa 'Enviar cotação ao financeiro'. Sem escolha, fica o de menor valor.",
           "O financeiro confere a cotação e usa 'Liberar a compra'; pode trocar o escolhido, com justificativa, ou usar 'Devolver a cotação' para quem pediu corrigir (as três aprovações continuam valendo). Liberar cria a compra.",
           "O financeiro faz a compra com o fornecedor ou com a instituição, fora do sistema, e registra no pedido com 'Registrar compra feita'. Quando o material chega, 'Registrar chegada'; serviço pede 'Confirmar entrega (serviço prestado)'.",
@@ -563,7 +566,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "'Enviar para aprovação' grava o pedido e já o envia. 'Guardar rascunho' guarda para terminar depois. Fechar o formulário com algo preenchido pede confirmação antes de descartar.",
           "Itens ficam livres para alteração em rascunho ou devolvido para ajuste; coordenador ou superior também os altera nas outras etapas, até o pedido ser concluído ou cancelado.",
           "No topo do pedido, 'Editar' altera os dados gerais. 'Apagar' (no topo e na lista) tira o pedido do Kontrol em qualquer etapa, com itens, documentos, orçamentos e a compra ligada; quem pediu recebe um aviso. Exige a permissão 'Aprovar pedidos'. Se já chegou material no estoque, não apaga: use 'Cancelar', que guarda o histórico.",
-          "Na lista, 'Itens (N)' abre um resumo rápido do pedido; o número da coluna 'Nº' abre o pedido inteiro.",
+          "Na lista, o botão da coluna 'Itens', com a quantidade, abre um resumo rápido do pedido; o número da coluna 'Nº' abre o pedido inteiro.",
         ],
       },
       {
@@ -605,7 +608,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         ],
       },
     ],
-    termos: ["solicitação", "demanda interna", "material", "serviço", "compra", "numeração", "itens", "editar", "apagar", "excluir", "pagamento", "entrega", "exceção", "orçamentos", "cotação", "cotações", "fornecedor", "ciclo", "dia 10", "ciclo seguinte", "trava", "urgência", "devolução", "devolver", "reprovar", "reenviar", "ajuste", "controlado", "clorofórmio", "acetona", "funpar", "financeiro", "fonte de pagamento", "quem aprova", "ordem antiga"],
+    termos: ["solicitação", "demanda interna", "material", "serviço", "compra", "numeração", "itens", "editar", "apagar", "excluir", "pagamento", "entrega", "exceção", "orçamentos", "cotação", "cotações", "fornecedor", "ciclo", "dia 10", "ciclo seguinte", "trava", "urgência", "devolução", "devolver", "reprovar", "reenviar", "ajuste", "controlado", "clorofórmio", "acetona", "funpar", "financeiro", "fonte de pagamento", "projeto da verba", "verba", "quem aprova", "ordem antiga"],
   },
   {
     id: "compras",
@@ -884,6 +887,22 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         ],
       },
       {
+        titulo: "Categoria, embalagem e fornecedor do insumo",
+        itens: [
+          "'Natureza/Rubrica' é a categoria curta do insumo e vem de uma lista fixa: Consumíveis, Reagente molecular, Reagente de uso geral, Plástico, EPI, Produto de limpeza e Exclusivos. É por ela que o insumo é filtrado no cadastro, no estoque e no pedido de compra. Não há mais 'Categoria de compra'.",
+          "'Tipo de embalagem' diz como a embalagem fechada é chamada (pacote, caixa, kit, frasco, unidade…). Aparece no pedido ('Disponível: 6 pacote(s) de 200 Un'), no estoque, na chegada e na coluna 'Unid.' do termo de referência. Sem escolher, o Kontrol escreve só 'embalagem'.",
+          "'Fornecedor' é um campo só: escolha na lista de fornecedores cadastrados; se ainda não estiver no Kontrol, escreva a empresa e o contato na linha logo abaixo.",
+        ],
+      },
+      {
+        titulo: "Número do patrimônio do equipamento",
+        itens: [
+          "Ao criar ou editar um equipamento, 'Número do patrimônio' abre um campo para cada unidade, seguindo a Quantidade: com quantidade 3, são três números no mesmo cadastro.",
+          "Cada número vira uma unidade em Estoque → Equipamentos → Unidades, onde ficam manutenção, calibração e reserva. A coluna 'Patrimônio' da lista mostra os números.",
+          "Apagar o número deixa a unidade sem patrimônio, sem apagar a unidade. O mesmo número não pode estar em duas unidades.",
+        ],
+      },
+      {
         titulo: "Laboratório dono, almoxarifados e controlados",
         itens: [
           "O estoque é um só. Na ficha do insumo, 'Laboratório dono' diz de qual laboratório ele é, e 'Local' diz onde está guardado (laboratório, Almoxarifado geral ou Almoxarifado do LGA).",
@@ -916,7 +935,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         ],
       },
     ],
-    termos: ["cadastro", "projeto", "cliente", "fornecedor", "equipamento", "técnico", "local", "overhead", "salário", "remuneração", "lote", "planilha", "excel", "importar", "almoxarifado", "laboratório dono", "controlado", "previsão de equipamentos", "patrimônio"],
+    termos: ["cadastro", "projeto", "cliente", "fornecedor", "equipamento", "técnico", "local", "overhead", "salário", "remuneração", "lote", "planilha", "excel", "importar", "almoxarifado", "laboratório dono", "controlado", "previsão de equipamentos", "patrimônio", "número do patrimônio", "categoria", "categoria curta", "natureza", "rubrica", "tipo de embalagem", "embalagem", "pacote", "frasco", "kit"],
   },
 
   // ───────────────────────────── Governança ────────────────────────────

@@ -13,6 +13,7 @@ import {
   situacaoBaixa,
   type LoteBaixa,
 } from "@/lib/estoque/baixa";
+import { nomeEmbalagem, nomeEmbalagemMaiusculo, nomeEmbalagemVariavel } from "@/lib/estoque/tipo-embalagem";
 import { formatNumber } from "@/lib/formatters";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,13 +39,15 @@ type Erros = Partial<Record<"lote" | "quantidade" | "motivo_tipo" | "motivo_deta
 
 /**
  * "Dar baixa" reutilizável: por lote (página do lote, tabela de lotes) ou
- * por insumo (sugere o lote FEFO e permite trocar). Pede frascos inteiros
+ * por insumo (sugere o lote FEFO e permite trocar). Pede embalagens inteiras
  * para lotes de embalagens fechadas e quantidade na unidade do insumo para
- * lotes legados. Motivo obrigatório.
+ * lotes legados. Motivo obrigatório. O nome da embalagem (pacote, caixa,
+ * frasco...) vem do cadastro do insumo; sem tipo, "embalagem".
  */
 export function DarBaixaDialog({
   lotes,
   unidade,
+  tipoEmbalagem,
   especificacao,
   triggerLabel = "Dar baixa",
   triggerClassName = TRIGGER_PADRAO,
@@ -52,6 +55,8 @@ export function DarBaixaDialog({
 }: {
   lotes: LoteBaixa[];
   unidade: string;
+  /** tipo de embalagem do cadastro do insumo (pacote, caixa, frasco...) */
+  tipoEmbalagem?: string | null;
   especificacao?: string;
   triggerLabel?: string;
   triggerClassName?: string;
@@ -95,7 +100,7 @@ export function DarBaixaDialog({
   const motivosPermitidos = somenteVencimento ? (["Vencimento"] as const) : MOTIVOS_BAIXA;
   const motivoEfetivo = somenteVencimento ? "Vencimento" : motivoTipo;
   const disponivel = lote ? disponivelParaBaixa(lote) : 0;
-  const unidadeQtd = emEmbalagens ? "frasco(s)" : unidade;
+  const unidadeQtd = emEmbalagens ? nomeEmbalagemVariavel(tipoEmbalagem) : unidade;
 
   function limpar() {
     setLoteId(null);
@@ -120,7 +125,7 @@ export function DarBaixaDialog({
     const n = Number(quantidade.replace(",", "."));
     if (!lote) novos.lote = "Selecione o lote.";
     if (!quantidade.trim() || !Number.isFinite(n) || n <= 0) novos.quantidade = "Informe uma quantidade maior que zero.";
-    else if (emEmbalagens && !Number.isInteger(n)) novos.quantidade = "Use um número inteiro de frascos.";
+    else if (emEmbalagens && !Number.isInteger(n)) novos.quantidade = `Use um número inteiro de ${nomeEmbalagem(tipoEmbalagem, 2)}.`;
     else if (n > disponivel) {
       novos.quantidade = `Máximo disponível: ${formatNumber(disponivel)} ${unidadeQtd}.`;
     }
@@ -216,14 +221,14 @@ export function DarBaixaDialog({
               <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
                 Lote <span className="font-medium text-foreground">{lote?.codigoLote}</span> · validade{" "}
                 {formatarDataIso(lote?.validade)} · saldo {formatNumber(lote?.quantidadeAtual ?? 0)}{" "}
-                {emEmbalagens ? "frasco(s)" : unidade}
+                {unidadeQtd}
                 {lote && lote.reservado > 0 ? ` (${formatNumber(lote.reservado)} reservado)` : ""}
               </p>
             )}
 
             <div className="grid gap-1">
               <Label htmlFor={`${uid}-quantidade`}>
-                {emEmbalagens ? "Frascos a baixar" : `Quantidade a baixar (${unidade || "unidade do insumo"})`}
+                {emEmbalagens ? `${nomeEmbalagemMaiusculo(tipoEmbalagem)} a baixar` : `Quantidade a baixar (${unidade || "unidade do insumo"})`}
                 <MarcaObrigatorio />
               </Label>
               <Input
@@ -242,7 +247,7 @@ export function DarBaixaDialog({
               <p id={`${uid}-quantidade-ajuda`} className={erros.quantidade ? "text-xs text-danger-strong" : "text-xs text-muted-foreground"}>
                 {erros.quantidade ??
                   (emEmbalagens
-                    ? `Número inteiro de frascos fechados. Disponível: ${formatNumber(disponivel)}.`
+                    ? `Número inteiro de ${nomeEmbalagem(tipoEmbalagem, 2)}, sem abrir. Disponível: ${formatNumber(disponivel)}.`
                     : `Disponível: ${formatNumber(disponivel)} ${unidade}.`)}
               </p>
             </div>

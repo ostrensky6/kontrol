@@ -19,6 +19,10 @@ export type PedidoInternoRow = {
   projeto: string;
   coordenador: string;
   solicitante: string;
+  /** dia em que o pedido foi feito (dd/mm/aaaa) */
+  solicitadoEm: string;
+  /** o mesmo momento em ISO, para ordenar a coluna */
+  solicitadoEmIso: string;
   necessidade: string;
   urgencia: string;
   /** 0172: mês do ciclo de compras ("—" antes da aprovação da coordenação) */
@@ -51,6 +55,13 @@ function ExcluirPedido({ row }: { row: PedidoInternoRow }) {
 
 const URGENTE = new Set(["Alta", "Crítica"]);
 
+/**
+ * Com a coluna "Solicitado em" (relatório de 14/12/2026) a lista passou a rolar
+ * para o lado em 1280 px. As colunas do meio ficam com respiro lateral menor, o
+ * botão de itens mostra só o ícone e a quantidade, e a lista volta a caber.
+ */
+const COLUNA_JUSTA = "px-2";
+
 function buildColumns(podeExcluir: boolean, temExcluivel: boolean): ColumnDef<PedidoInternoRow, unknown>[] {
   const cols: ColumnDef<PedidoInternoRow, unknown>[] = [
     {
@@ -67,8 +78,9 @@ function buildColumns(podeExcluir: boolean, temExcluivel: boolean): ColumnDef<Pe
       id: "titulo",
       accessorFn: (row) => `${row.titulo} ${row.projeto} ${row.solicitante} ${row.coordenador}`,
       header: "Pedido",
+      meta: { className: COLUNA_JUSTA },
       cell: ({ row }) => (
-        <div className="min-w-40">
+        <div className="min-w-36">
           <Link href={`/pedido/${row.original.id}`} className="font-medium text-primary hover:underline">
             {row.original.titulo}
           </Link>
@@ -86,8 +98,10 @@ function buildColumns(podeExcluir: boolean, temExcluivel: boolean): ColumnDef<Pe
       header: "Etapa",
       // ordena pela posição no fluxo, não pelo nome do status
       sortingFn: (a, b) => posicaoEtapa(a.original.etapa) - posicaoEtapa(b.original.etapa),
+      meta: { className: COLUNA_JUSTA },
       cell: ({ row }) => (
         // min-w-36: com a coluna da lixeira (apagar em qualquer etapa) a lista ainda cabe em 1280 px
+        // (a largura real vem do nome da etapa, que não quebra: "5/6 Fechamento de compra")
         <div className="min-w-36 space-y-1">
           <EtapaProgresso etapa={row.original.etapa} />
           {/* ponto colorido e nome: status longo quebra a linha sem virar um bloco pesado */}
@@ -105,8 +119,9 @@ function buildColumns(podeExcluir: boolean, temExcluivel: boolean): ColumnDef<Pe
       id: "proximaAcao",
       accessorFn: (row) => `${row.proximaAcao} ${row.responsavelAtual}`,
       header: "Próximo passo",
+      meta: { className: COLUNA_JUSTA },
       cell: ({ row }) => (
-        <div className="min-w-36">
+        <div className="min-w-32">
           <p className="font-medium text-foreground">{row.original.proximaAcao}</p>
           {row.original.responsavelAtual !== "—" && (
             <p className="text-xs text-muted-foreground">com {row.original.responsavelAtual}</p>
@@ -120,20 +135,31 @@ function buildColumns(podeExcluir: boolean, temExcluivel: boolean): ColumnDef<Pe
     {
       accessorKey: "itens",
       header: "Itens",
-      meta: { align: "center" },
+      meta: { align: "center", className: COLUNA_JUSTA },
       cell: ({ row }) => (
         <PedidoItensQuickView
+          compacto
           numero={row.original.numero}
           titulo={row.original.titulo}
           itens={row.original.itensDetalhe}
         />
       ),
     },
-    { accessorKey: "total", header: "Valor prévio", meta: { align: "right" } },
+    { accessorKey: "total", header: "Valor prévio", meta: { align: "right", className: COLUNA_JUSTA } },
+    {
+      // relatório de 14/12/2026: a lista mostrava só "Precisa até"
+      id: "solicitadoEm",
+      accessorFn: (row) => row.solicitadoEm,
+      header: "Solicitado em",
+      meta: { className: COLUNA_JUSTA },
+      sortingFn: (a, b) => (a.original.solicitadoEmIso ?? "").localeCompare(b.original.solicitadoEmIso ?? ""),
+      cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{row.original.solicitadoEm}</span>,
+    },
     {
       id: "necessidade",
       accessorFn: (row) => `${row.necessidade} ${row.urgencia}`,
       header: "Precisa até",
+      meta: { className: COLUNA_JUSTA },
       cell: ({ row }) => (
         <div className="space-y-1">
           <p className="whitespace-nowrap tabular-nums">{row.original.necessidade}</p>
@@ -209,7 +235,9 @@ export function PedidosInternosTable({
             {row.proximaAcao}
             {row.responsavelAtual !== "—" ? ` · com ${row.responsavelAtual}` : ""}
           </span>
-          <span className="block text-xs">{row.projeto !== "—" ? row.projeto : "Sem projeto"}</span>
+          <span className="block text-xs">
+            {row.projeto !== "—" ? row.projeto : "Sem projeto"} · solicitado em {row.solicitadoEm}
+          </span>
         </span>
       )}
       getMobileMeta={(row) => (

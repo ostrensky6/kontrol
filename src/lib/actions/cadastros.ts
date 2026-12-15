@@ -39,6 +39,15 @@ import { createClientUntyped } from "@/lib/supabase/server";
 import { usuarioAtual } from "@/lib/auth/roles";
 import { CODIGO_BARRAS_MAX, codigoBarrasValido, separarCodigosBarras } from "@/lib/scanner/codigo-barras";
 import { conflitosCodigos, mensagemConflitos, sincronizarCodigosInsumo } from "@/lib/scanner/vinculos-codigo";
+import { CATEGORIAS_CURTAS, ehCategoriaCurta } from "@/lib/cadastros/categorias-curtas";
+import { TIPOS_EMBALAGEM } from "@/lib/estoque/tipo-embalagem";
+import {
+  linhasPatrimonioDoFormulario,
+  planoPatrimonios,
+  validarPatrimonios,
+  type UnidadePatrimonio,
+} from "@/lib/equipamentos/patrimonios";
+import { conflitoPatrimonio, gravarPatrimonios, lerUnidadesPatrimonio } from "@/lib/equipamentos/patrimonios-banco";
 
 /** Retorno padrão (EstadoAcao, src/lib/erros.ts) + id do registro criado. */
 export type FormState = EstadoAcao & {
@@ -294,6 +303,11 @@ const SCHEMAS: Record<string, z.ZodType<Record<string, unknown>>> = {
       custo_total_embalagem: reqNum({ min: 0 }),
       quantidade_embalagem: quantidadeEmbalagemSchema,
       unidade: reqStr,
+      // 0192: como a embalagem fechada é chamada (pacote, caixa, kit, frasco...)
+      tipo_embalagem: z.preprocess(
+        (v) => (v === "" || v == null ? null : String(v).trim()),
+        z.enum(TIPOS_EMBALAGEM.map((tipo) => tipo.valor) as [string, ...string[]], { error: "Escolha um tipo da lista" }).nullable(),
+      ),
       unidade_consumo: optStr,
       fator_conversao: reqNum({ min: 0.000001 }),
       data_aquisicao: optDate,
@@ -411,6 +425,8 @@ const DEPENDENTES = [
   "/estoque/situacao",
   "/estoque/inventario",
   "/recebimento",
+  // unidades do equipamento (números do patrimônio)
+  "/estoque/equipamentos",
   "/",
 ];
 function revalidarDependentes(slug: string) {
@@ -696,6 +712,8 @@ function camposExtrasInsumo(dados: Record<string, unknown>): Record<string, unkn
   const extras: Record<string, unknown> = {};
   if (typeof dados.sinonimos === "string" && dados.sinonimos.trim()) extras.sinonimos = dados.sinonimos.trim().slice(0, 1000);
   if (dados.controlado === true) extras.controlado = true;
+  // 0192: tipo de embalagem
+  if (typeof dados.tipo_embalagem === "string" && dados.tipo_embalagem) extras.tipo_embalagem = dados.tipo_embalagem;
   if (typeof dados.laboratorio_id === "number" && dados.laboratorio_id > 0) extras.laboratorio_id = dados.laboratorio_id;
   // 0187: textos da planilha de compras
   for (const campo of TEXTOS_PLANILHA_INSUMO) {
@@ -733,6 +751,20 @@ async function conferirHierarquiaLocal(
   return criariaCicloLocal((data ?? []) as { id: number; parent_id: number | null }[], id, pai)
     ? "Este local já contém o local escolhido; escolha outro"
     : null;
+}
+
+/** Categoria curta fora da lista só é aceita quando já era a do insumo (cadastro anterior à lista fixa). */
+async function conferirCategoriaCurta(
+  supabase: Awaited<ReturnType<typeof createClientUntyped>>,
+  id: number | null,
+  valor: unknown,
+): Promise<string | null> {
+  if (valor == null || valor === "" || ehCategoriaCurta(valor)) return null;
+  const recusa = `Escolha uma categoria da lista: ${CATEGORIAS_CURTAS.join(", ")}.`;
+  if (id == null) return recusa;
+  const { data, error } = await supabase.from("insumos").select("nome_item").eq("id", id).maybeSingle();
+  if (error) return recusa;
+  return String((data as { nome_item?: string | null } | null)?.nome_item ?? "") === String(valor) ? null : recusa;
 }
 
 export async function salvarRegistro(
@@ -779,6 +811,33 @@ export async function salvarRegistro(
     }
   }
 
+  // 15/12/2026: a categoria curta (Natureza/Rubrica) é escolhida na lista. Um
+  // valor antigo, de quando o campo era texto livre, só passa se não mudou.
+  if (slug === "insumos") {
+    const erroCategoria = await conferirCategoriaCurta(supabase, id, parsed.data.nome_item);
+    if (erroCategoria) {
+      return { ok: false, message: "Verifique os campos destacados.", errors: { nome_item: erroCategoria } };
+    }
+  }
+
+  // 15/12/2026: números do patrimônio, um por unidade, no cadastro do equipamento.
+  // Conferidos antes de salvar; gravados logo depois (as unidades são de Estoque > Equipamentos).
+  const patrimonios = slug === "equipamentos" ? linhasPatrimonioDoFormulario(formData) : null;
+  let unidadesPatrimonio: UnidadePatrimonio[] = [];
+  if (patrimonios) {
+    if (id) {
+      const leitura = await lerUnidadesPatrimonio(supabase, id);
+      if (leitura.erro) return { ok: false, message: `Não foi possível ler as unidades do equipamento: ${leitura.erro}` };
+      unidadesPatrimonio = leitura.unidades;
+    }
+    const erroPatrimonio =
+      validarPatrimonios(unidadesPatrimonio, patrimonios, Number(parsed.data.quantidade)) ??
+      (await conflitoPatrimonio(supabase, patrimonios));
+    if (erroPatrimonio) {
+      return { ok: false, message: "Verifique os campos destacados.", errors: { patrimonios: erroPatrimonio } };
+    }
+  }
+
   if (slug === "locais") {
     const erroHierarquia = await conferirHierarquiaLocal(supabase, id, parsed.data.parent_id);
     if (erroHierarquia) {
@@ -798,6 +857,14 @@ export async function salvarRegistro(
       if (erroCodigos) {
         revalidarDependentes(slug);
         return { ok: false, message: `Dados salvos, mas os códigos de barras não: ${erroCodigos}`, errors: { codigos_barras: erroCodigos } };
+      }
+    }
+
+    if (patrimonios) {
+      const erroPatrimonio = await gravarPatrimonios(supabase, id, planoPatrimonios(unidadesPatrimonio, patrimonios));
+      if (erroPatrimonio) {
+        revalidarDependentes(slug);
+        return { ok: false, message: `Dados salvos, mas os números do patrimônio não: ${erroPatrimonio}`, errors: { patrimonios: erroPatrimonio } };
       }
     }
 
@@ -856,7 +923,7 @@ export async function salvarRegistro(
     revalidarDependentes(slug);
     return {
       ok: true,
-      message: `Criado.${avisoSemCusto(slug, payload)}${erroCodigos ? ` Os códigos de barras não foram gravados (${erroCodigos}); edite o insumo para incluí-los.` : ""}${erroSinonimos ? " Sinônimos, controlado, laboratório ou os textos da planilha não foram gravados; edite o insumo para incluí-los." : ""}`,
+      message: `Criado.${avisoSemCusto(slug, payload)}${erroCodigos ? ` Os códigos de barras não foram gravados (${erroCodigos}); edite o insumo para incluí-los.` : ""}${erroSinonimos ? " Tipo de embalagem, sinônimos, controlado, laboratório ou os textos da planilha não foram gravados; edite o insumo para incluí-los." : ""}`,
       createdId,
     };
   }
@@ -872,8 +939,16 @@ export async function salvarRegistro(
     };
   }
 
+  const erroPatrimonioNovo = patrimonios
+    ? await gravarPatrimonios(supabase, createdId, planoPatrimonios([], patrimonios))
+    : null;
+
   revalidarDependentes(slug);
-  return { ok: true, message: "Criado.", createdId };
+  return {
+    ok: true,
+    message: `Criado.${erroPatrimonioNovo ? ` Os números do patrimônio não foram gravados (${erroPatrimonioNovo}); edite o equipamento para incluí-los.` : ""}`,
+    createdId,
+  };
 }
 
 export async function excluirRegistro(
@@ -1038,9 +1113,21 @@ async function importarCadastro(
   const existingByNatural = mapaNatural(existingRows, cfg.rotulo);
   const opcoes = await opcoesParaCampos(cfg.campos);
   const { linhas, colunas, ignoradas } = lerAbaCadastro(sheet, cfg, opcoes, linhaCabecalho);
-  if (ignoradas.length > 0) {
+  // Coluna que saiu do cadastro (relatório de 14/12/2026): a planilha antiga
+  // ainda a traz. Ela é ignorada com um aviso próprio, sem pedir para renomear.
+  const retiradas =
+    cfg.slug === "insumos"
+      ? ignoradas.filter((titulo) => normalizarChave(titulo) === normalizarChave("Categoria de compra"))
+      : [];
+  const naoReconhecidas = ignoradas.filter((titulo) => !retiradas.includes(titulo));
+  if (retiradas.length > 0) {
     resumo.avisos.push(
-      `Colunas não reconhecidas, ignoradas: ${ignoradas.join(", ")}. Renomeie com um nome da planilha modelo se quiser importá-las.`,
+      'A coluna "Categoria de compra" saiu do cadastro de insumos e foi ignorada. O que já estava gravado continua como estava.',
+    );
+  }
+  if (naoReconhecidas.length > 0) {
+    resumo.avisos.push(
+      `Colunas não reconhecidas, ignoradas: ${naoReconhecidas.join(", ")}. Renomeie com um nome da planilha modelo se quiser importá-las.`,
     );
   }
   const rotuloNatural = rotuloCampo(cfg, cfg.rotulo);
@@ -1215,8 +1302,8 @@ async function importarCadastro(
             .update(extras)
             .eq("id", novoId)
             .select("id");
-          if (erroExtras) resumo.avisos.push(`Linha ${linha.excelRow}: sinônimos, controlado ou laboratório não gravados (${mensagemRecusa(erroExtras)}).`);
-          else if (semLinhasAfetadas(extrasGravados)) resumo.avisos.push(`Linha ${linha.excelRow}: sinônimos, controlado ou laboratório não gravados (sem permissão para alterar o insumo).`);
+          if (erroExtras) resumo.avisos.push(`Linha ${linha.excelRow}: tipo de embalagem, sinônimos, controlado ou laboratório não gravados (${mensagemRecusa(erroExtras)}).`);
+          else if (semLinhasAfetadas(extrasGravados)) resumo.avisos.push(`Linha ${linha.excelRow}: tipo de embalagem, sinônimos, controlado ou laboratório não gravados (sem permissão para alterar o insumo).`);
         }
       }
       if ((data as { repetido?: boolean } | null)?.repetido) {
