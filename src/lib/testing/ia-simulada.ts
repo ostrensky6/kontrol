@@ -1,5 +1,22 @@
 /** Respostas fixas da IA para os testes de tela (PLAYWRIGHT_MOCK_SUPABASE=1). Nada sai do computador. */
 const RESPOSTAS: Record<string, unknown> = {
+  insumo: {
+    nome: "Ponteira com filtro 200 µL estéril",
+    marca: "Marca E2E",
+    codigo: "PF-200-E2E",
+    categoria: "Plástico",
+    tipo_embalagem: "pacote",
+    quantidade_embalagem: 960,
+    unidade: "un",
+    duvida: "O rótulo não informa se é livre de DNase e RNase.",
+  },
+  textos_termo: {
+    descricao: "Ponteira com filtro para micropipeta de 200 µL.",
+    justificativa: "Evita a contaminação cruzada entre amostras.",
+    especificacoes: "Com filtro.\nEstéril.",
+    criterios: ["1) Embalagem íntegra.", "2) Conferência da quantidade."],
+    a_confirmar: ["se é livre de DNase e RNase"],
+  },
   orcamento_fornecedor: {
     fornecedor: { nome: "Loja Delta E2E Ltda", cnpj: "12.345.678/0001-90" },
     moeda: "BRL",

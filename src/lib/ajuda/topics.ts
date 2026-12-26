@@ -563,6 +563,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Ao escolher um insumo existente, o pedido mostra o disponível, o reservado para planos, o que já está pedido e a caminho (com atraso, se houver) e onde o insumo está guardado. Confira antes de pedir de novo.",
           "Item que o laboratório nunca comprou: se não estiver em 'Insumo existente', escreva em 'Especificação'. Ele entra como 'Item novo'; quem pede não precisa cadastrar nada.",
           "O item novo precisa virar insumo antes da aprovação financeira: quem tem 'Editar insumos' usa 'Cadastrar insumo' no item (ou 'Ligar a este', se ele já existe com outro nome). Até lá, 'Aprovar com esta fonte' fica desabilitado e diz o motivo. O insumo nasce sem lote e aparece no Estoque como 'Nunca recebido'.",
+          "Com a inteligência artificial ligada, 'Cadastrar insumo' também lê a foto do rótulo ou a descrição e preenche o cadastro; confira antes de cadastrar.",
           "O orçamento prévio e o termo de referência são de quem pede e entram no próprio 'Novo pedido': tipo, título, arquivo, link ou referência externa e observação (onde vai, por exemplo, o valor estimado). Tudo é opcional; 'Adicionar outro documento' abre mais um. Arquivo: PDF, imagem, DOCX, XLSX ou XML, até 3,5 MB somando todos.",
           "'Enviar para aprovação' grava o pedido e já o envia. 'Guardar rascunho' guarda para terminar depois. Fechar o formulário com algo preenchido pede confirmação antes de descartar.",
           "Itens ficam livres para alteração em rascunho ou devolvido para ajuste; coordenador ou superior também os altera nas outras etapas, até o pedido ser concluído ou cancelado.",
@@ -896,6 +897,16 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         ],
       },
       {
+        titulo: "Insumo e termo de referência com inteligência artificial",
+        itens: [
+          "Aparece para quem pode editar insumos e usar a inteligência artificial, com a função ligada em Governança → Configurações.",
+          "Em 'Novo insumo', escolha uma foto do rótulo (no celular, dá para tirar na hora) ou a ficha em PDF, ou descreva o insumo, e clique em 'Ler e preencher'. O Kontrol preenche nome, marca, código, categoria e embalagem, e mostra os insumos parecidos que já existem, para não cadastrar duas vezes.",
+          "'Redigir textos' escreve um rascunho da descrição, da justificativa, das especificações e do critério de aceitabilidade do termo de referência. Diga para que o insumo serve no laboratório: o texto fica melhor. O que faltar aparece em 'Confirmar'.",
+          "O que você já escreveu não é trocado, e nada é salvo sozinho: confira, corrija e use 'Salvar'. Preço, estoque e fornecedor continuam à mão.",
+          "Para o provedor vão a foto, a ficha ou a descrição e, nos textos do termo, os dados do produto e para que ele serve. A comparação com o cadastro é feita no próprio Kontrol.",
+        ],
+      },
+      {
         titulo: "Número do patrimônio do equipamento",
         itens: [
           "Ao criar ou editar um equipamento, 'Número do patrimônio' abre um campo para cada unidade, seguindo a Quantidade: com quantidade 3, são três números no mesmo cadastro.",
@@ -936,7 +947,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         ],
       },
     ],
-    termos: ["cadastro", "projeto", "cliente", "fornecedor", "equipamento", "técnico", "local", "overhead", "salário", "remuneração", "lote", "planilha", "excel", "importar", "almoxarifado", "laboratório dono", "controlado", "previsão de equipamentos", "patrimônio", "número do patrimônio", "categoria", "categoria curta", "natureza", "rubrica", "tipo de embalagem", "embalagem", "pacote", "frasco", "kit"],
+    termos: ["cadastro", "projeto", "cliente", "fornecedor", "equipamento", "técnico", "local", "overhead", "salário", "remuneração", "lote", "planilha", "excel", "importar", "almoxarifado", "laboratório dono", "controlado", "previsão de equipamentos", "patrimônio", "número do patrimônio", "categoria", "categoria curta", "natureza", "rubrica", "tipo de embalagem", "embalagem", "pacote", "frasco", "kit", "foto", "rótulo", "inteligência artificial", "termo de referência"],
   },
 
   // ───────────────────────────── Governança ────────────────────────────

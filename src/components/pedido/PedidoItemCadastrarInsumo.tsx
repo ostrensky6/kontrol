@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PackagePlus } from "lucide-react";
 
+import { LerInsumoComIa } from "@/components/cadastros/InsumoComIa";
 import { SubmitButton } from "@/components/common/SubmitButton";
 import { FormComMensagem } from "@/components/pedido/FormComMensagem";
 import {
@@ -17,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { cadastrarInsumoDoItemPedido } from "@/lib/actions/pedido-item-insumo";
 import { formatNumber as fmt } from "@/lib/formatters";
-import { sugerirInsumoDoItem } from "@/lib/pedido/item-novo";
+import { sugerirInsumoDoItem, type InsumoParecido } from "@/lib/pedido/item-novo";
 
 const campoCls = "mt-1 w-full rounded-md border border-input bg-card px-3 py-2 text-sm";
 const rotuloCls = "block text-xs text-muted-foreground/80";
@@ -32,8 +33,6 @@ export type ItemNovoDoPedido = {
   orcamento_previo: number | null;
 };
 
-export type InsumoParecido = { id: number; especificacao: string; fabricante: string | null; codigoFabricante: string | null };
-
 /**
  * Item novo do pedido (algo nunca comprado): quem conduz a compra confere os
  * dados, cadastra o insumo e o item fica ligado a ele, sem sair do pedido. Se
@@ -43,16 +42,25 @@ export type InsumoParecido = { id: number; especificacao: string; fabricante: st
 export function PedidoItemCadastrarInsumo({
   pedidoId,
   item,
-  parecidos,
+  parecidos: parecidosDoItem,
+  podeLerComIa = false,
 }: {
   pedidoId: number;
   item: ItemNovoDoPedido;
   parecidos: InsumoParecido[];
+  /** a leitura por IA está ligada em Configurações e a pessoa pode usá-la */
+  podeLerComIa?: boolean;
 }) {
   const [aberto, setAberto] = useState(false);
   const sugestao = sugerirInsumoDoItem(item);
   const [quantidadeEmbalagem, setQuantidadeEmbalagem] = useState(sugestao.quantidadeEmbalagem);
   const [unidade, setUnidade] = useState(sugestao.unidade);
+  // a foto traz marca e código: pode achar no cadastro o que o nome escrito no pedido não achou
+  const [parecidosDaLeitura, setParecidosDaLeitura] = useState<InsumoParecido[]>([]);
+  const parecidos = [
+    ...parecidosDaLeitura,
+    ...parecidosDoItem.filter((insumo) => !parecidosDaLeitura.some((lido) => lido.id === insumo.id)),
+  ];
   const id = (campo: string) => `cadastrar-insumo-${item.id}-${campo}`;
   const embalagens = Number(item.quantidade) === 1 ? "1 embalagem" : `${fmt(item.quantidade)} embalagens`;
 
@@ -105,6 +113,25 @@ export function PedidoItemCadastrarInsumo({
         <FormComMensagem action={cadastrarInsumoDoItemPedido} onSuccess={() => setAberto(false)} className="grid gap-3 sm:grid-cols-2">
           <input type="hidden" name="item_id" value={item.id} />
           <input type="hidden" name="pedido_interno_id" value={pedidoId} />
+          {podeLerComIa && (
+            <LerInsumoComIa
+              campos={{
+                especificacao: "insumo_especificacao",
+                fabricante: "insumo_fabricante",
+                codigo_fabricante: "insumo_codigo_fabricante",
+                quantidade_embalagem: "insumo_quantidade_embalagem",
+                unidade: "insumo_unidade",
+              }}
+              iniciais={{
+                insumo_especificacao: sugestao.especificacao,
+                insumo_fabricante: sugestao.fabricante,
+                insumo_quantidade_embalagem: sugestao.quantidadeEmbalagem,
+                insumo_unidade: sugestao.unidade,
+              }}
+              descricaoInicial={[item.especificacao, item.modelo, item.volume].filter(Boolean).join(", ")}
+              aoAcharParecidos={setParecidosDaLeitura}
+            />
+          )}
           <div className="sm:col-span-2">
             <label htmlFor={id("especificacao")} className={rotuloCls}>Item</label>
             <input id={id("especificacao")} name="insumo_especificacao" required maxLength={300} defaultValue={sugestao.especificacao} className={campoCls} />

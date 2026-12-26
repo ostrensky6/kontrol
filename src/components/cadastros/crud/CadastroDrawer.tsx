@@ -29,9 +29,10 @@ import type { LoteBaixa } from "@/lib/estoque/baixa";
 import { salvarRegistro, type FormState } from "@/lib/actions/cadastros";
 import { cn } from "@/lib/utils";
 import { CodigosBarrasCampo } from "@/components/cadastros/CodigosBarrasCampo";
+import { LerInsumoComIa, RedigirTermoComIa } from "@/components/cadastros/InsumoComIa";
 import { PatrimoniosCampo } from "@/components/cadastros/PatrimoniosCampo";
 import type { UnidadePatrimonio } from "@/lib/equipamentos/patrimonios";
-import type { Registro } from "@/components/cadastros/crud/apoio";
+import type { FuncoesIaDoInsumo, Registro } from "@/components/cadastros/crud/apoio";
 import { LotesInsumoResumo } from "@/components/cadastros/crud/LotesInsumoResumo";
 import { CampoInput, rotuloDoCampo } from "@/components/cadastros/crud/CampoInput";
 
@@ -83,6 +84,7 @@ export function CadastroDrawer({
   podeCadastrarPessoa,
   preAprovados,
   codigosNovo = [],
+  ia,
 }: {
   open: boolean;
   slug: string;
@@ -98,6 +100,7 @@ export function CadastroDrawer({
   podeCadastrarPessoa: boolean;
   preAprovados: PreAprovadoOpcao[];
   codigosNovo?: string[];
+  ia?: FuncoesIaDoInsumo;
 }) {
   const router = useRouter();
   // pessoa cadastrada sem sair do formulário: entra nas listas de usuário e já vem escolhida no campo
@@ -159,9 +162,24 @@ export function CadastroDrawer({
             <input type="hidden" name="_id" value={String(registro.id)} />
           )}
 
+          {isInsumos && !registro && ia?.lerInsumo && (
+            <LerInsumoComIa
+              campos={{
+                especificacao: "especificacao",
+                fabricante: "fabricante",
+                codigo_fabricante: "codigo_fabricante",
+                nome_item: "nome_item",
+                tipo_embalagem: "tipo_embalagem",
+                quantidade_embalagem: "quantidade_embalagem",
+                unidade: "unidade",
+              }}
+            />
+          )}
+
           {formulario.map(({ campo: c, titulo }) => (
             <Fragment key={c.name}>
               {titulo && <TituloSecao>{titulo}</TituloSecao>}
+              {isInsumos && ia?.redigirTermo && c.name === "descricao_detalhada" && <RedigirTermoComIa />}
               <CampoInput
                 campo={c}
                 valor={registro?.[c.name]}

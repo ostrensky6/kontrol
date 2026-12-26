@@ -33,6 +33,7 @@ import {
 import { pode, podeVerSalario } from "@/lib/auth/permissao-efetiva";
 import { temPapel } from "@/lib/auth/roles";
 import type { PermissaoUsuario } from "@/lib/auth/permissions";
+import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { textoPatrimonios, type UnidadePatrimonio } from "@/lib/equipamentos/patrimonios";
 
@@ -192,6 +193,11 @@ export async function CadastroPagina({
   const [podeMovimentarEstoque, podeCorrigirEstoque] =
     slug === "insumos"
       ? await Promise.all([pode("estoque.movimentar"), pode("estoque.lote.gerir")])
+      : [false, false];
+  // botões de IA do formulário do insumo: só para quem edita e com a função ligada
+  const [lerInsumo, redigirTermo] =
+    slug === "insumos" && podeEditar
+      ? await Promise.all([funcaoIaDisponivel("cadastrar_insumo"), funcaoIaDisponivel("textos_termo")])
       : [false, false];
   const [{ data: rows, error: rowsError }, { data: parametros }] = await Promise.all([
     lerLinhasCadastro(supabase, cfg.tabela, { podeVerSalario: podeVerSalarioTecnicos }),
@@ -488,6 +494,7 @@ export async function CadastroPagina({
             apenasEditar={cfg.apenasEditar}
             podeCadastrarPessoa={podeCadastrarPessoa}
             preAprovados={preAprovados}
+            ia={{ lerInsumo, redigirTermo }}
           />
         </div>
       </main>

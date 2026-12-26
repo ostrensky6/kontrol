@@ -76,6 +76,9 @@ type InsumoDoCatalogo = {
   sinonimos?: string[];
 };
 
+/** Insumo parecido, como a tela mostra. */
+export type InsumoParecido = { id: number; especificacao: string; fabricante: string | null; codigoFabricante: string | null };
+
 const PALAVRAS_SEM_PESO = new Set(["de", "da", "do", "das", "dos", "para", "com", "sem", "por", "em", "e", "a", "o", "un", "ml", "kit", "cx"]);
 
 function palavras(valor: string | null | undefined): string[] {

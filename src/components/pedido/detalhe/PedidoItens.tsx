@@ -12,6 +12,7 @@ import { HelpTip } from "@/components/common/HelpTip";
 import { FormComMensagem } from "@/components/pedido/FormComMensagem";
 import { nomeEmbalagem } from "@/lib/estoque/tipo-embalagem";
 import { formatCurrency as brl, formatNumber as fmt } from "@/lib/formatters";
+import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import {
   type PedidoInternoItem,
   catalogoComVinculoAtual,
@@ -50,6 +51,7 @@ type Props = {
   travaEnvio: string | null;
   /** "Editar insumos": quem pode cadastrar o item novo pelo pedido */
   podeCadastrarInsumo?: boolean;
+  /** botão "Ler e preencher" no cadastro do item novo */
 };
 
 function chegadaDoItem(
@@ -62,7 +64,7 @@ function chegadaDoItem(
 }
 
 /** Materiais, serviços e equipamentos do pedido: tabela, inclusão de item e envio. */
-export function PedidoItens({
+export async function PedidoItens({
   total,
   podeEditarItens,
   linhas,
@@ -88,6 +90,8 @@ export function PedidoItens({
 }: Props) {
   // item novo (nunca comprado) só é assunto enquanto os itens ainda mudam
   const etapaDeItemNovo = STATUS_CADASTRA_ITEM_NOVO.includes(String(pedido.status));
+  const podeLerComIa =
+    podeCadastrarInsumo && etapaDeItemNovo && linhas.some(ehItemNovo) && (await funcaoIaDisponivel("cadastrar_insumo"));
   // 0188: na ordem nova, o cadastro vem antes da aprovação financeira
   const marcoItemNovo = pedidoDoFluxoNovo(pedido) ? "antes da aprovação financeira" : "antes de formalizar";
   return (
@@ -235,6 +239,7 @@ export function PedidoItens({
                             fabricante: insumo.fabricante ?? null,
                             codigoFabricante: insumo.codigoFabricante ?? null,
                           }))}
+                          podeLerComIa={podeLerComIa}
                         />
                       )}
                       <PedidoItemEditar pedidoId={pedidoId} item={item} catalogo={catalogoComVinculoAtual(catalogoItens, item)} fornecedores={fornecedoresPedido} />

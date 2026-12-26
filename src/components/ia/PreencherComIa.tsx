@@ -105,7 +105,9 @@ export function PreencherComIa<T extends string>({
             <p className="font-medium">
               {resultado.preenchidos.length
                 ? `Preenchi ${emLista(resultado.preenchidos)}. Confira antes de salvar.`
-                : "Não achei os dados. Preencha à mão."}
+                : resultado.vazios.length
+                  ? "Não achei os dados. Preencha à mão."
+                  : "Nada mudou: os campos já estavam preenchidos."}
             </p>
             {resultado.preenchidos.length > 0 && resultado.vazios.length > 0 && <p>Não achei: {emLista(resultado.vazios)}.</p>}
             {resultado.mantidos.length > 0 && <p>Mantive o que já estava escrito em: {emLista(resultado.mantidos)}.</p>}
