@@ -1152,6 +1152,49 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
     ],
     termos: ["privilégio", "permissão", "função", "categoria", "papel", "matriz", "caixinha", "remuneração", "salário"],
   },
+  {
+    id: "configuracoes",
+    titulo: "Configurações",
+    grupo: "Governança",
+    href: "/governanca/configuracoes",
+    resumo: "Inteligência artificial: motor, chave de API, uso e gasto (admin).",
+    intro:
+      "Aqui o administrador liga a inteligência artificial, escolhe o motor (DeepSeek, Anthropic ou OpenAI), guarda a chave de API de cada um e acompanha quantas consultas foram feitas e quanto custaram. A IA só preenche formulários: a pessoa confere e salva.",
+    secoes: [
+      {
+        titulo: "Como usar",
+        itens: [
+          "Crie a chave no site do provedor. No DeepSeek, ponha saldo antes: sem saldo, as consultas são recusadas.",
+          "Na linha do motor, clique na chave, cole e guarde. Depois clique em Testar (a tomada).",
+          "Marque Ligada, escolha o motor e clique em Salvar.",
+          "Em Privilégios, marque “Usar inteligência artificial” nas funções que podem usar. Até lá, só o Administrador usa.",
+        ],
+      },
+      {
+        titulo: "Trocar de motor",
+        itens: [
+          "Cada motor guarda a sua chave. Para trocar, escolha outro em Motor e salve.",
+          "Cada função pode ter um motor só dela, na tabela de funções.",
+        ],
+      },
+      {
+        titulo: "Uso e gasto",
+        itens: [
+          "O quadro mostra as consultas e o gasto estimado do mês, por função, por motor e por pessoa. No DeepSeek, mostra também o saldo da conta.",
+          "O gasto é uma estimativa; vale a fatura do provedor. Ainda não há limite de gasto no Kontrol.",
+        ],
+      },
+      {
+        titulo: "Atenção",
+        itens: [
+          "A chave fica num cofre criptografado. Depois de guardada, ninguém mais a vê: a tela mostra só os 4 últimos caracteres. Nunca mande a chave por conversa ou e-mail.",
+          "O que a função envia sai do Kontrol para o provedor escolhido. O DeepSeek guarda os dados em servidores na China.",
+          "Se a IA falhar ou estiver desligada, todas as telas continuam funcionando à mão.",
+        ],
+      },
+    ],
+    termos: ["configuração", "inteligência artificial", "ia", "deepseek", "anthropic", "claude", "openai", "chave", "api", "motor", "gasto", "saldo"],
+  },
 
 ];
 

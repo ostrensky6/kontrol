@@ -178,6 +178,9 @@ const INVENTARIO: ItemDoInventario[] = [
   { area: "Governança", item: "Usuários: trocar função na lista", onde: [tela("components/usuarios/UsuariosTable.tsx", "<FuncaoNaLista"), tela("components/usuarios/FuncaoNaLista.tsx", "Trocar a função")] },
   { area: "Governança", item: "Usuários: remover (lixeira)", onde: [tela("components/usuarios/UsuarioAcoes.tsx", "Remover usuário"), tela("app/usuarios/page.tsx", "Mostrar removidos")] },
   { area: "Governança", item: "Privilégios", onde: [barra("governanca", "/governanca/privilegios", "Privilégios")] },
+  { area: "Governança", item: "Configurações", onde: [barra("governanca", "/governanca/configuracoes", "Configurações")] },
+  { area: "Governança", item: "Configurações: motor, chave e teste da IA", onde: [tela("components/governanca/ConfiguracaoIa.tsx", "Testar"), tela("components/governanca/ConfiguracaoIa.tsx", "Trocar chave")] },
+  { area: "Governança", item: "Configurações: uso e gasto da IA", onde: [tela("app/governanca/configuracoes/page.tsx", "Uso e gasto")] },
   { area: "Governança", item: "Regras do orçamento", onde: [barra("governanca", "/governanca/regras", "Regras do orçamento")] },
   // ── Ajuda ──
   { area: "Ajuda", item: "Central de Ajuda", onde: [barra("ajuda", "/ajuda", "Central de Ajuda")] },

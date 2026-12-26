@@ -19,6 +19,19 @@ export default function PrivacidadePage() {
         </p>
       </section>
 
+      <section aria-labelledby="privacidade-ia" className="border-t border-border pt-6">
+        <h2 id="privacidade-ia" className="text-base font-semibold text-foreground">
+          Inteligência artificial
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          Quando o administrador liga uma função com inteligência artificial, o
+          texto ou o arquivo usado nela é enviado ao provedor escolhido em
+          Configurações: DeepSeek (servidores na China), Anthropic ou OpenAI. O
+          Kontrol registra quem usou, quando e quanto custou, sem guardar o
+          conteúdo enviado.
+        </p>
+      </section>
+
       <section aria-labelledby="privacidade-cuidados" className="border-t border-border pt-6">
         <h2 id="privacidade-cuidados" className="text-base font-semibold text-foreground">
           Cuidados ao usar o sistema

@@ -12,8 +12,8 @@ test("edição de usuário agrupa permissões e mantém ações acessíveis", as
 
   await expect(dialog.getByLabel("Nome", { exact: true })).toHaveValue("Admin E2E");
   await expect(dialog.getByLabel("Função")).toHaveValue("admin");
-  // 40 desde a 0184 ("Conduzir a compra inteira"); 39 desde a 0183, 38 desde a 0137.
-  await expect(dialog.locator('input[name="permissoes"]')).toHaveCount(40);
+  // 41 desde a 0197 ("Usar inteligência artificial"); 40 desde a 0184 ("Conduzir a compra inteira"); 39 desde a 0183, 38 desde a 0137.
+  await expect(dialog.locator('input[name="permissoes"]')).toHaveCount(41);
   await expect(dialog.getByLabel("Definir urgência do pedido")).toHaveCount(1);
   // um grupo por módulo, na ordem da barra lateral
   await expect(dialog.locator("details")).toHaveCount(7); // Projetos, Compras, Estoque, Análises e custeio, Orçamentos, Cadastros, Governança

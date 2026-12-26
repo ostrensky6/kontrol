@@ -31,7 +31,7 @@ test("barra do topo cabe numa linha no notebook, com todos os lugares do módulo
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const [tela, lugares] of [
     ["/estoque", 7],
-    ["/auditoria", 7],
+    ["/auditoria", 8],
     ["/suprimentos", 5],
   ] as const) {
     await page.goto(tela);

@@ -51,6 +51,7 @@ const TOPICO_DA_ROTA: Array<[prefixo: string, topicoId: string]> = [
   ["/projetos", "projetos"],
   ["/governanca/incidentes", "incidentes"],
   ["/governanca/backups", "backups"],
+  ["/governanca/configuracoes", "configuracoes"],
   ["/governanca", "privilegios"],
   ["/notificacoes", "notificacoes"],
   ["/usuarios", "usuarios"],

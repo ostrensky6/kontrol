@@ -24,6 +24,9 @@ const TABELAS = [
   "tecnicos",
 ];
 const LABEL: Record<string, string> = {
+  ia_configuracao: "Inteligência artificial",
+  ia_provedores: "Inteligência artificial: motores e chaves",
+  ia_funcoes: "Inteligência artificial: funções",
   // entradas, saídas (abertura de embalagem), baixas e ajustes, inclusive por leitura
   estoque_movimentacoes: "Movimentações de estoque",
   identificadores: "Códigos de barras",

@@ -368,7 +368,7 @@ export const APP_MODULES: AppModule[] = [
     id: "governanca",
     label: "Governança",
     href: "/governanca",
-    desc: "auditoria, incidentes, backups, erros, usuários, privilégios e regras",
+    desc: "auditoria, incidentes, backups, erros, usuários, privilégios, configurações e regras",
     icon: "ShieldCheck",
     accent: "slate",
     activePaths: ["/governanca", "/auditoria", "/usuarios"],
@@ -411,6 +411,13 @@ export const APP_MODULES: AppModule[] = [
         label: "Privilégios",
         desc: "o que cada função pode ver e fazer",
         icon: "ShieldCheck",
+        minRole: "admin",
+      },
+      {
+        href: "/governanca/configuracoes",
+        label: "Configurações",
+        desc: "inteligência artificial: motor, chave de API, uso e gasto",
+        icon: "Settings2",
         minRole: "admin",
       },
       {
