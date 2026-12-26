@@ -84,7 +84,7 @@ export const MODELOS: Record<Provedor, readonly Modelo[]> = {
 
 /** As funções do plano. `pronta` vira true quando a função entra no app. */
 export const FUNCOES_IA = [
-  { id: "ler_orcamento", rotulo: "Ler orçamento do fornecedor", pronta: false },
+  { id: "ler_orcamento", rotulo: "Ler orçamento do fornecedor", pronta: true },
   { id: "cadastrar_insumo", rotulo: "Cadastrar insumo por foto ou descrição", pronta: false },
   { id: "textos_termo", rotulo: "Redigir textos do termo de referência", pronta: false },
   { id: "pedido_texto_livre", rotulo: "Pedir em texto livre", pronta: false },
@@ -105,7 +105,10 @@ export function rotuloDaFuncao(id: string): string {
   return FUNCOES_IA.find((funcao) => funcao.id === id)?.rotulo ?? id;
 }
 
-export type Tokens = { entrada: number; cache: number; saida: number };
+export type Tokens = { entrada: number; cache: number; saida: number; /** Páginas de PDF que o DeepSeek leu. */ paginas?: number };
+
+/** O DeepSeek cobra a leitura de PDF por página, fora dos tokens (US$ 0,225 por mil). */
+const DOLAR_POR_PAGINA = 0.225 / 1000;
 
 /** Pico do DeepSeek: 01h–04h e 06h–10h UTC, de segunda a sexta (22h–1h e 3h–7h em Brasília). */
 export function picoDeepSeek(quando: Date): boolean {
@@ -122,11 +125,12 @@ export function picoDeepSeek(quando: Date): boolean {
 export function custoEmDolar(provedor: Provedor, modeloId: string, tokens: Tokens, quando: Date): number {
   const modelo = modeloDoProvedor(provedor, modeloId);
   if (!modelo) return 0;
+  const leitura = provedor === "deepseek" ? (tokens.paginas ?? 0) * DOLAR_POR_PAGINA : 0;
   let tarifa = modelo.tarifa;
   if (modelo.pico && picoDeepSeek(quando)) tarifa = modelo.pico;
   if (modelo.longa && tokens.entrada > modelo.longa.acimaDe) tarifa = modelo.longa.tarifa;
   const cheia = Math.max(tokens.entrada - tokens.cache, 0);
-  return (cheia * tarifa.entrada + tokens.cache * tarifa.cache + tokens.saida * tarifa.saida) / 1_000_000;
+  return leitura + (cheia * tarifa.entrada + tokens.cache * tarifa.cache + tokens.saida * tarifa.saida) / 1_000_000;
 }
 
 /** Início característico da chave: evita mandar a chave de um provedor para outro. */

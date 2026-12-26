@@ -8,6 +8,12 @@ const NO_PICO = new Date("2026-12-23T02:00:00Z"); // terça, 23h em Brasília
 const MILHAO = { entrada: 1_000_000, cache: 0, saida: 1_000_000 };
 
 describe("custo estimado", () => {
+  it("PDF no DeepSeek: soma a leitura, cobrada por página", () => {
+    const tokens = { entrada: 0, cache: 0, saida: 0, paginas: 1000 };
+    expect(custoEmDolar("deepseek", "deepseek-flash", tokens, FORA_DO_PICO)).toBeCloseTo(0.225);
+    expect(custoEmDolar("openai", "gpt-6.2-sol", tokens, FORA_DO_PICO)).toBe(0);
+  });
+
   it("DeepSeek dobra no horário de pico e não tem pico no fim de semana", () => {
     expect(custoEmDolar("deepseek", "deepseek-flash", MILHAO, FORA_DO_PICO)).toBeCloseTo(0.75, 6);
     expect(custoEmDolar("deepseek", "deepseek-flash", MILHAO, NO_PICO)).toBeCloseTo(1.5, 6);

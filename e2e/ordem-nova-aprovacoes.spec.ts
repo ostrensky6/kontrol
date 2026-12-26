@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { completarParaOrdemNova, registrarTresOrcamentos } from "./ajudas/novo-pedido";
+import { ateACotacao, novoPedidoEnviado, registrarTresOrcamentos } from "./ajudas/novo-pedido";
 
 /**
  * Ordem nova das aprovações (Antonio, 27/11/2026; ordem da Rafaela em
@@ -13,41 +13,7 @@ import { completarParaOrdemNova, registrarTresOrcamentos } from "./ajudas/novo-p
  *
  * Cada roteiro cria o próprio pedido: os do seed seguem a ordem antiga.
  */
-async function novoPedidoEnviado(page: Page, titulo: string) {
-  await page.goto("/pedido");
-  await page.getByRole("button", { name: "Novo pedido" }).click();
-  const form = page.getByRole("dialog", { name: "Novo pedido" });
-  const campos = form.getByTestId("novo-pedido-item-campos");
-  await expect(campos).toBeVisible();
-  await form.getByLabel("Título do pedido").fill(titulo);
-  await form.getByRole("combobox", { name: "Projeto", exact: true }).selectOption({ label: "Projeto com coordenação E2E · Coordenação E2E" });
-  await form.getByRole("radiogroup", { name: "Tipo de material ou despesa" }).getByText("Material de consumo de laboratório", { exact: true }).click();
-  await form.getByRole("radiogroup", { name: "Objetivo" }).getByText("Projeto", { exact: true }).click();
-  await form.getByLabel("Justificativa técnica").fill("Extração de DNA das amostras da campanha de dezembro.");
-  // item do cadastro: a aprovação financeira não trava por item novo
-  await campos.getByLabel("Insumo existente").fill("KX-900");
-  await expect(campos.getByTestId("codigo-fabricante-escolhido")).toBeVisible();
-  await campos.getByLabel("Qtd").fill("2");
-  await form.getByRole("button", { name: "Adicionar item" }).click();
-  await completarParaOrdemNova(form);
-  await form.getByRole("button", { name: "Enviar para aprovação" }).click();
-  await expect(page).toHaveURL(/\/pedido\/\d+$/);
-  await expect(page.getByRole("heading", { name: titulo })).toBeVisible();
-  return page.url();
-}
-
 const status = (page: Page, rotulo: string) => page.getByText(rotulo, { exact: true }).first();
-
-/** As três aprovações (laboratório ou campo, financeiro com a fonte, projeto): o pedido chega à cotação. */
-async function ateACotacao(page: Page, fonte = "Ineo") {
-  await page.getByRole("button", { name: "Aprovar pelo laboratório ou campo" }).click();
-  await expect(status(page, "Aguardando financeiro")).toBeVisible();
-  await page.getByRole("combobox", { name: "Fonte de pagamento" }).selectOption(fonte);
-  await page.getByRole("button", { name: "Aprovar com esta fonte" }).click();
-  await expect(status(page, "Aguardando coordenador do projeto")).toBeVisible();
-  await page.getByRole("button", { name: "Aprovar pedido" }).click();
-  await expect(status(page, "Cotação com o solicitante")).toBeVisible();
-}
 
 /** Quem pediu registra os 3 orçamentos e envia a cotação ao financeiro. */
 async function fazerCotacao(page: Page) {

@@ -7,6 +7,8 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => (papelNoCookie ? { value: papelNoCookie } : undefined) }),
 }));
 const perguntar = vi.fn();
+const registrarErro = vi.fn();
+vi.mock("@/lib/monitoramento/erros", () => ({ registrarErro: (...a: unknown[]) => registrarErro(...a) }));
 vi.mock("./provedores", async (original) => ({ ...(await original<typeof import("./provedores")>()), perguntar: (...a: unknown[]) => perguntar(...a) }));
 
 import { apagarChaveIa, salvarChaveIa, salvarConfiguracaoIa, testarMotorIa } from "@/lib/actions/configuracoes-ia";
@@ -14,7 +16,7 @@ import { ESTADO_INICIAL } from "@/lib/erros";
 import { getMockSupabaseStore, resetMockSupabaseStore } from "@/lib/testing/mock-supabase";
 import { FUNCOES_IA } from "./catalogo";
 import { FalhaIa } from "./provedores";
-import { consultarIa } from "./servidor";
+import { consultarIa, consultarIaEmCampos, funcaoIaDisponivel } from "./servidor";
 
 const CHAVE = "sk-inventada-para-teste-0000AB12";
 const PERGUNTA = { instrucoes: "Resuma.", mensagem: "texto do orçamento", maxTokens: 100 };
@@ -137,5 +139,33 @@ describe("consultarIa", () => {
     const { ia_uso } = getMockSupabaseStore();
     expect(ia_uso).toEqual([expect.objectContaining({ ok: false, erro: "saldo", funcao: "ler_orcamento" })]);
     expect(JSON.stringify(ia_uso)).not.toContain("texto do orçamento");
+  });
+
+  it("o botão da tela só aparece com privilégio, IA e função ligadas e chave guardada", async () => {
+    expect(await funcaoIaDisponivel("ler_orcamento")).toBe(false);
+    await ligar({ "funcao:resumir_projeto": "" });
+    expect(await funcaoIaDisponivel("ler_orcamento")).toBe(true);
+    expect(await funcaoIaDisponivel("resumir_projeto")).toBe(false);
+    getMockSupabaseStore().ia_provedores.find((linha) => linha.provedor === "deepseek")!.chave_final = null;
+    expect(await funcaoIaDisponivel("ler_orcamento")).toBe(false);
+    papelNoCookie = "coordenador";
+    expect(await funcaoIaDisponivel("ler_orcamento")).toBe(false);
+  });
+
+  it("modelo só de texto não recebe arquivo", async () => {
+    await ligar({ "modelo:deepseek": "deepseek-v4-pro" });
+    const arquivo = { nome: "a.pdf", tipo: "application/pdf" as const, dados: new Uint8Array(1) };
+    expect(await consultarIa("ler_orcamento", { ...PERGUNTA, arquivo })).toMatchObject({ ok: false, message: expect.stringMatching(/deepseek-v4-pro não lê arquivos/) });
+    expect(perguntar).not.toHaveBeenCalled();
+  });
+
+  it("resposta em campos; fora do formato, registra só o código do erro", async () => {
+    await ligar();
+    const esquema = { nome: "teste", schema: {} };
+    perguntar.mockResolvedValueOnce({ texto: '{"valor":10}', tokens: { entrada: 1, cache: 0, saida: 1 } });
+    expect(await consultarIaEmCampos("ler_orcamento", { ...PERGUNTA, esquema })).toEqual({ ok: true, dados: { valor: 10 } });
+    perguntar.mockRejectedValueOnce(new FalhaIa("arquivo", undefined, 400));
+    expect(await consultarIaEmCampos("ler_orcamento", { ...PERGUNTA, esquema })).toMatchObject({ ok: false, message: expect.stringMatching(/não conseguiu ler este arquivo/) });
+    expect(registrarErro).toHaveBeenLastCalledWith({ origem: "servidor", mensagem: "IA (ler_orcamento, deepseek-flash): arquivo, HTTP 400" });
   });
 });
