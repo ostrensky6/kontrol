@@ -38,7 +38,7 @@ import { DownloadButton } from "@/components/common/DownloadButton";
 import { MensagemAcao } from "@/components/common/MensagemAcao";
 import { type FormState } from "@/lib/actions/cadastros";
 import { cn } from "@/lib/utils";
-import { type Registro, fmt } from "@/components/cadastros/crud/apoio";
+import { type FuncoesIaDoInsumo, type Registro, fmt } from "@/components/cadastros/crud/apoio";
 import { RowActions } from "@/components/cadastros/crud/AcoesDaLinha";
 import { CadastroDrawer } from "@/components/cadastros/crud/CadastroDrawer";
 
@@ -110,6 +110,7 @@ export function CrudShell({
   apenasEditar = false,
   podeCadastrarPessoa = false,
   preAprovados = [],
+  ia,
 }: {
   slug: string;
   singular: string;
@@ -138,6 +139,8 @@ export function CrudShell({
   podeCadastrarPessoa?: boolean;
   /** pré-aprovados sem conta (só o Administrador os vê): aparecem nos campos de usuário */
   preAprovados?: PreAprovadoOpcao[];
+  /** insumos: botões de inteligência artificial que esta pessoa pode usar */
+  ia?: FuncoesIaDoInsumo;
 }) {
   const [aberto, setAberto] = useState(false);
   const [codigosNovo, setCodigosNovo] = useState<string[]>([]);
@@ -634,6 +637,7 @@ export function CrudShell({
           podeCadastrarPessoa={podeCadastrarPessoa}
           preAprovados={podeCadastrarPessoa ? preAprovados : []}
           codigosNovo={codigosNovo}
+          ia={ia}
         />
       )}
     </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dataLida, inteiroLido, lerJson, lista, listaLida, molde, numero, numeroLido, objeto, opcao, opcaoLida, texto, textoLido } from "./esquema";
+import { dataLida, inteiroLido, lerJson, lista, listaLida, molde, numero, numeroLido, objeto, opcao, opcaoLida, texto, textoLido, textoLongoLido, textosLidos } from "./esquema";
 
 describe("leitura do que o motor devolveu", () => {
   it("JSON com cercas de código; lista solta, texto e espaços não servem", () => {
@@ -36,6 +36,14 @@ describe("leitura do que o motor devolveu", () => {
     expect(textoLido("Não informado")).toBeNull();
     expect(textoLido({ a: 1 })).toBeNull();
     expect(textoLido("a".repeat(50), 10)).toHaveLength(10);
+  });
+
+  it("texto longo mantém as linhas e aceita lista", () => {
+    expect(textoLongoLido("1)  a\r\n\n2) b ")).toBe("1) a\n2) b");
+    expect(textoLongoLido(["1) a", null, "2) b"])).toBe("1) a\n2) b");
+    expect(textoLongoLido({ a: 1 })).toBeNull();
+    expect(textosLidos(["a", 2, null, ""])).toEqual(["a", "2"]);
+    expect(textosLidos("a")).toEqual([]);
   });
 
   it("lista só de objetos e opção só da lista", () => {

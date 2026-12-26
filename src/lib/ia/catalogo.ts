@@ -85,8 +85,8 @@ export const MODELOS: Record<Provedor, readonly Modelo[]> = {
 /** As funções do plano. `pronta` vira true quando a função entra no app. */
 export const FUNCOES_IA = [
   { id: "ler_orcamento", rotulo: "Ler orçamento do fornecedor", pronta: true },
-  { id: "cadastrar_insumo", rotulo: "Cadastrar insumo por foto ou descrição", pronta: false },
-  { id: "textos_termo", rotulo: "Redigir textos do termo de referência", pronta: false },
+  { id: "cadastrar_insumo", rotulo: "Cadastrar insumo por foto ou descrição", pronta: true },
+  { id: "textos_termo", rotulo: "Redigir textos do termo de referência", pronta: true },
   { id: "pedido_texto_livre", rotulo: "Pedir em texto livre", pronta: false },
   { id: "resumir_projeto", rotulo: "Resumir o projeto", pronta: false },
 ] as const;

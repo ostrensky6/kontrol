@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { CadastroPagina } from "./CadastroPagina";
 
 export const dynamic = "force-dynamic";
+// ler a foto do insumo pela IA pode levar quase um minuto
+export const maxDuration = 60;
 
 /** Os dois cadastros de equipamento vivem em Estoque → Equipamentos; o endereço antigo continua valendo. */
 const NO_ESTOQUE: Record<string, string> = {

@@ -3,6 +3,8 @@ import { formatCurrency, formatDate, formatNumber, formatPercent } from "@/lib/f
 import { VALOR_MASCARADO, estaMascarado } from "@/lib/cadastros/mascara";
 
 export type Registro = Record<string, unknown>;
+/** Botões de inteligência artificial do formulário do insumo. */
+export type FuncoesIaDoInsumo = { lerInsumo: boolean; redigirTermo: boolean };
 
 export function fmt(value: unknown, tipo?: Coluna["tipo"]) {
   if (value == null || value === "") return "—";

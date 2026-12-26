@@ -60,6 +60,18 @@ export function textoLido(valor: unknown, maximo = 300): string | null {
   return limpo.length > maximo ? `${limpo.slice(0, maximo - 1).trimEnd()}…` : limpo;
 }
 
+/** Texto com quebras de linha. Alguns motores devolvem uma lista: vira uma linha por item. */
+export function textoLongoLido(valor: unknown, maximo = 4_000): string | null {
+  const partes = Array.isArray(valor) ? valor : [valor];
+  const linhas = partes.flatMap((parte) => (typeof parte === "string" ? parte.split(/\r?\n/) : []));
+  const limpas = linhas.map((linha) => textoLido(linha, maximo)).filter((linha) => linha !== null);
+  return limpas.join("\n").slice(0, maximo).trimEnd() || null;
+}
+
+export function textosLidos(valor: unknown, maximo = 300): string[] {
+  return Array.isArray(valor) ? valor.map((item) => textoLido(item, maximo)).filter((item) => item !== null) : [];
+}
+
 /** Aceita número ou texto em português ("R$ 1.234,56"). */
 export const numeroLido: (valor: unknown) => number | null = parseNumeroBr;
 
