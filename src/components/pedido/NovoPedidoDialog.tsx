@@ -48,6 +48,7 @@ import { FormComMensagem } from "./FormComMensagem";
 import { NovoPedidoDocumentos } from "./NovoPedidoDocumentos";
 import { NovoPedidoItensLista, type ItemDaLista } from "./NovoPedidoItensLista";
 import { PedidoItemCamposAssistidos, type PedidoItemDefaults } from "./PedidoItemCamposAssistidos";
+import { PedirPorTexto } from "./PedirPorTexto";
 
 type ProjetoOption = {
   id: number;
@@ -90,11 +91,14 @@ export function NovoPedidoDialog({
   projetos,
   areas = [],
   abrirAoCarregar = false,
+  podePedirPorTexto = false,
 }: {
   projetos: ProjetoOption[];
   areas?: AreaOption[];
   /** abre o formulário ao chegar pelo botão "Novo pedido" da visão geral (/pedido?novo=1) */
   abrirAoCarregar?: boolean;
+  /** IA ligada para "Pedir em texto livre" */
+  podePedirPorTexto?: boolean;
 }) {
   const [aberto, setAberto] = useState(abrirAoCarregar);
   const [mexeu, setMexeu] = useState(false);
@@ -192,6 +196,7 @@ export function NovoPedidoDialog({
             projetos={projetos}
             areas={areas}
             catalogo={catalogo}
+            podePedirPorTexto={podePedirPorTexto}
             aoMexer={() => setMexeu(true)}
           />
         </div>
@@ -204,12 +209,14 @@ function NovoPedidoFormulario({
   projetos,
   areas,
   catalogo,
+  podePedirPorTexto,
   aoMexer,
 }: {
   projetos: ProjetoOption[];
   areas: AreaOption[];
   /** null enquanto carrega */
   catalogo: CatalogoNovoPedido | null;
+  podePedirPorTexto: boolean;
   aoMexer: () => void;
 }) {
   const [natureza, setNatureza] = useState("");
@@ -231,6 +238,13 @@ function NovoPedidoFormulario({
     return valores;
   }
 
+  function porNaLista(novos: ItemDaLista["campos"][]) {
+    const comChave = novos.map((campos, indice) => ({ chave: proximaChave.current + indice, campos }));
+    proximaChave.current += novos.length;
+    setItens((atuais) => [...atuais, ...comChave]);
+    aoMexer();
+  }
+
   function adicionarItem() {
     const campos = lerCamposDoItem();
     const falta = faltaNoItem(normalizarItemNovoPedido(campos));
@@ -239,11 +253,8 @@ function NovoPedidoFormulario({
       return;
     }
     setErroItem(null);
-    const chave = proximaChave.current;
-    proximaChave.current += 1;
-    setItens((atuais) => [...atuais, { chave, campos }]);
+    porNaLista([campos]);
     setEmPreenchimento((atual) => ({ versao: atual.versao + 1, defaults: {} }));
-    aoMexer();
   }
 
   function removerItem(chave: number) {
@@ -432,6 +443,7 @@ function NovoPedidoFormulario({
               quantidade e unidade.
             </HelpTip>
           </div>
+          {podePedirPorTexto && catalogo && <PedirPorTexto catalogo={catalogo.catalogo} aoAdicionar={porNaLista} />}
           <NovoPedidoItensLista itens={itens} aoEditar={editarItem} aoRemover={removerItem} />
           <input type="hidden" name="itens_json" value={JSON.stringify(itens.map((item) => item.campos))} />
           {catalogo === null ? (

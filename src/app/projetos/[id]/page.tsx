@@ -30,6 +30,8 @@ import {
   usoDoPrevisto,
 } from "@/lib/projetos/painel";
 import { BarraAndamento } from "@/components/projetos/PainelBlocos";
+import { ResumirProjeto } from "@/components/projetos/ResumirProjeto";
+import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import {
   COR_COMPROMETIDO,
   COR_CONSUMIDO,
@@ -43,6 +45,8 @@ import { pedidoInternoNumero, pedidoInternoSituacao } from "@/lib/pedido/status"
 import { quantos } from "@/lib/plural";
 
 export const dynamic = "force-dynamic";
+// "Resumir o projeto" espera a resposta do provedor de IA
+export const maxDuration = 60;
 
 const STATUS_ORC: Record<string, { label: string; cls: string }> = {
   rascunho: { label: "Rascunho", cls: "bg-warning-soft text-warning-strong" },
@@ -299,7 +303,7 @@ export default async function ProjetoHubPage({
     ),
   }));
 
-  const podeGerirPlanos = await pode("planejamento.editar");
+  const [podeGerirPlanos, podeResumir] = await Promise.all([pode("planejamento.editar"), funcaoIaDisponivel("resumir_projeto")]);
   const planosLinhas = (planos ?? []).map((p) => ({
     id: p.id,
     gestao: avaliarGestaoPlano({
@@ -384,6 +388,8 @@ export default async function ProjetoHubPage({
             </Link>
           </div>
         )}
+
+        {podeResumir && <ResumirProjeto projetoId={id} />}
 
         {/* Painel (05/12/2026): só o que o app já registra, sem pedir dado novo */}
         <div data-testid="painel-projeto" className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">

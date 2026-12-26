@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { LoaderCircle, Sparkles } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { BotaoIa } from "@/components/ia/BotaoIa";
 import { preencherCampos, type RespostaIa } from "@/lib/ia/preencher";
 
 const emLista = (nomes: string[]) => new Intl.ListFormat("pt-BR", { type: "conjunction" }).format(new Set(nomes));
@@ -20,7 +19,7 @@ export function PreencherComIa<T extends string>({
   iniciais,
   consultar,
   botao,
-  lendo: textoLendo = "Lendo…",
+  lendo,
   nota,
   nome,
   children,
@@ -91,13 +90,9 @@ export function PreencherComIa<T extends string>({
   return (
     <div ref={raiz} className="grid gap-2 sm:col-span-2">
       {children}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Button type="button" size="sm" variant="outline" onClick={ler} disabled={consultando}>
-          {consultando ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
-          {consultando ? textoLendo : botao}
-        </Button>
-        <p className="text-xs text-muted-foreground">{nota}</p>
-      </div>
+      <BotaoIa consultando={consultando} aoClicar={ler} lendo={lendo} nota={nota}>
+        {botao}
+      </BotaoIa>
       <div aria-live="polite" className="text-xs empty:hidden" data-testid={`ia-${nome}`}>
         {resultado && "erro" in resultado && <p className="font-medium text-danger-strong">{resultado.erro}</p>}
         {resultado && "avisos" in resultado && (
