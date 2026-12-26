@@ -6,6 +6,7 @@ import {
 } from "@/lib/actions/pedidos-internos";
 import { FormComMensagem } from "@/components/pedido/FormComMensagem";
 import { CampoArquivosAnexo } from "@/components/pedido/CampoArquivosAnexo";
+import { LerOrcamentoComIa } from "@/components/pedido/LerOrcamentoComIa";
 import { SubmitButton } from "@/components/common/SubmitButton";
 import { formatCurrency as brl, formatDate, formatDateTime } from "@/lib/formatters";
 import {
@@ -31,6 +32,7 @@ export function PedidoOrcamentos({
   anexos,
   fluxoNovo = false,
   podeEscolherNaAprovacao = false,
+  podeLerComIa = false,
 }: {
   pedidoId: number;
   status: string;
@@ -44,6 +46,8 @@ export function PedidoOrcamentos({
   fluxoNovo?: boolean;
   /** 0190: o financeiro, na conferência da cotação, pode trocar o escolhido */
   podeEscolherNaAprovacao?: boolean;
+  /** a leitura por IA está ligada em Configurações e a pessoa pode usá-la */
+  podeLerComIa?: boolean;
 }) {
   if (orcamentos == null) {
     return (
@@ -69,6 +73,31 @@ export function PedidoOrcamentos({
       : resumo.escolhido
         ? { simbolo: "✓", texto: `${ORCAMENTOS_EXIGIDOS} de ${ORCAMENTOS_EXIGIDOS}, escolhido: ${resumo.escolhido.fornecedor_nome}`, cls: "text-brand-700 dark:text-brand-300" }
         : { simbolo: "●", texto: `${ORCAMENTOS_EXIGIDOS} de ${ORCAMENTOS_EXIGIDOS}: falta escolher`, cls: "text-warning-strong" };
+
+  const campoDocumento = (
+    <>
+      {/* bug 3 de 27/11/2026: cada orçamento envia o próprio arquivo aqui mesmo */}
+      <CampoArquivosAnexo
+        id={`registrarOrcamento-${pedidoId}-arquivo`}
+        name="arquivo"
+        label="Documento do orçamento (PDF do fornecedor)"
+        className="sm:col-span-2"
+      />
+      {anexos.length > 0 && (
+        <label className="grid gap-1 text-xs sm:col-span-2">
+          Ou um documento que já está em Documentos
+          <select name="anexo_id" className={campo} defaultValue="">
+            <option value="">— nenhum —</option>
+            {anexos.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.titulo}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </>
+  );
 
   return (
     <section className="mt-4 rounded-lg border border-border bg-card p-3" data-testid="orcamentos-pedido">
@@ -184,6 +213,9 @@ export function PedidoOrcamentos({
         >
           <input type="hidden" name="pedido_interno_id" value={pedidoId} />
           <p className="text-xs font-semibold sm:col-span-2">Registrar orçamento</p>
+          {/* com a leitura automática, o documento vem primeiro: ele preenche o resto */}
+          {podeLerComIa && campoDocumento}
+          {podeLerComIa && <LerOrcamentoComIa />}
           <label className="grid gap-1 text-xs">
             Fornecedor cadastrado
             <select name="fornecedor_id" className={campo} defaultValue="">
@@ -211,26 +243,7 @@ export function PedidoOrcamentos({
             Válido até
             <input name="validade" type="date" className={campo} />
           </label>
-          {/* bug 3 de 27/11/2026: cada orçamento envia o próprio arquivo aqui mesmo */}
-          <CampoArquivosAnexo
-            id={`registrarOrcamento-${pedidoId}-arquivo`}
-            name="arquivo"
-            label="Documento do orçamento (PDF do fornecedor)"
-            className="sm:col-span-2"
-          />
-          {anexos.length > 0 && (
-            <label className="grid gap-1 text-xs sm:col-span-2">
-              Ou um documento que já está em Documentos
-              <select name="anexo_id" className={campo} defaultValue="">
-                <option value="">— nenhum —</option>
-                {anexos.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.titulo}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+          {!podeLerComIa && campoDocumento}
           <label className="grid gap-1 text-xs sm:col-span-2">
             Condições (frete, pagamento, garantia)
             <input name="condicoes" maxLength={1000} className={campo} />

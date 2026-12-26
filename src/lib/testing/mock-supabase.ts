@@ -2640,6 +2640,10 @@ const mockStorage = {
       (store.__storage ??= []).push({ bucket, path });
       return { data: { path }, error: null };
     },
+    download: async (path: string) =>
+      (store.__storage ?? []).some((o) => o.bucket === bucket && o.path === path)
+        ? { data: new Blob(["%PDF-1.4 simulado"], { type: "application/pdf" }), error: null }
+        : { data: null, error: { message: "Object not found" } },
     remove: async (paths: string[]) => {
       store.__storage = (store.__storage ?? []).filter((o) => o.bucket !== bucket || !paths.includes(String(o.path)));
       return { data: paths.map((path) => ({ name: path })), error: null };

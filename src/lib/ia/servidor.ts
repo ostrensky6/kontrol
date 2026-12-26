@@ -5,7 +5,18 @@ import { semPermissao, temPermissao } from "@/lib/auth/permissao-efetiva";
 import { usuarioAtual } from "@/lib/auth/roles";
 import { registrarErro } from "@/lib/monitoramento/erros";
 import { createAdminClientUntyped } from "@/lib/supabase/admin";
-import { ROTULO_PROVEDOR, custoEmDolar, ehProvedor, rotuloDaFuncao, type FuncaoIa, type Provedor, type Tokens } from "./catalogo";
+import {
+  ROTULO_PROVEDOR,
+  custoEmDolar,
+  ehProvedor,
+  modeloDoProvedor,
+  rotuloDaFuncao,
+  type FuncaoIa,
+  type Modelo,
+  type Provedor,
+  type Tokens,
+} from "./catalogo";
+import { lerJson } from "./esquema";
 import { FalhaIa, perguntar, type Pergunta, type Resposta } from "./provedores";
 
 /** Cliente de serviço; no mock E2E, o mesmo armazém das telas. */
@@ -74,39 +85,70 @@ export async function perguntarERegistrar(
   } catch (erro) {
     const falha = erro instanceof FalhaIa ? erro : new FalhaIa("resposta");
     await registrarUso({ ...uso, tokens: falha.tokens, erro: falha.motivo });
+    // só o código da resposta: o texto do provedor pode repetir o documento
+    if (falha.motivo === "resposta" || falha.motivo === "arquivo") {
+      await registrarErro({
+        origem: "servidor",
+        mensagem: `IA (${funcao}, ${uso.modelo}): ${falha.motivo}, ${falha.status ? `HTTP ${falha.status}` : "fora do formato"}`,
+      });
+    }
     throw falha;
   }
 }
 
+type PerguntaDaFuncao = Pick<Pergunta, "instrucoes" | "mensagem" | "maxTokens" | "arquivo" | "esquema">;
 export type RespostaIa = { ok: true; texto: string } | { ok: false; message: string };
+export type RespostaIaEmCampos = { ok: true; dados: Record<string, unknown> } | { ok: false; message: string };
+
+type MotorDaFuncao = { ok: true; provedor: Provedor; modelo: Modelo; temChave: boolean } | { ok: false; message: string };
+
+/** O motor de Configurações para a função, ou por que ela não pode ser usada agora. */
+async function motorDaFuncao(funcao: FuncaoIa): Promise<MotorDaFuncao> {
+  const supabase = await clienteServico();
+  const [config, regra, motores] = await Promise.all([
+    supabase.from("ia_configuracao").select("ligada, provedor").eq("id", 1).single(),
+    supabase.from("ia_funcoes").select("ligada, provedor").eq("funcao", funcao).single(),
+    supabase.from("ia_provedores").select("provedor, modelo, chave_final"),
+  ]);
+  if (config.error || regra.error || motores.error) {
+    return { ok: false, message: "Não foi possível ler as configurações da inteligência artificial. Tente de novo." };
+  }
+  if (!config.data.ligada) return { ok: false, message: "A inteligência artificial está desligada em Configurações." };
+  if (!regra.data.ligada) return { ok: false, message: `“${rotuloDaFuncao(funcao)}” está desligada em Configurações.` };
+  const provedor = regra.data.provedor ?? config.data.provedor;
+  const motor = (motores.data ?? []).find((item) => item.provedor === provedor);
+  const modelo = ehProvedor(provedor) ? modeloDoProvedor(provedor, motor?.modelo) : null;
+  if (!ehProvedor(provedor) || !modelo) return { ok: false, message: "Escolha o motor em Configurações." };
+  return { ok: true, provedor, modelo, temChave: Boolean(motor?.chave_final) };
+}
+
+/** A tela só mostra o botão da IA para quem pode usá-la e com a função pronta para responder. */
+export async function funcaoIaDisponivel(funcao: FuncaoIa): Promise<boolean> {
+  try {
+    if (!(await temPermissao("ia.usar"))) return false;
+    const motor = await motorDaFuncao(funcao);
+    return motor.ok && motor.temChave;
+  } catch {
+    return false; // sem a IA, a tela segue como sempre foi
+  }
+}
 
 /**
  * Porta única das funções com IA: confere o privilégio, se a IA e a função
  * estão ligadas, escolhe o motor de Configurações e registra o uso. Nunca
  * lança: a tela mostra a mensagem e a pessoa continua à mão.
  */
-export async function consultarIa(
-  funcao: FuncaoIa,
-  pergunta: Pick<Pergunta, "instrucoes" | "mensagem" | "maxTokens">,
-): Promise<RespostaIa> {
+export async function consultarIa(funcao: FuncaoIa, pergunta: PerguntaDaFuncao): Promise<RespostaIa> {
   if (!(await temPermissao("ia.usar"))) return semPermissao("ia.usar");
   try {
-    const supabase = await clienteServico();
-    const [config, regra, motores] = await Promise.all([
-      supabase.from("ia_configuracao").select("ligada, provedor").eq("id", 1).single(),
-      supabase.from("ia_funcoes").select("ligada, provedor").eq("funcao", funcao).single(),
-      supabase.from("ia_provedores").select("provedor, modelo"),
-    ]);
-    if (config.error || regra.error || motores.error) {
-      return { ok: false, message: "Não foi possível ler as configurações da inteligência artificial. Tente de novo." };
+    const motor = await motorDaFuncao(funcao);
+    if (!motor.ok) return motor;
+    const { provedor, modelo } = motor;
+    if (pergunta.arquivo && modelo.soTexto) {
+      return { ok: false, message: `O modelo ${modelo.rotulo} não lê arquivos. Escolha outro em Configurações.` };
     }
-    if (!config.data.ligada) return { ok: false, message: "A inteligência artificial está desligada em Configurações." };
-    if (!regra.data.ligada) return { ok: false, message: `“${rotuloDaFuncao(funcao)}” está desligada em Configurações.` };
-    const provedor = regra.data.provedor ?? config.data.provedor;
-    const modelo = (motores.data ?? []).find((motor) => motor.provedor === provedor)?.modelo;
-    if (!ehProvedor(provedor) || !modelo) return { ok: false, message: "Escolha o motor em Configurações." };
     try {
-      const { texto } = await perguntarERegistrar(funcao, { ...pergunta, provedor, modelo });
+      const { texto } = await perguntarERegistrar(funcao, { ...pergunta, provedor, modelo: modelo.id });
       return { ok: true, texto };
     } catch (erro) {
       if (erro instanceof FalhaIa) return { ok: false, message: `${ROTULO_PROVEDOR[provedor]}: ${erro.message}` };
@@ -116,4 +158,13 @@ export async function consultarIa(
     await registrarErro({ origem: "servidor", mensagem: `Consulta à IA falhou: ${erro instanceof Error ? erro.message : "sem mensagem"}` });
     return { ok: false, message: "Não foi possível consultar a inteligência artificial. Continue preenchendo à mão." };
   }
+}
+
+/** Como `consultarIa`, com a resposta em campos. Os valores ainda precisam ser conferidos por quem chama. */
+export async function consultarIaEmCampos(
+  funcao: FuncaoIa,
+  pergunta: PerguntaDaFuncao & Required<Pick<PerguntaDaFuncao, "esquema">>,
+): Promise<RespostaIaEmCampos> {
+  const resposta = await consultarIa(funcao, pergunta);
+  return resposta.ok ? { ok: true, dados: lerJson(resposta.texto) ?? {} } : resposta;
 }

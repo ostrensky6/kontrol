@@ -17,6 +17,7 @@ import { HelpTip } from "@/components/common/HelpTip";
 import { FormComMensagem } from "@/components/pedido/FormComMensagem";
 import { SubmitButton } from "@/components/common/SubmitButton";
 import { formatDateTime } from "@/lib/formatters";
+import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import {
   type FornecedorRaw,
   type PedidoInternoAnexo,
@@ -73,7 +74,7 @@ type Props = {
 };
 
 /** Quadro "O que falta agora": de quem é a vez, a próxima ação e as decisões da etapa. */
-export function PedidoPainelAgora({
+export async function PedidoPainelAgora({
   vez,
   encerrado,
   proxima,
@@ -115,6 +116,7 @@ export function PedidoPainelAgora({
   const naCotacaoOuConferencia = ["aguardando_cotacao", "aguardando_conferencia"].includes(pedido.status);
   const mostraOrcamentos =
     comOrcamentos && (!fluxoNovo || naCotacaoOuConferencia || (orcamentos?.length ?? 0) > 0);
+  const podeLerComIa = mostraOrcamentos && (await funcaoIaDisponivel("ler_orcamento"));
   // 0190: na conferência o financeiro libera a compra com a cotação completa e um orçamento escolhido
   const motivoCotacao =
     fluxoNovo && naCotacaoOuConferencia && orcamentos
@@ -271,6 +273,7 @@ export function PedidoPainelAgora({
           // 0189/0190: na ordem nova quem pede registra os orçamentos na cotação e no ajuste (o banco confere)
           podeGerir={fluxoNovo ? podeCotar || editavel : podeGerir}
           fluxoNovo={fluxoNovo}
+          podeLerComIa={podeLerComIa}
           // 0190: o financeiro, na conferência, pode trocar o escolhido, com justificativa
           podeEscolherNaAprovacao={fluxoNovo && podeGerir && podeDecidirVez && pedido.status === "aguardando_conferencia"}
           fornecedores={((fornecedores ?? []) as unknown as FornecedorRaw[])

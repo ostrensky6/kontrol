@@ -80,6 +80,8 @@ import { registrosSemAprovacao } from "@/lib/pedido/outros-registros";
 import { projetosParaVerba, type ProjetoParaVerba } from "@/lib/pedido/projeto-verba";
 
 export const dynamic = "force-dynamic";
+// ler o orçamento pela IA pode levar quase um minuto
+export const maxDuration = 60;
 
 export default async function PedidoInternoDetalhe({
   params,
