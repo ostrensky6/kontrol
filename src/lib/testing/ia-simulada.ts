@@ -17,6 +17,15 @@ const RESPOSTAS: Record<string, unknown> = {
     criterios: ["1) Embalagem íntegra.", "2) Conferência da quantidade."],
     a_confirmar: ["se é livre de DNase e RNase"],
   },
+  itens_pedido: {
+    itens: [
+      { trecho: "2 kits de extração", insumo_id: 900, nome: "Kit de extração", tipo: "material", quantidade: 2, unidade: "kits", marca: null, codigo: null, duvida: null },
+      { trecho: "luva nitrílica P", insumo_id: null, nome: "Luva nitrílica P", tipo: "material", quantidade: null, unidade: "caixa", marca: null, codigo: null, duvida: "Não diz se é com ou sem pó." },
+    ],
+  },
+  resumo_projeto: {
+    resumo: "O projeto está no começo do prazo. O que já foi pedido ainda cabe no custo previsto, e não há pedido parado.",
+  },
   orcamento_fornecedor: {
     fornecedor: { nome: "Loja Delta E2E Ltda", cnpj: "12.345.678/0001-90" },
     moeda: "BRL",

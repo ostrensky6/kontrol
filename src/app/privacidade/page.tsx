@@ -25,8 +25,9 @@ export default function PrivacidadePage() {
         </h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
           Quando o administrador liga uma função com inteligência artificial, o
-          texto ou o arquivo usado nela, com os nomes dos itens a comparar, é
-          enviado ao provedor escolhido em Configurações: DeepSeek (servidores na China), Anthropic ou OpenAI. O
+          que ela usa é enviado ao provedor escolhido em Configurações: DeepSeek
+          (servidores na China), Anthropic ou OpenAI. Pode ser o texto ou o
+          arquivo, com os nomes dos itens a comparar, ou os totais do projeto. O
           Kontrol registra quem usou, quando e quanto custou, sem guardar o
           conteúdo enviado.
         </p>

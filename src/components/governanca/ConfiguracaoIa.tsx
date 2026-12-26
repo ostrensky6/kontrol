@@ -9,7 +9,6 @@ import { ConfirmActionButton } from "@/components/common/ConfirmActionButton";
 import { HelpTip } from "@/components/common/HelpTip";
 import { CLASSE_BOTAO_ICONE, CLASSE_BOTAO_ICONE_PERIGO, IconeAcao } from "@/components/common/IconeAcao";
 import { MensagemAcao } from "@/components/common/MensagemAcao";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -306,12 +305,7 @@ export function ConfiguracaoIa({ configuracao }: { configuracao: ConfiguracaoNaT
                   const atual = configuracao.funcoes.find((item) => item.id === funcao.id);
                   return (
                     <TableRow key={funcao.id}>
-                      <TableRowHead>
-                        <span className="inline-flex flex-wrap items-center gap-2">
-                          {funcao.rotulo}
-                          {!funcao.pronta && <Badge variant="muted">Em breve</Badge>}
-                        </span>
-                      </TableRowHead>
+                      <TableRowHead>{funcao.rotulo}</TableRowHead>
                       <TableCell className="text-center">
                         <Checkbox
                           form={formId}

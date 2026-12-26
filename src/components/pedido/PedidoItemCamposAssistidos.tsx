@@ -8,9 +8,9 @@ import {
   opcoesFiltroCategoriaCurta,
 } from "@/lib/cadastros/categorias-curtas";
 import type { EstoqueParaPedido } from "@/lib/estoque/estoque-para-pedido";
-import { nomeEmbalagem } from "@/lib/estoque/tipo-embalagem";
 import { formatNumber } from "@/lib/formatters";
-import { acharPorCodigoFabricante, marcaComCodigo, rotuloCodigoFabricante } from "@/lib/pedido/codigo-fabricante";
+import { camposDoInsumo } from "@/lib/pedido/campos-do-insumo";
+import { acharPorCodigoFabricante, rotuloCodigoFabricante } from "@/lib/pedido/codigo-fabricante";
 import { ehItemNovo } from "@/lib/pedido/item-novo";
 
 export type PedidoItemCatalogo = {
@@ -220,24 +220,15 @@ export function PedidoItemCamposAssistidos({
   const itemNovo = ehItemNovo({ tipo, insumo_id: insumoId }) && especificacao.trim() !== "";
 
   function preencherInsumo(insumo: PedidoItemCatalogo) {
-    setInsumoId(String(insumo.id));
+    const campos = camposDoInsumo(insumo);
+    setInsumoId(campos.insumo_id);
     setInsumoBusca(rotuloInsumo(insumo));
-    setEspecificacao(insumo.especificacao ?? insumo.nomeItem ?? "");
-    // Com código do fabricante, o item leva marca e código: quem cota e quem
-    // recebe confere o produto exato, não só o nome.
-    setModelo(insumo.codigoFabricante ? marcaComCodigo(insumo.fabricante, insumo.codigoFabricante) : insumo.modelos?.[0] ?? "");
-    setFornecedor(insumo.fornecedores?.[0] ?? "");
-    if (insumo.emFrascos) {
-      // O banco grava o item em embalagens fechadas; quantidade e preço seguem a embalagem,
-      // com o nome que o cadastro do insumo dá a ela (pacote, caixa, frasco...).
-      setUnidade(nomeEmbalagem(insumo.tipoEmbalagem, 1));
-      setVolume(`${insumo.conteudoEmbalagem} ${insumo.unidade}`);
-      setOrcamento(insumo.custoEmbalagem ?? "");
-      return;
-    }
-    setUnidade(insumo.unidade ?? insumo.unidades?.[0] ?? "");
-    setVolume(insumo.volumes?.[0] ?? "");
-    setOrcamento(insumo.custoUnitario ?? "");
+    setEspecificacao(campos.especificacao);
+    setModelo(campos.modelo);
+    setFornecedor(campos.fornecedor_sugerido);
+    setUnidade(campos.unidade);
+    setVolume(campos.volume);
+    setOrcamento(campos.orcamento_previo);
   }
 
   function selecionarInsumo(value: string) {

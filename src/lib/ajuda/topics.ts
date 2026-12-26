@@ -432,6 +432,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         itens: [
           "Clique no nome do projeto para abrir a página dele: no topo, Orçado (aprovado), Comprometido em compras, Planejamentos e Orçamentos; abaixo, as listas de cada um, com 'Ver todos'.",
           "'Cadastrar / editar projetos', no topo da lista, abre o cadastro de projetos (Cadastros → Comercial → Projetos). Na página do projeto, 'Editar cadastro' abre o mesmo cadastro já no projeto.",
+          "Com a função ligada em Governança → Configurações, 'Resumir o projeto' escreve um parágrafo com os números do painel: gasto, prazo e pedidos em andamento. O texto não fica guardado. Para o provedor vão os totais, sem o nome do projeto, do cliente nem de pessoas.",
           "Em 'Quem atua neste projeto', o Administrador liga ou desliga cada pessoa. O Coordenador de projeto só altera o projeto e aprova os pedidos dele se estiver ligado ou for o coordenador cadastrado.",
         ],
       },
@@ -444,7 +445,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         ],
       },
     ],
-    termos: ["projeto", "coordenador", "coordenação", "orçado", "comprometido", "quem atua", "vínculo", "sem coordenador"],
+    termos: ["projeto", "coordenador", "coordenação", "orçado", "comprometido", "quem atua", "vínculo", "sem coordenador", "resumo", "resumir", "inteligência artificial"],
   },
   {
     id: "planejamento",
@@ -560,6 +561,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         titulo: "Criar e editar o pedido",
         itens: [
           "Os itens entram no próprio formulário: preencha um item e use 'Adicionar item'; ele vai para a lista, onde dá para editar ou remover. Para enviar, o pedido precisa de ao menos um item com especificação, quantidade e unidade.",
+          "Com a inteligência artificial ligada, dá para escrever tudo de uma vez em 'Escreva o que precisa' (ex.: '2 caixas de ponteira de 200 µL e 1 kit de extração') e clicar em 'Montar itens'. O Kontrol põe os itens na lista, liga ao insumo do cadastro quando é claramente o mesmo e avisa o que conferir: quantidade não dita, embalagem diferente, item novo e o que já há no estoque ou a caminho. Para o provedor vão o texto e os nomes dos insumos, sem preços nem projeto.",
           "Ao escolher um insumo existente, o pedido mostra o disponível, o reservado para planos, o que já está pedido e a caminho (com atraso, se houver) e onde o insumo está guardado. Confira antes de pedir de novo.",
           "Item que o laboratório nunca comprou: se não estiver em 'Insumo existente', escreva em 'Especificação'. Ele entra como 'Item novo'; quem pede não precisa cadastrar nada.",
           "O item novo precisa virar insumo antes da aprovação financeira: quem tem 'Editar insumos' usa 'Cadastrar insumo' no item (ou 'Ligar a este', se ele já existe com outro nome). Até lá, 'Aprovar com esta fonte' fica desabilitado e diz o motivo. O insumo nasce sem lote e aparece no Estoque como 'Nunca recebido'.",
@@ -1171,7 +1173,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
     href: "/governanca/configuracoes",
     resumo: "Inteligência artificial: motor, chave de API, uso e gasto (admin).",
     intro:
-      "Aqui o administrador liga a inteligência artificial, escolhe o motor (DeepSeek, Anthropic ou OpenAI), guarda a chave de API de cada um e acompanha quantas consultas foram feitas e quanto custaram. A IA só preenche formulários: a pessoa confere e salva.",
+      "Aqui o administrador liga a inteligência artificial, escolhe o motor (DeepSeek, Anthropic ou OpenAI), guarda a chave de API de cada um e acompanha quantas consultas foram feitas e quanto custaram. A IA só preenche formulários e escreve o resumo do projeto: quem confere e salva é a pessoa.",
     secoes: [
       {
         titulo: "Como usar",
@@ -1180,6 +1182,17 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Na linha do motor, clique na chave, cole e guarde. Depois clique em Testar (a tomada).",
           "Marque Ligada, escolha o motor e clique em Salvar.",
           "Em Privilégios, marque “Usar inteligência artificial” nas funções que podem usar. Até lá, só o Administrador usa.",
+        ],
+      },
+      {
+        titulo: "Onde a inteligência artificial aparece",
+        itens: [
+          "Ler orçamento do fornecedor: no pedido, em 'Cotação: 3 orçamentos', botão 'Ler e preencher'.",
+          "Cadastrar insumo por foto ou descrição: em Cadastros → Insumos, 'Novo insumo', e em 'Cadastrar insumo', no item novo do pedido.",
+          "Redigir textos do termo de referência: na ficha do insumo, botão 'Redigir textos'.",
+          "Pedir em texto livre: em 'Novo pedido', botão 'Montar itens'.",
+          "Resumir o projeto: no alto da página do projeto. Começa desligada; ligue na tabela de funções.",
+          "Cada botão só aparece com a função ligada, a chave guardada e o privilégio 'Usar inteligência artificial'.",
         ],
       },
       {

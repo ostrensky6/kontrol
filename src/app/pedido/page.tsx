@@ -13,6 +13,7 @@ import { PENDENCIAS_DE_PEDIDOS, pendenciasDe } from "@/components/dashboard/agua
 import { carregarPendencias } from "@/lib/pendencias/carregar";
 import type { PedidoItemView } from "@/components/pedido/PedidoItensQuickView";
 import { NovoPedidoDialog } from "@/components/pedido/NovoPedidoDialog";
+import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import { pedidoDoFluxoNovo, pedidoInternoNumero, pedidoInternoSituacao } from "@/lib/pedido/status";
 import { lerAreasPedido } from "@/lib/pedido/areas";
 import { formatCurrency as brl, formatDate } from "@/lib/formatters";
@@ -36,6 +37,8 @@ const URGENCIA_LABEL: Record<string, string> = {
 };
 
 export const dynamic = "force-dynamic";
+// "Montar itens" espera a resposta do provedor de IA
+export const maxDuration = 60;
 
 type ProjetoOption = {
   id: number;
@@ -151,7 +154,7 @@ export default async function PedidoPage({
   // quadro de aprovações (pedido de 27/11/2026): um pedido por linha e as três aprovações lado a lado
   const verQuadro = (Array.isArray(query.ver) ? query.ver[0] : query.ver) === "aprovacoes";
   const supabase = await createClientUntyped();
-  const [pedidosFull, projetosFull, podeExcluir, areas, aguardando, usuariosResp, podeConduzir, usuario] = await Promise.all([
+  const [pedidosFull, projetosFull, podeExcluir, areas, aguardando, usuariosResp, podeConduzir, usuario, podePedirPorTexto] = await Promise.all([
     lerPedidos(supabase, COLUNAS_PEDIDO, todosEncerrados),
     supabase.from("projetos").select("id, nome, status, coordenador, coordenador_nome, coordenador_email").order("nome"),
     pode("pedido.aprovar"),
@@ -163,6 +166,7 @@ export default async function PedidoPage({
     // 0184: quem conduz a compra inteira (e o Administrador) não para no ciclo
     pode("compras.conduzir"),
     verQuadro ? usuarioAtual() : Promise.resolve(null),
+    funcaoIaDisponivel("pedido_texto_livre"),
   ]);
   const usuarios = (usuariosResp.data ?? []) as UsuarioCoordenador[];
   const pendencias = pendenciasDe(aguardando, PENDENCIAS_DE_PEDIDOS);
@@ -288,7 +292,12 @@ export default async function PedidoPage({
               </HelpTip>
             </div>
           </div>
-          <NovoPedidoDialog projetos={((projetos ?? []) as ProjetoOption[])} areas={areas} abrirAoCarregar={abrirNovo} />
+          <NovoPedidoDialog
+            projetos={((projetos ?? []) as ProjetoOption[])}
+            areas={areas}
+            abrirAoCarregar={abrirNovo}
+            podePedirPorTexto={podePedirPorTexto}
+          />
         </div>
 
         {/* o quadro inteiro voltou na organização de 11/11/2026: o que espera a pessoa fica onde a ação acontece */}
