@@ -28,6 +28,7 @@
     "prod:deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-production.ps1"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@radix-ui/react-dialog": "^1.1.16",
     "@radix-ui/react-dropdown-menu": "^2.1.17",
     "@radix-ui/react-label": "^2.1.9",
@@ -51,6 +52,7 @@
     "next": "16.4.5",
     "next-themes": "^0.4.6",
     "nodemailer": "^10.5.0",
+    "openai": "^7.82.1",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "recharts": "^3.8.1",

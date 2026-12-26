@@ -48,6 +48,7 @@ describe("topicoParaRota", () => {
     expect(topicoParaRota("/estoque/controle")).toBe("estoque");
     expect(topicoParaRota("/governanca/backups")).toBe("backups");
     expect(topicoParaRota("/governanca/privilegios")).toBe("privilegios");
+    expect(topicoParaRota("/governanca/configuracoes")).toBe("configuracoes");
     expect(topicoParaRota("/")).toBe("navegacao-geral");
   });
 

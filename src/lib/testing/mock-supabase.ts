@@ -834,6 +834,21 @@ const baseStore = (): Store => {
     { id: 2, etapa: "pagamento", usuario_id: null, substituto_id: null, observacoes: "Pagamento e nota fiscal.", atualizado_em: "2026-11-09T12:00:00Z" },
   ],
   permissoes_categorias: MOCK_PERMISSOES_CATEGORIAS,
+  // 0197: nasce desligada e sem chave, como no banco
+  ia_configuracao: [{ id: 1, ligada: false, provedor: "deepseek", cotacao_dolar: 5.65 }],
+  ia_provedores: [
+    { provedor: "deepseek", modelo: "deepseek-flash", chave_final: null, chave_trocada_em: null, chave_trocada_por: null },
+    { provedor: "anthropic", modelo: "claude-opus-5-6", chave_final: null, chave_trocada_em: null, chave_trocada_por: null },
+    { provedor: "openai", modelo: "gpt-6.2-sol", chave_final: null, chave_trocada_em: null, chave_trocada_por: null },
+  ],
+  ia_funcoes: [
+    { funcao: "ler_orcamento", ligada: true, provedor: null },
+    { funcao: "cadastrar_insumo", ligada: true, provedor: null },
+    { funcao: "textos_termo", ligada: true, provedor: null },
+    { funcao: "pedido_texto_livre", ligada: true, provedor: null },
+    { funcao: "resumir_projeto", ligada: false, provedor: null },
+  ],
+  ia_uso: [],
   notificacoes: [
     {
       id: 1,
@@ -3696,6 +3711,36 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
           return { data: null, error: { message: "Insumo não disponível no estoque para esta sessão.", code: "42501" } };
         }
         return { data: mockConsumoMensal(insumoId), error: null };
+      }
+      // Configurações da IA (0197): a chave só vive no "cofre" simulado, nunca na linha do motor.
+      if (fn === "ia_chave") {
+        const segredo = (store.__cofre_ia ?? []).find((row) => row.provedor === args.p_provedor);
+        return { data: segredo?.chave ?? null, error: null };
+      }
+      if (fn === "ia_salvar_chave" || fn === "ia_apagar_chave" || fn === "ia_salvar_configuracao") {
+        const perfil = (store.perfis ?? []).find((item) => item.id === MOCK_USER_ID);
+        if ((sessao.papel ?? perfil?.papel) !== "admin") {
+          return { data: null, error: { message: "Só o administrador muda as configurações da inteligência artificial.", code: "42501" } };
+        }
+        if (fn === "ia_salvar_configuracao") {
+          const modelos = (args.p_modelos ?? {}) as Row;
+          const funcoes = (args.p_funcoes ?? {}) as Record<string, Row>;
+          Object.assign(store.ia_configuracao[0], { ligada: args.p_ligada, provedor: args.p_provedor, cotacao_dolar: args.p_cotacao });
+          for (const row of store.ia_provedores) row.modelo = modelos[String(row.provedor)] ?? row.modelo;
+          for (const row of store.ia_funcoes) Object.assign(row, funcoes[String(row.funcao)] ?? {});
+          return { data: null, error: null };
+        }
+        const motor = store.ia_provedores.find((row) => row.provedor === args.p_provedor);
+        if (!motor) return { data: null, error: { message: "Motor desconhecido.", code: "22023" } };
+        store.__cofre_ia = (store.__cofre_ia ?? []).filter((row) => row.provedor !== args.p_provedor);
+        const chave = fn === "ia_salvar_chave" ? String(args.p_chave) : null;
+        if (chave) store.__cofre_ia.push({ provedor: args.p_provedor, chave });
+        Object.assign(motor, {
+          chave_final: chave ? chave.slice(-4) : null,
+          chave_trocada_em: new Date().toISOString(),
+          chave_trocada_por: MOCK_USER_ID,
+        });
+        return { data: motor.chave_final, error: null };
       }
       // Estimativa manual (0152): o mock começa sem estimativas registradas.
       if (fn === "ler_consumo_manual_insumo") {

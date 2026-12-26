@@ -119,7 +119,8 @@ export type PermissaoUsuario =
   | "planejamento.executar"
   | "orcamentos.fundos"
   | "orcamentos.modelos"
-  | "orcamentos.pessoal";
+  | "orcamentos.pessoal"
+  | "ia.usar";
 
 export const HISTORICAL_ROLE_RECONCILIATION = [
   {
@@ -218,6 +219,14 @@ export const PERMISSOES: Array<{
   },
   // ---- Governança ----
   { key: "auditoria.visualizar", modulo: "Governança", label: "Ver auditoria", descricao: "Ver a trilha de auditoria e as regras do orçamento." },
+  {
+    // 0197: nenhuma função nasce com ela; o administrador marca quem usa.
+    key: "ia.usar",
+    modulo: "Governança",
+    label: "Usar inteligência artificial",
+    descricao:
+      "Pedir à inteligência artificial que preencha formulários (ler orçamento, cadastrar insumo e outras funções ligadas em Configurações). A pessoa confere e salva com os privilégios que já tem.",
+  },
 ];
 
 const LABORATORIO: PermissaoUsuario[] = [

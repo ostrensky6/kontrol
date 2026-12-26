@@ -46,6 +46,7 @@ const PAGINAS: { nome: string; url: string }[] = [
   { nome: "Disputas de reserva", url: "/planejamento/disputas" },
   { nome: "Incidentes", url: "/governanca/incidentes" },
   { nome: "Privilégios", url: "/governanca/privilegios" },
+  { nome: "Configurações", url: "/governanca/configuracoes" },
 ];
 
 /** Exceções conhecidas e justificadas: `${url}|${tema}|${regra}` → motivo. Hoje, nenhuma. */
