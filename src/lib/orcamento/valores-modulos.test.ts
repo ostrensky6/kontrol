@@ -48,8 +48,8 @@ describe("criarResolvedorDeTaxas", () => {
     expect(resolver(8)).toEqual({ impostos_legacy: 6, incubacao: 2, reserva: 0, investimentos: 0, lucro: 4 });
   });
 
-  it("sem nada gravado: usa os padroes globais", () => {
-    expect(resolver(9)).toEqual({ impostos_legacy: 10, incubacao: 2, reserva: 5, investimentos: 3, lucro: 10 });
+  it("sem nada gravado: usa os padroes globais, menos imposto e lucro, que sao de cada orcamento", () => {
+    expect(resolver(9)).toEqual({ impostos_legacy: 0, incubacao: 2, reserva: 5, investimentos: 3, lucro: 0 });
   });
 
   it("modulo sem proposta: usa as taxas do proprio projeto", () => {

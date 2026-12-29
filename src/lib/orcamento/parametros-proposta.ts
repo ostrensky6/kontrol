@@ -5,8 +5,16 @@ import type { RatesProposta } from "@/lib/orcamento/engine-economica";
  * - com orçamento de projeto: os do projeto (comportamento de sempre);
  * - sem projeto: os gravados na própria proposta (migration 0118);
  * - nada gravado: os padrões de Parâmetros de custeio.
+ *
+ * Imposto e lucro não têm padrão (dono, 29/12/2026): são preenchidos em cada
+ * orçamento. Enquanto ninguém escreve, ficam "em branco" e travam a emissão.
  */
 export type OrigemParametros = "projeto" | "proposta" | "padrao";
+
+/** Os dois percentuais que não têm padrão. */
+export type PercentualDoOrcamento = "imposto" | "lucro";
+
+type Percentuais = Required<{ [K in keyof RatesProposta]: number }>;
 
 type ProjetoRates = {
   impostos_legacy?: number | string | null;
@@ -34,18 +42,18 @@ const num = (v: unknown) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-/** Padrões globais (tabela parametros) no vocabulário da proposta. */
+/** Padrões globais (tabela parametros) no vocabulário da proposta; imposto e lucro ficam de fora. */
 export function padroesDeParametrosGlobais(
   linhas: { chave: string; valor: number | string | null }[] | null | undefined,
 ): Required<{ [K in keyof RatesProposta]: number }> {
   const mapa = new Map((linhas ?? []).map((l) => [l.chave, num(l.valor)]));
   return {
-    impostos_legacy: mapa.get("impostos") ?? 0,
+    impostos_legacy: 0,
     // taxa de incubação UFPR (% por nota fiscal); padrão 2% (0119)
     incubacao: mapa.get("taxa_incubacao") ?? TAXA_INCUBACAO_PADRAO,
     reserva: mapa.get("fundo_reserva") ?? 0,
     investimentos: mapa.get("fundo_investimento") ?? 0,
-    lucro: mapa.get("margem_lucro") ?? 0,
+    lucro: 0,
   };
 }
 
@@ -75,31 +83,64 @@ export function resolverParametrosProposta(args: {
   projeto: ProjetoRates | null | undefined;
   proposta: PropostaRates | null | undefined;
   padroes: Required<{ [K in keyof RatesProposta]: number }>;
-}): { rates: Required<{ [K in keyof RatesProposta]: number }>; origem: OrigemParametros } {
+}): { rates: Percentuais; origem: OrigemParametros; emBranco: PercentualDoOrcamento[] } {
   const { projeto, proposta, padroes } = args;
+  const semRegistro = (v: unknown) => v == null || v === "";
+  // as colunas do projeto valem 0 sem ninguém preencher: quem guarda que o zero
+  // foi escrito é a proposta (gravarPercentuaisDaDemanda grava nas duas)
+  const vazios = (rates: Percentuais): PercentualDoOrcamento[] => [
+    ...(rates.impostos_legacy === 0 && semRegistro(proposta?.param_impostos) ? (["imposto"] as const) : []),
+    ...(rates.lucro === 0 && semRegistro(proposta?.param_lucro) ? (["lucro"] as const) : []),
+  ];
   if (projeto) {
-    return { origem: "projeto", rates: ratesDoOrcamentoProjeto(projeto) };
+    const rates = ratesDoOrcamentoProjeto(projeto);
+    return { origem: "projeto", rates, emBranco: vazios(rates) };
   }
   if (propostaTemParametrosGravados(proposta)) {
-    return {
-      origem: "proposta",
-      rates: {
-        impostos_legacy: num(proposta?.param_impostos),
-        incubacao: num(proposta?.param_incubacao),
-        reserva: num(proposta?.param_reserva),
-        investimentos: num(proposta?.param_investimentos),
-        lucro: num(proposta?.param_lucro),
-      },
+    const rates = {
+      impostos_legacy: num(proposta?.param_impostos),
+      incubacao: num(proposta?.param_incubacao),
+      reserva: num(proposta?.param_reserva),
+      investimentos: num(proposta?.param_investimentos),
+      lucro: num(proposta?.param_lucro),
     };
+    return { origem: "proposta", rates, emBranco: vazios(rates) };
   }
-  return { origem: "padrao", rates: { ...padroes } };
+  return { origem: "padrao", rates: { ...padroes }, emBranco: vazios(padroes) };
+}
+
+export function avisoPercentuaisEmBranco(emBranco: PercentualDoOrcamento[]): string | null {
+  if (emBranco.length === 0) return null;
+  return `Falta informar ${emBranco.map((p) => `o ${p}`).join(" e ")}`;
+}
+
+/** Texto de cada campo na tela: o que ninguém preencheu aparece vazio, e não como 0. */
+export function textosDosPercentuais(rates: Percentuais, emBranco: PercentualDoOrcamento[]): Record<keyof Percentuais, string> {
+  const texto = (v: number, vazio = false) => (vazio ? "" : String(v));
+  return {
+    impostos_legacy: texto(rates.impostos_legacy, emBranco.includes("imposto")),
+    incubacao: texto(rates.incubacao),
+    reserva: texto(rates.reserva),
+    investimentos: texto(rates.investimentos),
+    lucro: texto(rates.lucro, emBranco.includes("lucro")),
+  };
+}
+
+/** Números para a prévia; campo vazio conta como 0. */
+export function ratesDosTextos(textos: Record<keyof Percentuais, string>): Percentuais {
+  const n = (t: string) => num(t.replace(",", "."));
+  return {
+    impostos_legacy: n(textos.impostos_legacy),
+    incubacao: n(textos.incubacao),
+    reserva: n(textos.reserva),
+    investimentos: n(textos.investimentos),
+    lucro: n(textos.lucro),
+  };
 }
 
 /** Imposto ou lucro em 0% costuma ser esquecimento: a emissão pede confirmação de cada um. */
-export type PercentualZerado = "imposto" | "lucro";
-
-export function percentuaisZerados(rates: RatesProposta): PercentualZerado[] {
-  const zerados: PercentualZerado[] = [];
+export function percentuaisZerados(rates: RatesProposta): PercentualDoOrcamento[] {
+  const zerados: PercentualDoOrcamento[] = [];
   if (!(num(rates.impostos_legacy) > 0)) zerados.push("imposto");
   if (!(num(rates.lucro) > 0)) zerados.push("lucro");
   return zerados;

@@ -16,6 +16,8 @@ export type EntradaPendencias = {
   projeto: StatusModulo;
   /** pendências de `consolidarOrcamentoFinal` */
   consolidacao: string[];
+  /** aviso de imposto ou lucro ainda não informado neste orçamento */
+  percentuaisEmBranco: string | null;
   /** itens com custo zero sem justificativa */
   custosZero: number;
   custoIncompleto: string | null;
@@ -44,6 +46,8 @@ export function pendenciasDeEmissao(e: EntradaPendencias): PendenciaEmissao[] {
     const foraDoTipo = p === PENDENCIA_LABORATORIO_FORA_DO_TIPO || p === PENDENCIA_PROJETO_FORA_DO_TIPO;
     lista.push({ texto: maiuscula(p), href: etapa(foraDoTipo ? "demanda" : "parametros") });
   }
+
+  if (e.percentuaisEmBranco) lista.push({ texto: e.percentuaisEmBranco, href: etapa("parametros") });
 
   if (e.custosZero > 0) {
     lista.push({

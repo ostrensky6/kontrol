@@ -14,6 +14,7 @@ import { montarVisaoInterna } from "@/lib/orcamento/visao-interna";
 import { temPermissao } from "@/lib/auth/permissao-efetiva";
 import { podeOrcamento } from "@/lib/orcamento/governanca";
 import {
+  avisoPercentuaisEmBranco,
   avisoPercentuaisZerados,
   padroesDeParametrosGlobais,
   percentuaisZerados,
@@ -168,6 +169,7 @@ export default async function DemandaDetalhe({
     proposta: demanda as Record<string, unknown>,
     padroes: padroesDeParametrosGlobais(parametrosGlobais),
   });
+  const avisoEmBranco = avisoPercentuaisEmBranco(parametrosProposta.emBranco);
   const orcamentoFinal = consolidarOrcamentoFinal({
     laboratorioExigido: exigeAnalises,
     projetoExigido: exigeProjeto,
@@ -207,6 +209,7 @@ export default async function DemandaDetalhe({
     projetoStatus: moduloProjeto.status === "nao_exigido" ? "nao_exigido" : moduloProjeto.status,
     projetoLabel: moduloProjeto.label,
     parametrosLiberados: podeConsolidar,
+    parametrosEmBranco: avisoEmBranco != null,
     orcamentoFinalPronto: orcamentoFinal.pronto && completudeDemanda.completa, // dados completos só contam aqui (emissão)
     versoesFinais: versoesFinais?.length ?? 0,
   });
@@ -270,7 +273,7 @@ export default async function DemandaDetalhe({
   // Mesma conferência do servidor, para o aviso aparecer antes do último botão.
   const analisesIncompletas = itensLaboratorioFlat.length > 0 ? analisesComCustoIncompleto(orcamentosAnalises) : [];
   const podeEmitir =
-    orcamentoFinal.pronto && !temCustoZeroSemJustificativa && completudeDemanda.completa && analisesIncompletas.length === 0;
+    orcamentoFinal.pronto && !temCustoZeroSemJustificativa && completudeDemanda.completa && analisesIncompletas.length === 0 && !avisoEmBranco;
   const versaoEmitidaVigente = (versoesFinais ?? []).find((v) => v.status === "emitido");
 
   // --- Idempotência/UI dos módulos (Fase 5) ---
@@ -385,18 +388,19 @@ export default async function DemandaDetalhe({
           {etapaAtiva !== "final" && (
             <ResumoOrcamento
               custo={orcamentoFinal.subtotalTecnico}
-              total={orcamentoFinal.economia.valido ? orcamentoFinal.totalFinal : null}
+              total={orcamentoFinal.economia.valido && !avisoEmBranco ? orcamentoFinal.totalFinal : null}
               pendencias={pendenciasDeEmissao({
                 demandaId,
                 dados: completudeDemanda,
                 laboratorio: moduloAnalises.status,
                 projeto: moduloProjeto.status,
                 consolidacao: orcamentoFinal.pendencias,
+                percentuaisEmBranco: avisoEmBranco,
                 custosZero: custosZero.length,
                 custoIncompleto: analisesIncompletas.length > 0 ? mensagemCustoIncompleto(analisesIncompletas) : null,
                 hrefLaboratorio: `/orcamento/${orcamentosAnalises.at(-1)?.id ?? ""}`,
               })}
-              avisoPercentuais={avisoPercentuaisZerados(parametrosProposta.rates)}
+              avisoPercentuais={avisoEmBranco ? null : avisoPercentuaisZerados(parametrosProposta.rates)}
               hrefParametros={`/orcamento/demandas/${demandaId}?etapa=parametros`}
             />
           )}
@@ -484,6 +488,7 @@ export default async function DemandaDetalhe({
           podeEmitir={podeEmitir}
           percentuaisZerados={percentuaisZerados(parametrosProposta.rates)}
           avisoZerados={avisoPercentuaisZerados(parametrosProposta.rates)}
+          avisoEmBranco={avisoEmBranco}
           custoIncompleto={analisesIncompletas.length > 0 ? mensagemCustoIncompleto(analisesIncompletas) : null}
           hrefLaboratorio={`/orcamento/${orcamentosAnalises.at(-1)?.id ?? ""}`}
           demanda={demanda}

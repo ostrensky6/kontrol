@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  avisoPercentuaisEmBranco,
   avisoPercentuaisZerados,
   padroesDeParametrosGlobais,
   percentuaisZerados,
+  ratesDosTextos,
   resolverParametrosProposta,
+  textosDosPercentuais,
 } from "./parametros-proposta";
 
 const padroes = padroesDeParametrosGlobais([
@@ -18,9 +21,9 @@ const padroes = padroesDeParametrosGlobais([
 ]);
 
 describe("parâmetros econômicos da proposta", () => {
-  it("mapeia os parâmetros de custeio para o vocabulário da proposta", () => {
+  it("taxa e fundos têm padrão; imposto e lucro são de cada orçamento (dono, 29/12/2026)", () => {
     // "Taxas administrativas" não é a taxa de incubação
-    expect(padroes).toEqual({ impostos_legacy: 16.33, incubacao: 2.5, reserva: 5, investimentos: 5, lucro: 20 });
+    expect(padroes).toEqual({ impostos_legacy: 0, incubacao: 2.5, reserva: 5, investimentos: 5, lucro: 0 });
   });
 
   it("taxa de incubação padrão é 2% quando não cadastrada", () => {
@@ -47,10 +50,45 @@ describe("parâmetros econômicos da proposta", () => {
     expect(r.rates).toEqual({ impostos_legacy: 16.33, incubacao: 0, reserva: 0, investimentos: 0, lucro: 30 });
   });
 
-  it("apenas análises sem nada gravado: usa os padrões (nunca sai sem imposto por omissão)", () => {
+  it("apenas análises sem nada gravado: imposto e lucro ficam em branco, o resto usa os padrões", () => {
     const r = resolverParametrosProposta({ projeto: null, proposta: {}, padroes });
     expect(r.origem).toBe("padrao");
     expect(r.rates).toEqual(padroes);
+    expect(r.emBranco).toEqual(["imposto", "lucro"]);
+  });
+});
+
+describe("imposto e lucro em branco", () => {
+  const projeto = (impostos_legacy: number, lucro: number) => ({ impostos_legacy, incubacao: 2, reserva: 0, investimentos: 0, lucro });
+  const emBranco = (p: ReturnType<typeof projeto> | null, proposta: Record<string, number | null>) =>
+    resolverParametrosProposta({ projeto: p, proposta, padroes }).emBranco;
+
+  it("preenchidos não ficam em branco, com ou sem projeto", () => {
+    expect(emBranco(projeto(10, 20), {})).toEqual([]);
+    expect(emBranco(null, { param_impostos: 10, param_lucro: 20 })).toEqual([]);
+  });
+
+  it("só um preenchido: o outro continua em branco", () => {
+    expect(emBranco(null, { param_impostos: 10, param_lucro: null })).toEqual(["lucro"]);
+    expect(emBranco(projeto(0, 20), {})).toEqual(["imposto"]);
+  });
+
+  it("zero escrito pela pessoa vale; zero de coluna sem preencher não", () => {
+    expect(emBranco(projeto(0, 0), {})).toEqual(["imposto", "lucro"]);
+    expect(emBranco(projeto(0, 0), { param_impostos: 0, param_lucro: 0 })).toEqual([]);
+    expect(emBranco(null, { param_impostos: 0, param_lucro: 0 })).toEqual([]);
+  });
+
+  it("diz o que falta informar", () => {
+    expect(avisoPercentuaisEmBranco(["imposto", "lucro"])).toBe("Falta informar o imposto e o lucro");
+    expect(avisoPercentuaisEmBranco(["lucro"])).toBe("Falta informar o lucro");
+    expect(avisoPercentuaisEmBranco([])).toBeNull();
+  });
+
+  it("o campo em branco aparece vazio na tela e vale 0 só na prévia", () => {
+    const textos = textosDosPercentuais({ impostos_legacy: 0, incubacao: 2.5, reserva: 0, investimentos: 0, lucro: 0 }, ["imposto"]);
+    expect(textos).toEqual({ impostos_legacy: "", incubacao: "2.5", reserva: "0", investimentos: "0", lucro: "0" });
+    expect(ratesDosTextos({ ...textos, lucro: "12.5" })).toEqual({ impostos_legacy: 0, incubacao: 2.5, reserva: 0, investimentos: 0, lucro: 12.5 });
   });
 });
 

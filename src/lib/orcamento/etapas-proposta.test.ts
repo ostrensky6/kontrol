@@ -31,6 +31,12 @@ describe("montarEtapasProposta — modelo único", () => {
     expect(ids).toEqual(["demanda", "laboratorio", "projeto", "parametros", "final", "historico"]);
   });
 
+  it("parâmetros diz Preencher enquanto imposto ou lucro estiver em branco", () => {
+    expect(etapa("analises", "parametros", { parametrosLiberados: true, parametrosEmBranco: true })?.status).toBe("Preencher");
+    expect(etapa("analises", "parametros", { parametrosLiberados: true, parametrosEmBranco: false })?.status).toBe("Liberado");
+    expect(etapa("analises", "parametros", { parametrosEmBranco: true })?.status).toBe("Bloqueado");
+  });
+
   it("cada etapa traz o modelo unificado completo", () => {
     const lab = etapa("analises", "laboratorio");
     expect(lab).toMatchObject({

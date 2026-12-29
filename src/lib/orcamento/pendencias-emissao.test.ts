@@ -9,6 +9,7 @@ const PRONTO: EntradaPendencias = {
   laboratorio: "revisado",
   projeto: "nao_exigido",
   consolidacao: [],
+  percentuaisEmBranco: null,
   custosZero: 0,
   custoIncompleto: null,
   hrefLaboratorio: "/orcamento/12",
@@ -45,6 +46,12 @@ describe("pendenciasDeEmissao", () => {
       "A soma dos percentuais precisa ficar abaixo de 100%",
     ]);
     expect(lista[1].href).toBe("/orcamento/demandas/7?etapa=parametros");
+  });
+
+  it("imposto e lucro em branco se resolvem nos Parâmetros", () => {
+    expect(pendenciasDeEmissao({ ...PRONTO, percentuaisEmBranco: "Falta informar o imposto e o lucro" })).toEqual([
+      { texto: "Falta informar o imposto e o lucro", href: "/orcamento/demandas/7?etapa=parametros" },
+    ]);
   });
 
   it("item fora do tipo do orçamento se resolve em Dados", () => {

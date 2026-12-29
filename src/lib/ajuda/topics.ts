@@ -759,7 +759,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Inclua as análises e as quantidades desejadas na proposta.",
           "O custo é o da quantidade pedida: uma corrida incompleta custa o mesmo que a cheia. A tela mostra quantas corridas são e quantas amostras ainda cabem.",
           "Se aparecer 'Custo incompleto', abra a receita indicada e ligue os insumos ao cadastro, ou cadastre o preço; depois use 'Recalcular preços'.",
-          "Revise os parâmetros econômicos (margens, impostos) antes de emitir. Com imposto ou lucro em 0%, a emissão pede confirmação.",
+          "Revise os parâmetros econômicos (margens, impostos) antes de emitir. Imposto e lucro nascem em branco: preencha em cada orçamento. Sem eles o orçamento não é emitido; em 0%, a emissão pede confirmação.",
           "Na aba 'Documento do cliente', escolha como a tabela sai: 'Por serviço' mostra uma linha por análise e uma só para a execução do projeto; 'Item a item' abre pessoal, material e viagens. O total é o mesmo.",
           "Emita a proposta. Depois da aprovação, o Coordenador recebe um aviso e cria o planejamento pelo botão 'Gerar planejamento desta proposta'; nada é criado sozinho.",
         ],
@@ -861,7 +861,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
     href: "/orcamento/parametros",
     resumo: "Margens, impostos e fundos aplicados aos orçamentos.",
     intro:
-      "Os parâmetros econômicos definem as regras financeiras que o sistema aplica ao calcular preços: margens de lucro, impostos e fundos institucionais. Por afetarem todos os novos orçamentos, devem ser revisados com cuidado, especialmente antes de campanhas comerciais ou mudanças de política de preço.",
+      "Os parâmetros econômicos definem as regras financeiras que o sistema aplica ao calcular preços: margens de lucro, impostos e fundos institucionais. Imposto e margem daqui formam só a tabela de preços das análises: em cada orçamento, os dois são preenchidos na hora. Por afetarem todos os novos orçamentos, devem ser revisados com cuidado, especialmente antes de campanhas comerciais ou mudanças de política de preço.",
     secoes: [
       {
         titulo: "Para que serve",
