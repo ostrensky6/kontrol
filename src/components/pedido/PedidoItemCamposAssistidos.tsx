@@ -2,16 +2,13 @@
 
 import { useMemo, useState } from "react";
 
-import {
-  atendeFiltroCategoriaCurta,
-  categoriaCurtaDaLista,
-  opcoesFiltroCategoriaCurta,
-} from "@/lib/cadastros/categorias-curtas";
+import { atendeFiltroCategoriaCurta, opcoesFiltroCategoriaCurta } from "@/lib/cadastros/categorias-curtas";
 import type { EstoqueParaPedido } from "@/lib/estoque/estoque-para-pedido";
 import { formatNumber } from "@/lib/formatters";
 import { camposDoInsumo } from "@/lib/pedido/campos-do-insumo";
-import { acharPorCodigoFabricante, rotuloCodigoFabricante } from "@/lib/pedido/codigo-fabricante";
+import { acharPorCodigoFabricante } from "@/lib/pedido/codigo-fabricante";
 import { ehItemNovo } from "@/lib/pedido/item-novo";
+import { rotuloInsumoNaBusca, rotuloInsumoNaLista } from "@/lib/pedido/rotulo-insumo";
 
 export type PedidoItemCatalogo = {
   id: number;
@@ -165,7 +162,7 @@ export function PedidoItemCamposAssistidos({
   const [insumoId, setInsumoId] = useState(defaults.insumoId ? String(defaults.insumoId) : "");
   const [insumoBusca, setInsumoBusca] = useState(() => {
     const inicial = catalogo.find((item) => item.id === defaults.insumoId);
-    return inicial ? rotuloInsumo(inicial) : "";
+    return inicial ? rotuloInsumoNaBusca(inicial) : "";
   });
   const [categoriaFiltro, setCategoriaFiltro] = useState("");
   const [tipo, setTipo] = useState(defaults.tipo ?? "material");
@@ -222,7 +219,7 @@ export function PedidoItemCamposAssistidos({
   function preencherInsumo(insumo: PedidoItemCatalogo) {
     const campos = camposDoInsumo(insumo);
     setInsumoId(campos.insumo_id);
-    setInsumoBusca(rotuloInsumo(insumo));
+    setInsumoBusca(rotuloInsumoNaBusca(insumo));
     setEspecificacao(campos.especificacao);
     setModelo(campos.modelo);
     setFornecedor(campos.fornecedor_sugerido);
@@ -241,12 +238,12 @@ export function PedidoItemCamposAssistidos({
     setInsumoBusca(value);
     const normalizado = value.trim().toLowerCase();
     const insumo =
-      catalogo.find((item) => rotuloInsumo(item).toLowerCase() === normalizado) ??
+      catalogo.find((item) => rotuloInsumoNaBusca(item).toLowerCase() === normalizado) ??
       acharPorCodigoFabricante(catalogo, value) ??
       catalogo.find((item) => (item.especificacao ?? item.nomeItem ?? "").trim().toLowerCase() === normalizado);
     if (insumo) {
       preencherInsumo(insumo);
-      if (rotuloInsumo(insumo).toLowerCase() !== normalizado) setInsumoBusca(value);
+      if (rotuloInsumoNaBusca(insumo).toLowerCase() !== normalizado) setInsumoBusca(value);
       return;
     }
     setInsumoId("");
@@ -282,13 +279,13 @@ export function PedidoItemCamposAssistidos({
           list={ids.insumos}
           value={insumoBusca}
           onChange={(event) => buscarInsumo(event.target.value)}
-          placeholder="Código do fabricante, produto ou categoria"
+          placeholder="Produto, marca, código ou categoria"
           aria-describedby={!selecionado && tipo !== "servico" ? ids.insumoAjuda : undefined}
           className={inputCls}
         />
         <datalist id={ids.insumos}>
           {catalogoFiltrado.map((insumo) => (
-            <option key={insumo.id} value={rotuloInsumo(insumo)} />
+            <option key={insumo.id} value={rotuloInsumoNaBusca(insumo)} />
           ))}
         </datalist>
         {catalogo.length > 0 && (
@@ -302,9 +299,7 @@ export function PedidoItemCamposAssistidos({
             <option value="">Selecionar na lista filtrada</option>
             {catalogoFiltrado.map((insumo) => (
               <option key={insumo.id} value={insumo.id}>
-                {[insumo.especificacao ?? insumo.nomeItem ?? `Insumo #${insumo.id}`, rotuloCodigoFabricante(insumo.codigoFabricante)]
-                  .filter(Boolean)
-                  .join(" · ")}
+                {rotuloInsumoNaLista(insumo)}
               </option>
             ))}
           </select>
@@ -473,20 +468,6 @@ export function PedidoItemCamposAssistidos({
       </details>
     </>
   );
-}
-
-function rotuloInsumo(insumo: PedidoItemCatalogo) {
-  // Sinônimos entram no rótulo para a busca da lista achar "tip" em
-  // "ponteira" (a lista do navegador procura dentro do texto).
-  // O código do fabricante vem logo depois do nome: digitar o código acha o
-  // produto exato, sem confundir tamanho, cor ou embalagem.
-  const base = uniq([
-    insumo.especificacao ?? insumo.nomeItem ?? `Insumo #${insumo.id}`,
-    rotuloCodigoFabricante(insumo.codigoFabricante),
-    insumo.tipoInsumo,
-    categoriaCurtaDaLista(insumo.nomeItem) ?? insumo.nomeItem,
-  ]).join(" | ");
-  return insumo.sinonimos?.length ? `${base} | também: ${insumo.sinonimos.join(", ")}` : base;
 }
 
 /** Código do fabricante do insumo escolhido, para conferir que é o produto certo. */
