@@ -12,10 +12,19 @@ import {
   parametrosDeRates,
   type RatesProposta,
 } from "@/lib/orcamento/engine-economica";
-import type { OrigemParametros } from "@/lib/orcamento/parametros-proposta";
+import {
+  avisoPercentuaisEmBranco,
+  ratesDosTextos,
+  textosDosPercentuais,
+  type OrigemParametros,
+  type PercentualDoOrcamento,
+} from "@/lib/orcamento/parametros-proposta";
 import { formatCurrency as brl } from "@/lib/formatters";
 
 type Rates = Required<{ [K in keyof RatesProposta]: number }>;
+
+/** Não têm padrão: a pessoa escreve em cada orçamento (0 quando for isento). */
+const OBRIGATORIOS = new Set<string>(["impostos_legacy", "lucro"]);
 
 const ORIGEM: Record<OrigemParametros, { texto: string; cls: string }> = {
   projeto: { texto: "Do orçamento de projeto", cls: "bg-info-soft text-info-strong" },
@@ -32,6 +41,7 @@ export function EditorParametrosProposta({
   custoLaboratorio,
   custoProjeto,
   valores,
+  emBranco,
   origem,
   erro,
   salvo,
@@ -41,13 +51,17 @@ export function EditorParametrosProposta({
   custoLaboratorio: number;
   custoProjeto: number;
   valores: Rates;
+  emBranco: PercentualDoOrcamento[];
   origem: OrigemParametros;
   erro?: string;
   salvo?: boolean;
   /** editar percentuais exige a permissão orcamento.parametros.editar */
   podeEditar: boolean;
 }) {
-  const [rates, setRates] = useState<Rates>(valores);
+  const [textos, setTextos] = useState(() => textosDosPercentuais(valores, emBranco));
+  const rates = useMemo(() => ratesDosTextos(textos), [textos]);
+  const incompleto = [...OBRIGATORIOS].some((chave) => textos[chave as keyof Rates].trim() === "");
+  const aviso = avisoPercentuaisEmBranco(emBranco);
   const previa = useMemo(
     () =>
       calcularPropostaEconomica({
@@ -70,6 +84,9 @@ export function EditorParametrosProposta({
               de 100%.
             </p>
             <p>
+              <b>Imposto</b> e <b>lucro</b> são de cada orçamento e nascem em branco. Se for isento ou sem lucro, escreva 0.
+            </p>
+            <p>
               A <b>taxa de incubação (UFPR)</b> tem padrão de 2%, sobre o valor dos serviços <b>sem os impostos</b>; o padrão é ajustado em Parâmetros de custeio.
               A mensalidade fixa da incubação é custo fixo e fica em Cadastros → Overhead.
             </p>
@@ -80,13 +97,13 @@ export function EditorParametrosProposta({
               items={[
                 { tom: "info", rotulo: "Do projeto", texto: "gravados no orçamento de projeto." },
                 { tom: "ok", rotulo: "Nesta proposta", texto: "gravados nesta proposta." },
-                { tom: "atencao", rotulo: "Padrão", texto: "vindos de Parâmetros de custeio; ainda não salvos." },
+                { tom: "atencao", rotulo: "Padrão", texto: "taxa e fundos vindos de Parâmetros de custeio; ainda não salvos." },
               ]}
             />
           </HelpTip>
         </div>
-        <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${ORIGEM[origem].cls}`}>
-          {ORIGEM[origem].texto}
+        <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${aviso ? ORIGEM.padrao.cls : ORIGEM[origem].cls}`}>
+          {aviso ?? ORIGEM[origem].texto}
         </span>
       </div>
 
@@ -94,7 +111,7 @@ export function EditorParametrosProposta({
         {PARAMETROS_PROPOSTA.map((p) => (
           <div key={p.chave}>
             <label htmlFor={`param-${p.chave}`} className="text-xs font-medium text-muted-foreground">
-              {p.label} (%)
+              {p.label} (%){OBRIGATORIOS.has(p.chave) && <span aria-hidden className="text-warning-strong"> *</span>}
             </label>
             <Input
               id={`param-${p.chave}`}
@@ -104,13 +121,12 @@ export function EditorParametrosProposta({
               min={0}
               max={99.99}
               step="0.01"
-              value={rates[p.chave]}
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                setRates((atual) => ({ ...atual, [p.chave]: Number.isFinite(n) ? n : 0 }));
-              }}
+              value={textos[p.chave]}
+              onChange={(e) => setTextos((atual) => ({ ...atual, [p.chave]: e.target.value }))}
+              required={OBRIGATORIOS.has(p.chave)}
+              placeholder={OBRIGATORIOS.has(p.chave) ? "Preencher" : undefined}
               disabled={!podeEditar}
-              className="mt-1 text-right tabular-nums"
+              className={`mt-1 text-right tabular-nums ${OBRIGATORIOS.has(p.chave) && textos[p.chave].trim() === "" ? "border-warning-strong/60 bg-warning-soft" : ""}`}
             />
           </div>
         ))}
@@ -119,7 +135,7 @@ export function EditorParametrosProposta({
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-3 py-2 text-sm">
         <p className="tabular-nums">
           Soma <b>{previa.somaPercentual.toLocaleString("pt-BR")}%</b> · custo {brl(previa.subtotal)} → preço{" "}
-          <b>{previa.valido ? brl(previa.totalFinal) : "—"}</b>
+          <b>{incompleto ? "a calcular" : previa.valido ? brl(previa.totalFinal) : "—"}</b>
         </p>
         {podeEditar ? (
           <Button type="submit" disabled={!previa.valido}>

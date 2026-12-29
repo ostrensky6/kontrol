@@ -28,6 +28,7 @@ test("Novo orçamento: modalidade em cartões e prioridade em botões", async ({
   await expect(modalidade.getByRole("radio", { name: "Análises laboratoriais" })).toBeChecked();
   await modalidade.getByText("Projeto sem análises", { exact: true }).click();
   await expect(modalidade.getByRole("radio", { name: "Projeto sem análises" })).toBeChecked();
+  await page.getByText(/^Mais dados/).click();
   const prioridade = page.getByRole("radiogroup", { name: "Prioridade" });
   await expect(prioridade.getByRole("radio", { name: "Normal" })).toBeChecked();
 });

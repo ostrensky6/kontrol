@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
+import { Copy } from "lucide-react";
 
 import { DataTable } from "@/components/common/DataTable";
+import { CLASSE_BOTAO_ICONE, IconeAcao } from "@/components/common/IconeAcao";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/app/StatusBadge";
 import { formatCurrency as brl } from "@/lib/formatters";
@@ -59,6 +61,15 @@ export function linhaSolicitacao(row: Pick<DemandaRow, "dataSolicitacao" | "prio
   return partes.join(" · ");
 }
 
+/** Começa um orçamento novo com o serviço e as quantidades deste. */
+function Copiar({ id }: { id: number }) {
+  return (
+    <Link href={`/orcamento/demandas/nova?copiar=${id}`} className={CLASSE_BOTAO_ICONE}>
+      <IconeAcao icone={Copy} rotulo="Copiar orçamento" />
+    </Link>
+  );
+}
+
 const columns: ColumnDef<DemandaRow, unknown>[] = [
   {
     accessorKey: "titulo",
@@ -109,6 +120,14 @@ const columns: ColumnDef<DemandaRow, unknown>[] = [
     cell: ({ row }) => (
       <StatusBadge status={TOM_FASE[row.original.fase]} label={row.original.faseLabel} className="whitespace-nowrap" />
     ),
+  },
+  {
+    id: "acoes",
+    header: "Ações",
+    enableSorting: false,
+    enableGlobalFilter: false,
+    meta: { align: "center" },
+    cell: ({ row }) => <Copiar id={row.original.id} />,
   },
 ];
 
@@ -178,6 +197,7 @@ export function DemandasTable({ rows }: { rows: DemandaRow[] }) {
           >
             {row.completudeLabel}
           </Badge>
+          <Copiar id={row.id} />
         </>
       )}
     />

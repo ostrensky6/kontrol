@@ -29,6 +29,9 @@ export type OrigemValorFinal = {
   valor: number;
 };
 
+export const PENDENCIA_REVISAR_LABORATORIO = "revisar custos laboratoriais";
+export const PENDENCIA_REVISAR_PROJETO = "revisar custos de projeto";
+
 // Regra do dono (28/09): o tipo do orçamento decide o que entra na conta.
 // Módulo fora do tipo não soma; se tiver itens, a emissão fica pendente até o
 // usuário mudar o tipo ou retirar os itens. Nada é descartado em silêncio.
@@ -57,8 +60,8 @@ export function consolidarOrcamentoFinal(args: {
   const itensLaboratorio = args.laboratorioExigido ? args.itensLaboratorio : [];
   const itensProjeto = args.projetoExigido ? args.itensProjeto : [];
   const pendencias = [
-    args.laboratorioExigido && !args.laboratorioRevisado ? "revisar custos laboratoriais" : null,
-    args.projetoExigido && !args.projetoRevisado ? "revisar custos de projeto" : null,
+    args.laboratorioExigido && !args.laboratorioRevisado ? PENDENCIA_REVISAR_LABORATORIO : null,
+    args.projetoExigido && !args.projetoRevisado ? PENDENCIA_REVISAR_PROJETO : null,
     !args.laboratorioExigido && args.itensLaboratorio.length > 0 ? PENDENCIA_LABORATORIO_FORA_DO_TIPO : null,
     !args.projetoExigido && args.itensProjeto.length > 0 ? PENDENCIA_PROJETO_FORA_DO_TIPO : null,
   ].filter(Boolean) as string[];

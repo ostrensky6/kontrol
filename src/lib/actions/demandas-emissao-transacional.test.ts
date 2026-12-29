@@ -100,6 +100,8 @@ const demandaCompleta = {
   escopo_preliminar: "Escopo",
   matriz_amostra: "Água",
   quantidade_amostras_estimada: 3,
+  param_impostos: 0,
+  param_lucro: 0,
 };
 const provenienciaDimensional = {
   insumo_id: 9,
@@ -140,6 +142,7 @@ beforeEach(() => {
   redirect.mockClear();
   rpc.mockClear();
   rpc.mockResolvedValue({ data: { id: 9, numero: "OF-2026-0007-v1", versao: 1 }, error: null });
+  // imposto e lucro informados em 0: em branco a emissão nem começa
   state.demanda = { ...demandaCompleta };
   state.orcamentos = [{ ...orcamentoRevisado }];
   state.projetos = [];
@@ -292,7 +295,7 @@ describe("emissão transacional", () => {
   });
 
   it("imposto e lucro em 0% só emitem com confirmação, mesmo com a taxa de incubação", async () => {
-    state.parametros = [{ chave: "taxa_incubacao", valor: 2 }];
+    state.demanda = { ...demandaCompleta, param_incubacao: 2 };
     let destino = "";
     await emitir(undefined, null).catch((erro: Error) => { destino = decodeURIComponent(erro.message); });
     expect(destino).toContain("Imposto e lucro estão em 0%");
@@ -331,16 +334,24 @@ describe("emissão transacional", () => {
     expect(args.p_total_final).toBe(125);
   });
 
-  it("apenas análises sem percentuais gravados usa os padrões de Parâmetros de custeio", async () => {
+  it("a taxa de incubação incide sobre os serviços sem impostos", async () => {
+    state.demanda = { ...demandaCompleta, param_impostos: 10, param_incubacao: 2, param_lucro: 8 };
+    await expect(emitir(undefined, null)).rejects.toThrow(/NEXT_REDIRECT/);
+    const args = rpcCall(0)[1] as Record<string, unknown>;
+    // 10 + 8 + 2 × 0,9 = 19,8% → 100 / 0,802 = 124,69
+    expect(args.p_total_final).toBe(124.69);
+  });
+
+  it("imposto e lucro em branco não emitem, nem com padrão cadastrado, nem com a confirmação de 0%", async () => {
+    state.demanda = { ...demandaCompleta, param_impostos: null, param_lucro: null };
     state.parametros = [
       { chave: "impostos", valor: 10 },
       { chave: "margem_lucro", valor: 8 },
     ];
-    await expect(emitir(undefined, null)).rejects.toThrow(/NEXT_REDIRECT/);
-    const args = rpcCall(0)[1] as Record<string, unknown>;
-    // taxa de incubação não cadastrada = 2%, sobre os serviços sem impostos:
-    // 10 + 8 + 2 × 0,9 = 19,8% → 100 / 0,802 = 124,69
-    expect(args.p_total_final).toBe(124.69);
+    let destino = "";
+    await emitir().catch((erro: Error) => { destino = decodeURIComponent(erro.message); });
+    expect(destino).toContain("Falta informar o imposto e o lucro");
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("falha da RPC retorna erro claro e não confirma emissão", async () => {

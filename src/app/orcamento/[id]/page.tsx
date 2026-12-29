@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { pendenciasDeInsumo, textoPendenciaInsumo } from "@/lib/orcamento/insumos-sem-custo";
-import { resumoCorridas } from "@/lib/orcamento/item-custeio";
+import { corridaDivididaNoItem, resumoCorridas } from "@/lib/orcamento/item-custeio";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -152,7 +152,8 @@ export default async function OrcamentoDetalhe({
   const breakdownPorCodigo = new Map(breakdowns.map((breakdown) => [breakdown.codigo, breakdown]));
   const linhasTecnicas = itens.map((item) => {
     const quantidade = Number(item.n_amostras);
-    const breakdown = paraAmostras(item.codigo_analise, quantidade);
+    const dividida = corridaDivididaNoItem(item.valor_snapshot);
+    const breakdown = paraAmostras(item.codigo_analise, quantidade, { dividirCorrida: dividida });
     const snapshot = isRecord(item.valor_snapshot) ? item.valor_snapshot : {};
     const composicaoTotais = isRecord(snapshot.composicao_totais) ? snapshot.composicao_totais : {};
     const reagentes = numberFrom(composicaoTotais.reagentes, Number(breakdown?.reagentes ?? 0) * quantidade);
@@ -165,6 +166,7 @@ export default async function OrcamentoDetalhe({
       codigo: item.codigo_analise,
       nome: nomeAnalise.get(item.codigo_analise),
       quantidade,
+      dividida,
       lote: numberFrom(snapshot.lote_padrao, Number(breakdown?.lote ?? 0)) || null,
       reagentes,
       equipamentos,
@@ -179,7 +181,7 @@ export default async function OrcamentoDetalhe({
 
   // detecta itens cujo preço atual, para a mesma quantidade, difere do gravado
   const desatualizado = itens.some((it) => {
-    const atual = paraAmostras(it.codigo_analise, Number(it.n_amostras))?.preco;
+    const atual = paraAmostras(it.codigo_analise, Number(it.n_amostras), { dividirCorrida: corridaDivididaNoItem(it.valor_snapshot) })?.preco;
     return atual != null && Math.abs(atual - Number(it.preco_unitario)) > 0.005;
   });
 
@@ -467,7 +469,7 @@ export default async function OrcamentoDetalhe({
                     <TableCell className="tabular-nums">{linha.lote ?? "—"}</TableCell>
                     <TableCell className="tabular-nums">
                       {linha.quantidade}
-                      <p className="ml-auto max-w-28 text-xs font-normal text-muted-foreground">{resumoCorridas(linha.quantidade, linha.lote)}</p>
+                      <p className="ml-auto max-w-28 text-xs font-normal text-muted-foreground">{resumoCorridas(linha.quantidade, linha.lote, linha.dividida)}</p>
                     </TableCell>
                     <TableCell className="tabular-nums text-muted-foreground no-print">
                       {brl(linha.reagentes)}
@@ -585,6 +587,7 @@ export default async function OrcamentoDetalhe({
               <h2 className="text-sm font-semibold">Catálogo de análises laboratoriais</h2>
               <HelpTip title="Catálogo de análises">
                 <p>Lista todas as análises ativas. Use <b>Incluir</b> para levar uma análise a este orçamento; só as incluídas entram no subtotal de custo.</p>
+                <p className="mt-2"><b>Dividir a corrida</b>: marque quando outros trabalhos vão completar a corrida. O orçamento cobra só os lugares que usa; sem marcar, cobra a corrida inteira.</p>
               </HelpTip>
             </div>
             <span className="text-xs text-muted-foreground/80">

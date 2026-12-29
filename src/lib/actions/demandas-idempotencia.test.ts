@@ -132,10 +132,10 @@ describe("percentuais do orçamento de projeto recém-criado", () => {
   };
   const criado = () => state.inserts.find((i) => i.table === "orcamento_projetos")?.payload;
 
-  it("nasce com os percentuais padrão, não com zero", async () => {
+  it("nasce com a taxa e os fundos padrão; imposto e lucro ficam para a pessoa", async () => {
     state.demanda = { ...demandaLab, modalidade: "projeto" };
     await gerar();
-    expect(criado()).toMatchObject({ impostos_legacy: 21, incubacao: 2, reserva: 5, investimentos: 0, lucro: 20 });
+    expect(criado()).toMatchObject({ impostos_legacy: 0, incubacao: 2, reserva: 5, investimentos: 0, lucro: 0 });
   });
 
   it("herda os percentuais que a proposta já tinha", async () => {

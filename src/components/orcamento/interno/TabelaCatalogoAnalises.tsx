@@ -2,6 +2,7 @@ import { SubmitButton } from "@/components/common/SubmitButton";
 import { FormEstado } from "@/components/orcamento/FormEstado";
 import { salvarItemOrcamento } from "@/lib/actions/orcamentos";
 import { formatCurrency as brl } from "@/lib/formatters";
+import { corridaDivididaNoItem } from "@/lib/orcamento/item-custeio";
 import type { Json } from "@/lib/supabase/database.types";
 
 type ItemCatalogo = {
@@ -78,6 +79,8 @@ export function TabelaCatalogoAnalises({
               brl(numberFrom(composicaoGravada?.[chave], Number(analise.breakdown?.[chave] ?? 0)));
             const amostras = Number(item?.n_amostras ?? 1);
             const subtotal = selecionada ? custoUnitario * amostras : 0;
+            const dividida = corridaDivididaNoItem(item?.valor_snapshot);
+            const temLote = Number(analise.breakdown?.lote ?? 0) > 1;
             return (
               <tr
                 key={analise.codigo}
@@ -119,7 +122,10 @@ export function TabelaCatalogoAnalises({
                 </td>
                 <td data-label="Amostras" className="order-5 md:order-none md:table-cell md:px-2 md:py-1.5 max-md:before:block max-md:before:text-[11px] max-md:before:font-medium max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]">
                   {selecionada && bloqueado ? (
-                    <span className="tabular-nums">{amostras}</span>
+                    <span className="tabular-nums">
+                      {amostras}
+                      {dividida && <span className="block text-xs text-muted-foreground">corrida dividida</span>}
+                    </span>
                   ) : selecionada ? (
                     <FormEstado action={salvarItemOrcamento} className="flex flex-wrap gap-2 md:justify-end" mensagemClassName="w-full text-xs md:text-right">
                       <input type="hidden" name="orcamento_id" value={orcId} />
@@ -137,6 +143,20 @@ export function TabelaCatalogoAnalises({
                       <SubmitButton variant="outline" size="sm" pendingLabel="Salvando…" className="h-auto px-2 py-1 text-xs max-md:min-h-11">
                         Salvar
                       </SubmitButton>
+                      {temLote && (
+                        <label className="flex w-full items-center gap-1.5 text-xs text-muted-foreground max-md:min-h-11 md:justify-end">
+                          {/* a key acompanha o valor gravado: sem ela a caixa voltaria ao estado antigo depois de salvar */}
+                          <input
+                            key={String(dividida)}
+                            type="checkbox"
+                            name="dividir_corrida"
+                            defaultChecked={dividida}
+                            aria-label={`Dividir a corrida de ${analise.codigo} com outros trabalhos`}
+                            className="size-4 accent-brand-600"
+                          />
+                          Dividir a corrida
+                        </label>
+                      )}
                     </FormEstado>
                   ) : (
                     <span className="text-muted-foreground/80">—</span>

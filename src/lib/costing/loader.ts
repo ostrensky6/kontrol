@@ -194,8 +194,8 @@ async function lerFontesCusteio(supabase: Awaited<ReturnType<typeof createClient
 export type CusteioAnalises = {
   /** Custo por amostra com o lote cheio (referência do catálogo). */
   breakdowns: Breakdown[];
-  /** Custo para a quantidade pedida: corrida incompleta custa a corrida inteira. */
-  paraAmostras: (codigo: string, numeroAmostras: number) => BreakdownOrcamento | null;
+  /** Custo para a quantidade pedida: corrida incompleta custa a corrida inteira, salvo se for dividida. */
+  paraAmostras: (codigo: string, numeroAmostras: number, opcoes?: { dividirCorrida?: boolean }) => BreakdownOrcamento | null;
   /** Insumos que entram no custo da análise, já com a alternativa escolhida de cada grupo. */
   insumosDe: (codigo: string) => InsumoLinha[];
   params: Parametros;
@@ -304,9 +304,11 @@ export async function calcularTodas(
 
   return {
     breakdowns: [...receitas.values()].map((receita) => calcularAnalise(receita)),
-    paraAmostras: (codigo, numeroAmostras) => {
+    paraAmostras: (codigo, numeroAmostras, opcoes) => {
       const receita = receitas.get(codigo);
-      return receita ? calcularAnaliseOrcamento({ ...receita, numeroAmostras }) : null;
+      return receita
+        ? calcularAnaliseOrcamento({ ...receita, numeroAmostras, cenario: { ...receita.cenario, dividirCorrida: opcoes?.dividirCorrida } })
+        : null;
     },
     insumosDe: (codigo) => {
       const receita = receitas.get(codigo);

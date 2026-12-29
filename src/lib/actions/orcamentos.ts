@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 import { calcularTodas, type CusteioAnalises, type FonteCustoInsumos } from "@/lib/costing/loader";
 import { mensagemInsumosPendentes, pendenciasDeInsumo } from "@/lib/orcamento/insumos-sem-custo";
-import { itemDoCusteio } from "@/lib/orcamento/item-custeio";
+import { corridaDivididaNoItem, itemDoCusteio } from "@/lib/orcamento/item-custeio";
 import { registrarVersaoParametrosEconomicos } from "@/lib/orcamento/parametros-versionamento";
 import {
   montarSnapshotLaboratorio,
@@ -301,7 +301,8 @@ export async function salvarItemOrcamento(_estado: EstadoAcao, formData: FormDat
   const custeio = await custeioParaAcao(fonteCustoInsumos);
   if ("erro" in custeio) return falha(custeio.erro);
   const { breakdowns, paraAmostras } = custeio;
-  const custo = remover ? null : paraAmostras(codigo, n);
+  const dividirCorrida = formData.get("dividir_corrida") === "on";
+  const custo = remover ? null : paraAmostras(codigo, n, { dividirCorrida });
   if (!remover && !custo) {
     return falha(`Não foi possível calcular o custo da análise ${codigo}. Confira a receita dela em Análises.`);
   }
@@ -336,7 +337,7 @@ export async function salvarItemOrcamento(_estado: EstadoAcao, formData: FormDat
   });
   if (error) return falha(mensagemDoBanco(error));
   revalidatePath(`/orcamento/${id}`);
-  return sucesso(remover ? `${codigo} removida.` : `${codigo}: ${n} amostra(s) salvas.`);
+  return sucesso(remover ? `${codigo} removida.` : `${codigo}: ${n} amostra(s) salvas${dividirCorrida ? ", dividindo a corrida com outros trabalhos" : ""}.`);
 }
 
 /**
@@ -450,7 +451,7 @@ export async function recalcularOrcamento(
   const { breakdowns, paraAmostras } = custeio;
   const itensRecalculados: (ItemGravado & { id: number })[] = [];
   for (const it of itens ?? []) {
-    const custo = paraAmostras(it.codigo_analise, Number(it.n_amostras ?? 0));
+    const custo = paraAmostras(it.codigo_analise, Number(it.n_amostras ?? 0), { dividirCorrida: corridaDivididaNoItem(it.valor_snapshot) });
     if (!custo) {
       return {
         ok: false,

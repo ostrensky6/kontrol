@@ -3,13 +3,13 @@
 import { useActionState, useMemo, useState } from "react";
 import type { DemandaFormState } from "@/lib/actions/demandas";
 import { criarDemandaCompleta, salvarDemanda } from "@/lib/actions/demandas";
-import { modalidadeExigeLaboratorio } from "@/lib/orcamento/orcamento-economico";
+import { modalidadeExigeLaboratorio, normalizarModalidadeOrcamento } from "@/lib/orcamento/orcamento-economico";
 import { proximaIdentificacaoGrupo } from "@/lib/orcamento/grupos-amostras";
 import { TOM_ENTRADA } from "@/lib/orcamento/tom-valor";
 import { formatCurrency } from "@/lib/formatters";
 import { textoPendenciaInsumo } from "@/lib/orcamento/insumos-sem-custo";
 import type { ReagenteEstimativa } from "@/lib/orcamento/reagentes-estimativa";
-import { Pencil, Trash2 } from "lucide-react";
+import { ChevronRight, Pencil, Trash2 } from "lucide-react";
 import { EscolhaModalidade, EscolhaPrioridade } from "@/components/orcamento/EscolhaModalidade";
 import { NumeroPasso } from "@/components/common/NumeroPasso";
 import {
@@ -89,7 +89,6 @@ const LIMITE_CATALOGO = 30;
 // (demandas/[id], aprovado em 28/09): campos de 32 px, grupos lado a lado,
 // campos aos pares. §8.2: valor digitado/escolhido pelo usuário em azul.
 const campo = `mt-0.5 h-8 w-full rounded-md border border-input bg-card px-2.5 text-sm font-medium ${TOM_ENTRADA}`;
-const campoHerdado = "mt-0.5 h-8 w-full rounded-md border border-input bg-muted/50 px-2.5 text-sm font-medium text-foreground";
 const campoCalculado = "mt-0.5 flex h-8 w-full items-center rounded-md border border-dashed border-input bg-muted/50 px-2.5 text-sm font-medium text-muted-foreground";
 const campoOperacional = "h-8 rounded-md border border-warning-strong/30 bg-warning-soft px-2.5 text-sm font-semibold tabular-nums text-warning-strong";
 const areaTexto = `mt-0.5 block min-h-14 w-full rounded-md border bg-card px-2.5 py-1.5 text-sm font-medium ${TOM_ENTRADA}`;
@@ -124,7 +123,8 @@ export function DemandaForm({
     demanda.id > 0 ? salvarDemanda : criarDemandaCompleta;
   const [state, formAction, pending] = useActionState(action, initialState);
   const quantidadeInicial = demanda.quantidade_amostras_estimada ?? 1;
-  const [modalidade, setModalidade] = useState(demanda.modalidade ?? "analises");
+  const [modalidade, setModalidade] = useState<string>(normalizarModalidadeOrcamento(demanda.modalidade));
+  const [clienteId, setClienteId] = useState(demanda.cliente_id ? String(demanda.cliente_id) : "");
   const [busca, setBusca] = useState("");
   // Quantidade aceita "" durante a digitação para o campo poder ser apagado.
   const [grupos, setGrupos] = useState<Array<Omit<GrupoAmostraDemanda, "quantidade_amostras"> & { quantidade_amostras: number | ""; key: string }>>(() => {
@@ -230,11 +230,9 @@ export function DemandaForm({
         <div className="flex items-center gap-1">
           <h2 className="text-sm font-semibold">Dados do orçamento</h2>
           <HelpTip title="Dados do orçamento">
-            <p>O número é gerado ao criar; depois vêm os custos e a proposta. Campos com <b className="text-danger-strong">*</b> são obrigatórios.</p>
+            <p>O número é gerado ao criar; depois vêm os custos e a proposta. Dá para criar só com o título; o que tem <b className="text-danger-strong">*</b> é cobrado na hora de emitir a proposta.</p>
             <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
               <Legenda texto="Editável" classe="border-input bg-card" textoClasse={TOM_ENTRADA} />
-              <Legenda texto="Vem do cadastro" classe="border-input bg-muted" />
-              <Legenda texto="Calculado" classe="border-dashed border-input bg-muted" />
               <Legenda texto="Operacional" classe="border-warning-strong/30 bg-warning-soft" />
             </p>
             <p>Depois da emissão, os dados ficam bloqueados na proposta emitida.</p>
@@ -268,20 +266,13 @@ export function DemandaForm({
                 aoMudar={setModalidade}
                 className="col-span-6"
               />
-              <div className="col-span-6 sm:col-span-3">
+              <div className="col-span-6">
                 <label htmlFor="demanda-instituicao" className={lbl} title="Empresa que emite a proposta (cabeçalho do documento)">
                   Empresa emissora
                 </label>
                 <select id="demanda-instituicao" name="instituicao" defaultValue={opcaoInstituicao(demanda.instituicao)} className={campo}>
                   <option value="">Escolha…</option>
                   {OPCOES_INSTITUICAO.map((opcao) => <option key={opcao.valor} value={opcao.valor}>{opcao.rotulo}</option>)}
-                </select>
-              </div>
-              <div className="col-span-6 sm:col-span-3">
-                <label htmlFor="nd-projeto" className={lbl}>Projeto</label>
-                <select id="nd-projeto" name="projeto_id" defaultValue={demanda.projeto_id ?? ""} className={campo}>
-                  <option value="">Sem projeto vinculado</option>
-                  {projetos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
                 </select>
               </div>
               <input name="prazo_tecnico_dias" type="hidden" value={demanda.prazo_tecnico_dias ?? ""} />
@@ -295,11 +286,13 @@ export function DemandaForm({
             <div className={grade}>
               <div className="col-span-6">
                 <label htmlFor="nd-cliente" className={lbl}>Cliente <Obrigatorio /></label>
-                <select id="nd-cliente" name="cliente_id" defaultValue={demanda.cliente_id ?? ""} className={campo}>
-                  <option value="">Sem cadastro</option>
+                <select id="nd-cliente" name="cliente_id" value={clienteId} onChange={(event) => setClienteId(event.target.value)} className={campo}>
+                  <option value="">Sem cadastro (informe o nome)</option>
                   {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </select>
               </div>
+              {/* com cliente do cadastro, nome, CNPJ e contato vêm de lá ao criar */}
+              {!clienteId && (<>
               <div className="col-span-6 sm:col-span-4">
                 <label htmlFor="nd-cliente-nome" className={lbl}>Nome do cliente</label>
                 <input id="nd-cliente-nome" name="cliente_nome" defaultValue={demanda.cliente_nome ?? ""} className={campo} />
@@ -310,62 +303,74 @@ export function DemandaForm({
               </div>
               <div className="col-span-6">
                 <label htmlFor="nd-cliente-contato" className={lbl}>Contato</label>
-                <input id="nd-cliente-contato" name="cliente_contato" defaultValue={demanda.cliente_contato ?? ""} placeholder="Vem do cadastro do cliente" className={campoHerdado} />
+                <input id="nd-cliente-contato" name="cliente_contato" defaultValue={demanda.cliente_contato ?? ""} className={campo} />
               </div>
+              </>)}
             </div>
           </fieldset>
 
           <fieldset className={`${grupoCampos} lg:col-span-2 2xl:col-span-1`}>
-            <legend className={`${legenda} flex items-center gap-1.5`}><NumeroPasso n={3} className="h-5 w-5 text-xs" />Controle e prazos</legend>
-            <div className={`${grade} lg:grid-cols-12 2xl:grid-cols-6`}>
-              <div className="col-span-6 sm:col-span-3 lg:col-span-2 2xl:col-span-3">
-                <p className={lbl} title="Número do orçamento">Nº do orçamento</p>
-                <div className={campoCalculado}>{demanda.id > 0 ? `#${demanda.id}` : "Gerado ao salvar"}</div>
-              </div>
-              <EscolhaPrioridade
-                id="nd-prioridade"
-                valorInicial={demanda.prioridade ?? "normal"}
-                className="col-span-6 sm:col-span-6 lg:col-span-4 2xl:col-span-6"
-              />
-              <div className="col-span-6 sm:col-span-3 lg:col-span-2 2xl:col-span-3">
-                <label htmlFor="nd-responsavel" className={lbl}>Responsável interno</label>
-                <input id="nd-responsavel" name="responsavel_interno" defaultValue={demanda.responsavel_interno ?? ""} className={campo} />
-              </div>
-              <div className="col-span-6 sm:col-span-3 lg:col-span-2 2xl:col-span-3">
-                <label htmlFor="nd-origem" className={lbl}>Origem</label>
-                <input id="nd-origem" name="origem" defaultValue={demanda.origem ?? ""} className={campo} />
-              </div>
-              <div className="col-span-3 lg:col-span-2 2xl:col-span-3">
-                <label htmlFor="nd-solicitacao" className={lbl}>Data da solicitação</label>
-                <input id="nd-solicitacao" name="data_solicitacao" type="date" defaultValue={demanda.data_solicitacao ?? ""} className={campo} />
-              </div>
-              <div className="col-span-3 lg:col-span-2 2xl:col-span-3">
-                <label htmlFor="nd-prazo" className={lbl}>Prazo esperado</label>
-                <input id="nd-prazo" name="prazo_esperado" type="date" defaultValue={demanda.prazo_esperado ?? ""} className={campo} />
-              </div>
-            </div>
-          </fieldset>
-
-          <fieldset className={`${grupoCampos} lg:col-span-2 2xl:col-span-3`}>
-            <legend className={`${legenda} flex items-center gap-1.5`}><NumeroPasso n={4} className="h-5 w-5 text-xs" />Escopo inicial</legend>
-            <div className="clear-both grid gap-x-2.5 gap-y-1.5 md:grid-cols-3">
-              <div className="md:col-span-2">
+            <legend className={`${legenda} flex items-center gap-1.5`}><NumeroPasso n={3} className="h-5 w-5 text-xs" />O que o cliente precisa</legend>
+            <div className="clear-both">
                 <label htmlFor="descricao" className={lbl}>Descrição do orçamento <Obrigatorio /></label>
                 <textarea
                   id="descricao"
                   name="descricao"
-                  rows={2}
+                  rows={3}
                   defaultValue={demanda.descricao ?? ""}
                   aria-invalid={erroDescricao || undefined}
                   className={`${areaTexto} ${erroDescricao ? "border-danger-strong/60" : "border-input"}`}
                 />
+            </div>
+          </fieldset>
+
+          {/* fechado: nada aqui é preciso para criar nem para emitir */}
+          <details className={`${grupoCampos} group/mais lg:col-span-2 2xl:col-span-3`} open={demanda.id > 0 || undefined}>
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+              <ChevronRight aria-hidden className="h-3.5 w-3.5 transition-transform group-open/mais:rotate-90" />
+              Mais dados: projeto, prioridade, responsável, datas e observações
+            </summary>
+            <div className={`${grade} mt-2 lg:grid-cols-12`}>
+              <div className="col-span-6 lg:col-span-4">
+                <label htmlFor="nd-projeto" className={lbl}>Projeto</label>
+                <select id="nd-projeto" name="projeto_id" defaultValue={demanda.projeto_id ?? ""} className={campo}>
+                  <option value="">Sem projeto vinculado</option>
+                  {projetos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+                </select>
               </div>
-              <div>
+              {demanda.id > 0 && (
+                <div className="col-span-6 sm:col-span-3 lg:col-span-2">
+                  <p className={lbl} title="Número do orçamento">Nº do orçamento</p>
+                  <div className={campoCalculado}>#{demanda.id}</div>
+                </div>
+              )}
+              <EscolhaPrioridade
+                id="nd-prioridade"
+                valorInicial={demanda.prioridade ?? "normal"}
+                className="col-span-6 sm:col-span-6 lg:col-span-4"
+              />
+              <div className="col-span-6 sm:col-span-3 lg:col-span-2">
+                <label htmlFor="nd-responsavel" className={lbl}>Responsável interno</label>
+                <input id="nd-responsavel" name="responsavel_interno" defaultValue={demanda.responsavel_interno ?? ""} className={campo} />
+              </div>
+              <div className="col-span-6 sm:col-span-3 lg:col-span-2">
+                <label htmlFor="nd-origem" className={lbl}>Origem</label>
+                <input id="nd-origem" name="origem" defaultValue={demanda.origem ?? ""} className={campo} />
+              </div>
+              <div className="col-span-3 lg:col-span-2">
+                <label htmlFor="nd-solicitacao" className={lbl}>Data da solicitação</label>
+                <input id="nd-solicitacao" name="data_solicitacao" type="date" defaultValue={demanda.data_solicitacao ?? ""} className={campo} />
+              </div>
+              <div className="col-span-3 lg:col-span-2">
+                <label htmlFor="nd-prazo" className={lbl}>Prazo esperado</label>
+                <input id="nd-prazo" name="prazo_esperado" type="date" defaultValue={demanda.prazo_esperado ?? ""} className={campo} />
+              </div>
+              <div className="col-span-6 lg:col-span-12">
                 <label htmlFor="nd-observacoes" className={lbl}>Observações gerais</label>
                 <textarea id="nd-observacoes" name="observacoes" rows={2} defaultValue={demanda.observacoes ?? ""} className={`${areaTexto} border-input`} />
               </div>
             </div>
-          </fieldset>
+          </details>
         </div>
       )}
 
@@ -373,7 +378,7 @@ export function DemandaForm({
       <section className={secao}>
         <div className={cabecalhoSecao}>
           <div className="flex items-center gap-1">
-            <h3 className="flex items-center gap-2 text-sm font-semibold"><NumeroPasso n={5} />Amostras a processar</h3>
+            <h3 className="flex items-center gap-2 text-sm font-semibold"><NumeroPasso n={4} />Amostras a processar</h3>
             <HelpTip title="Grupos de amostras">
               <p>Separe as amostras em <b>grupos</b> por tipo ou matriz, cada um com suas análises. A quantidade do grupo vale para todas as análises dele, salvo se você mudar na linha.</p>
               <HelpExample>Grupo A: 20 amostras de solo com qPCR e 16S. Grupo B: 5 amostras de água só com qPCR.</HelpExample>
@@ -559,7 +564,7 @@ export function DemandaForm({
         <section id="analises-solicitadas" className={secao}>
           <div className={cabecalhoSecao}>
             <div className="flex items-center gap-1">
-              <h3 className="flex items-center gap-2 text-sm font-semibold"><NumeroPasso n={6} />Análises por grupo de amostra</h3>
+              <h3 className="flex items-center gap-2 text-sm font-semibold"><NumeroPasso n={5} />Análises por grupo de amostra</h3>
               <HelpTip title="Previsão por análise">
                 <p><b>Lotes previstos</b> é o número de corridas necessárias, conforme o lote de cada análise. O sistema ainda <b>não verifica a matriz</b>: confirme tecnicamente se cada análise serve para a amostra.</p>
                 <HelpLegend

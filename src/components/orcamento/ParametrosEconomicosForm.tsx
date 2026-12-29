@@ -37,7 +37,7 @@ const CAMPOS: ParametroCampo[] = [
   {
     chave: "margem_lucro",
     label: "Margem de lucro",
-    ajuda: "Nas propostas, é % do preço final. Na tabela de análises, soma-se ao custo.",
+    ajuda: "Só forma a tabela de preços das análises. Em cada orçamento, o lucro é preenchido na hora.",
     unidade: "%",
     step: "0.1",
     min: "0",
@@ -46,7 +46,7 @@ const CAMPOS: ParametroCampo[] = [
   {
     chave: "impostos",
     label: "Impostos",
-    ajuda: "Percentual de tributos considerado no preço final.",
+    ajuda: "Só forma a tabela de preços das análises. Em cada orçamento, o imposto é preenchido na hora.",
     unidade: "%",
     step: "0.1",
     min: "0",

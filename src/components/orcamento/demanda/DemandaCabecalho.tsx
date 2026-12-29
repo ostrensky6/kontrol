@@ -1,3 +1,7 @@
+import Link from "next/link";
+import { Copy } from "lucide-react";
+
+import { CLASSE_BOTAO_ICONE, IconeAcao } from "@/components/common/IconeAcao";
 import { rotuloStatusOrcamento } from "@/lib/orcamento/rotulos-status";
 import { HelpTip } from "@/components/common/HelpTip";
 import { formatDate, formatDateTime } from "@/lib/formatters";
@@ -57,6 +61,9 @@ export function DemandaCabecalho({
             <p className="text-xs">Atualizado em {formatDateTime(demanda.completude_atualizada_em)}.</p>
           </HelpTip>
         </span>
+        <Link href={`/orcamento/demandas/nova?copiar=${demanda.id}`} className={CLASSE_BOTAO_ICONE}>
+          <IconeAcao icone={Copy} rotulo="Copiar orçamento" />
+        </Link>
       </div>
     </section>
   );

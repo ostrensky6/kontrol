@@ -7,11 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatCurrency as brl } from "@/lib/formatters";
 import { PARAMETROS_PROPOSTA, calcularPropostaEconomica, parametrosDeRates } from "@/lib/orcamento/engine-economica";
+import { ratesDosTextos, textosDosPercentuais, type PercentualDoOrcamento } from "@/lib/orcamento/parametros-proposta";
 
 export type ValoresPercentuais = Record<(typeof PARAMETROS_PROPOSTA)[number]["chave"], number>;
 
 export type EdicaoPercentuais = {
   valores: ValoresPercentuais;
+  /** imposto ou lucro que ninguém informou ainda: o campo abre vazio */
+  emBranco?: PercentualDoOrcamento[];
   custoLaboratorio: number;
   custoProjeto: number;
   action: (formData: FormData) => void | Promise<void>;
@@ -21,6 +24,8 @@ export type EdicaoPercentuais = {
   /** o que acontece ao salvar (ex.: "gera a versão v2") */
   aviso?: string;
 };
+
+const OBRIGATORIOS = new Set<string>(["impostos_legacy", "lucro"]);
 
 const ROTULOS: Record<string, string> = {
   impostos_legacy: "Impostos",
@@ -40,7 +45,10 @@ export function EditorPercentuais({
   totalAtual: number;
   onCancelar: () => void;
 }) {
-  const [valores, setValores] = useState<ValoresPercentuais>(edicao.valores);
+  const [iniciais] = useState(() => textosDosPercentuais(edicao.valores, edicao.emBranco ?? []));
+  const [textos, setTextos] = useState(iniciais);
+  const valores = useMemo(() => ratesDosTextos(textos), [textos]);
+  const incompleto = [...OBRIGATORIOS].some((chave) => textos[chave as keyof ValoresPercentuais].trim() === "");
   const previa = useMemo(
     () =>
       calcularPropostaEconomica({
@@ -50,7 +58,7 @@ export function EditorPercentuais({
       }),
     [edicao.custoLaboratorio, edicao.custoProjeto, valores],
   );
-  const mudou = PARAMETROS_PROPOSTA.some((p) => valores[p.chave] !== edicao.valores[p.chave]);
+  const mudou = PARAMETROS_PROPOSTA.some((p) => textos[p.chave] !== iniciais[p.chave]);
 
   return (
     <form action={edicao.action} className="rounded-md border border-brand-200 bg-brand-50/50 p-3 dark:border-brand-900 dark:bg-brand-950/20">
@@ -71,11 +79,10 @@ export function EditorPercentuais({
               min={0}
               max={99.99}
               step="0.01"
-              value={valores[p.chave]}
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                setValores((atual) => ({ ...atual, [p.chave]: Number.isFinite(n) ? n : 0 }));
-              }}
+              value={textos[p.chave]}
+              onChange={(e) => setTextos((atual) => ({ ...atual, [p.chave]: e.target.value }))}
+              required={OBRIGATORIOS.has(p.chave)}
+              placeholder={OBRIGATORIOS.has(p.chave) ? "Preencher" : undefined}
               className="mt-1 h-8 text-right tabular-nums"
             />
           </div>
@@ -84,14 +91,14 @@ export function EditorPercentuais({
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
         <p className="tabular-nums">
           Σ {previa.somaPercentual.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% · novo total{" "}
-          <b>{previa.valido ? brl(previa.totalFinal) : "—"}</b>
+          <b>{incompleto ? "a calcular" : previa.valido ? brl(previa.totalFinal) : "—"}</b>
           <span className="text-muted-foreground"> (era {brl(totalAtual)})</span>
         </p>
         <div className="flex items-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={onCancelar}>
             Cancelar
           </Button>
-          <SubmitButton size="sm" disabled={!previa.valido || !mudou}>
+          <SubmitButton size="sm" disabled={!previa.valido || !mudou || incompleto}>
             {edicao.rotuloSalvar}
           </SubmitButton>
         </div>

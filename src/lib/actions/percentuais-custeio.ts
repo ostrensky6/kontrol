@@ -19,8 +19,7 @@ export async function salvarPercentuaisCusteio(_prev: FormState, formData: FormD
 
   const { tabela, coluna } = PERCENTUAIS_CUSTEIO[slug];
   const supabase = await createClientUntyped();
-  const foraDaGravacao: string[] = [];
-  for (const { id, antes, depois } of mudancas) {
+  const resultados = await Promise.all(mudancas.map(async ({ id, antes, depois }) => {
     // só grava se o valor ainda é o que estava na tela: não passa por cima de outra pessoa
     const { data, error } = await supabase
       .from(tabela)
@@ -29,9 +28,10 @@ export async function salvarPercentuaisCusteio(_prev: FormState, formData: FormD
       .eq(coluna, antes)
       .select("id");
     const nome = String(formData.get(`nome_${id}`) ?? "").trim() || `registro ${id}`;
-    if (error) foraDaGravacao.push(`${nome} (${mensagemDoBanco(error)})`);
-    else if (!data?.length) foraDaGravacao.push(`${nome} (mudou depois que você abriu a tela, ou seu perfil não pode editar)`);
-  }
+    if (error) return `${nome} (${mensagemDoBanco(error)})`;
+    return data?.length ? null : `${nome} (mudou depois que você abriu a tela, ou seu perfil não pode editar)`;
+  }));
+  const foraDaGravacao = resultados.filter((r): r is string => r !== null);
 
   const salvas = mudancas.length - foraDaGravacao.length;
   if (salvas > 0) {

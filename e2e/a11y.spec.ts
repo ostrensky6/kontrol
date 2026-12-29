@@ -148,6 +148,12 @@ for (const tema of TEMAS) {
       await abrir(page);
       await expect(page.getByRole("dialog").first()).toBeVisible();
       if (tema === "dark") await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+      // a janela entra com transição: no meio dela o texto ainda está quase transparente
+      await page.evaluate(() => Promise.all(
+        document.getAnimations()
+          .filter((animacao) => animacao.effect?.getComputedTiming().iterations !== Infinity)
+          .map((animacao) => animacao.finished.catch(() => null)),
+      ));
       const resultado = await scan(page);
       const reprovam = violacoesQueReprovam(resultado.violations, `diálogo ${nome}`, tema);
       expect(reprovam, `Violações sérias/críticas no diálogo ${nome} (${tema}):\n${resumo(reprovam)}`).toEqual([]);

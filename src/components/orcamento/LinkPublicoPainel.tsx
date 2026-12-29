@@ -8,6 +8,7 @@ import { FormEstado } from "@/components/orcamento/FormEstado";
 import { ESTADO_INICIAL, type EstadoAcao } from "@/lib/erros";
 import { formatDateTime } from "@/lib/formatters";
 import { formularioSemPerda } from "@/lib/formulario-sem-perda";
+import { enderecoEmail, enderecoWhatsApp, mensagemDaProposta } from "@/lib/orcamento/mensagem-cliente";
 
 export type EstadoLinkPublico = EstadoAcao & { caminho?: string };
 
@@ -19,6 +20,19 @@ export type LinkPublicoResumo = {
   aprovado_por: string | null;
 };
 
+/** O que entra na mensagem pronta; o endereço vem do link recém-criado. */
+export type DadosMensagemCliente = {
+  numero: string;
+  titulo: string | null;
+  contato: string | null;
+  email: string | null;
+  telefone: string | null;
+  empresa: string;
+  validoAte: string | null;
+};
+
+const classeAcao = "inline-flex items-center rounded-md border border-input bg-card px-3 py-1 text-xs font-medium hover:bg-muted max-md:min-h-11";
+
 /**
  * Link público de aprovação da proposta (funcionalidade do app antigo,
  * restaurada — ORC-2). O endereço completo só aparece uma vez, ao criar: o
@@ -29,6 +43,7 @@ export function LinkPublicoPainel({
   links,
   podeCriar,
   motivoSemLink,
+  mensagem,
   criar,
   revogar,
 }: {
@@ -36,20 +51,22 @@ export function LinkPublicoPainel({
   links: LinkPublicoResumo[];
   podeCriar: boolean;
   motivoSemLink?: string | null;
+  mensagem: DadosMensagemCliente;
   criar: (estado: EstadoLinkPublico, formData: FormData) => Promise<EstadoLinkPublico>;
   revogar: (estado: EstadoAcao, formData: FormData) => Promise<EstadoAcao>;
 }) {
   const [estado, enviar] = useActionState(criar, ESTADO_INICIAL as EstadoLinkPublico);
-  const [copiado, setCopiado] = useState(false);
+  const [copiado, setCopiado] = useState<"link" | "mensagem" | null>(null);
   const endereco = estado.caminho && typeof window !== "undefined" ? `${window.location.origin}${estado.caminho}` : estado.caminho;
 
-  async function copiar() {
-    if (!endereco) return;
+  const pronta = endereco ? mensagemDaProposta({ ...mensagem, endereco }) : null;
+
+  async function copiar(oque: "link" | "mensagem", texto: string) {
     try {
-      await navigator.clipboard.writeText(endereco);
-      setCopiado(true);
+      await navigator.clipboard.writeText(texto);
+      setCopiado(oque);
     } catch {
-      setCopiado(false);
+      setCopiado(null);
     }
   }
 
@@ -65,7 +82,7 @@ export function LinkPublicoPainel({
         motivoSemLink && <p className="text-xs text-muted-foreground">{motivoSemLink}</p>
       )}
 
-      {estado.ok && endereco && (
+      {estado.ok && endereco && pronta && (
         <div className="grid gap-2 rounded-md border border-brand-200 bg-brand-50 p-3 text-sm dark:border-brand-900 dark:bg-brand-950/30">
           <p className="font-medium">Link criado. Copie agora: por segurança ele não aparece de novo.</p>
           <div className="flex flex-wrap items-center gap-2">
@@ -76,10 +93,31 @@ export function LinkPublicoPainel({
               className="min-w-0 flex-1 rounded-md border border-input bg-card px-2 py-1 font-mono text-xs"
               onFocus={(evento) => evento.currentTarget.select()}
             />
-            <button type="button" onClick={copiar} className="rounded-md border border-input px-3 py-1 text-xs font-medium hover:bg-muted">
-              {copiado ? "Copiado" : "Copiar"}
+            <button type="button" onClick={() => copiar("link", endereco)} className={classeAcao}>
+              {copiado === "link" ? "Copiado" : "Copiar"}
             </button>
           </div>
+          <p className="font-medium">Mandar para o cliente</p>
+          <textarea
+            readOnly
+            rows={7}
+            value={pronta.corpo}
+            aria-label="Mensagem pronta para o cliente"
+            className="w-full max-w-2xl rounded-md border border-input bg-card px-2 py-1.5 text-xs"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => copiar("mensagem", pronta.corpo)} className={classeAcao}>
+              {copiado === "mensagem" ? "Mensagem copiada" : "Copiar mensagem"}
+            </button>
+            <a href={enderecoEmail(mensagem.email, pronta)} className={classeAcao}>Abrir no e-mail</a>
+            <a href={enderecoWhatsApp(mensagem.telefone, pronta.corpo)} target="_blank" rel="noopener noreferrer" className={classeAcao}>
+              Abrir no WhatsApp
+            </a>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            O Kontrol não envia sozinho: a mensagem abre no seu e-mail ou WhatsApp e você confere antes de mandar.
+            {!mensagem.email && " Este cliente está sem e-mail no orçamento."}
+          </p>
         </div>
       )}
 

@@ -22,6 +22,7 @@ import { avisoDeLeitura, garantirLeitura } from "@/lib/supabase/conferir-leitura
 import { novaLeitura } from "@/lib/supabase/leitura";
 import { incluirAnalisesDaDemandaNoOrcamento } from "./orcamentos";
 import {
+  avisoPercentuaisEmBranco,
   avisoPercentuaisZerados,
   padroesDeParametrosGlobais,
   percentuaisZerados,
@@ -146,7 +147,7 @@ async function executarCriacaoDemanda(formData: FormData): Promise<string | null
   const demanda = {
     cliente_id: clienteId,
     projeto_id: numeroOuNull(formData, "projeto_id"),
-    titulo: texto(formData, "titulo") || "Nova demanda",
+    titulo: texto(formData, "titulo") || "Novo orçamento",
     cliente_nome: cliente?.nome ?? texto(formData, "cliente_nome"),
     cliente_cnpj: cliente?.cnpj ?? texto(formData, "cliente_cnpj"),
     cliente_contato: cliente?.contato || cliente?.email || cliente?.telefone || texto(formData, "cliente_contato"),
@@ -396,7 +397,7 @@ async function garantirModuloProjeto(supabase: ClienteSupabase, demanda: Demanda
   if (projeto.acao === "abrir" && projeto.moduloId) return etapaProjeto;
 
   // As colunas do projeto valem 0 quando não preenchidas: sem isto, o orçamento
-  // nascia sem imposto nem lucro mesmo com os padrões cadastrados.
+  // nascia sem a taxa e os fundos cadastrados. Imposto e lucro ficam para a pessoa.
   const parametros = await supabase.from("parametros").select("chave, valor");
   const semPadroes = avisoDeLeitura("os percentuais padrão", parametros);
   if (semPadroes) return erroIntegridade(id, semPadroes);
@@ -597,7 +598,7 @@ export async function emitirOrcamentoFinalDaDemanda(formData: FormData) {
   });
   const projetoReferencia = orcProjetos?.at(-1);
   // com projeto: percentuais do projeto; sem projeto: os da proposta ou os padrões (0118)
-  const { rates } = resolverParametrosProposta({
+  const { rates, emBranco } = resolverParametrosProposta({
     projeto: projetoReferencia,
     proposta: demanda as Record<string, unknown>,
     padroes: padroesDeParametrosGlobais(parametrosGlobais),
@@ -623,6 +624,12 @@ export async function emitirOrcamentoFinalDaDemanda(formData: FormData) {
 
   if (!consolidado.pronto) {
     redirect(`${listaPath}/${id}?etapa=final&erro_emissao=${encodeURIComponent(consolidado.pendencias.join("; "))}`);
+  }
+
+  const faltaPercentual = avisoPercentuaisEmBranco(emBranco);
+  if (faltaPercentual) {
+    const msg = `${faltaPercentual}. Preencha em Parâmetros econômicos; se for isento, escreva 0.`;
+    redirect(`${listaPath}/${id}?etapa=final&erro_emissao=${encodeURIComponent(msg)}`);
   }
 
   // Imposto ou lucro em 0% só passa com confirmação do que está zerado agora: se
@@ -747,13 +754,10 @@ export async function salvarParametrosEconomicosDaDemanda(formData: FormData) {
   const etapa = formData.get("retorno") === "final" ? "final" : "parametros";
   const voltar = (extra: string) => `${listaPath}/${demandaId}?etapa=${etapa}&${extra}`;
 
-  const valores = lerPercentuais(formData);
-  if (!valores) {
-    redirect(voltar(`erro_parametros=${encodeURIComponent("Use percentuais positivos com soma menor que 100%.")}`));
-  }
+  const lidos = lerPercentuais(formData);
+  if ("erro" in lidos) redirect(voltar(`erro_parametros=${encodeURIComponent(lidos.erro)}`));
+  const { valores } = lidos;
 
-  // Com orçamento de projeto, os percentuais continuam no projeto; sem ele
-  // (proposta "Apenas análises"), ficam na própria proposta (migration 0118).
   const supabase = await createClient();
   const erro = await gravarPercentuaisDaDemanda(supabase, demandaId, valores);
   if (erro) {

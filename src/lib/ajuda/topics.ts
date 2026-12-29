@@ -737,9 +737,19 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         itens: [
           "Registre o que o cliente solicitou e o contexto.",
           "Complemente com escopo e prazo para calcular o orçamento.",
+          "O formulário pede primeiro título, cliente, descrição, amostras e análises. Projeto, prioridade, responsável, datas e observações ficam em 'Mais dados'.",
+          "Sob as abas das etapas ficam o custo, o total e o que falta para emitir. Clique em 'Faltam itens para emitir' para ver a lista e ir direto ao ponto.",
           "Criar o orçamento não emite a proposta. Revise os custos e, quando a etapa se aplicar, confira os Parâmetros econômicos antes de seguir para Proposta final.",
           "Na Proposta final, 'Editar' ao lado da descrição abre o texto que o cliente lê. Com a função ligada em Configurações, 'Rascunhar a descrição' escreve uma primeira versão a partir das análises e do número de amostras. Leia, ajuste e salve: antes disso nada muda, e 'Voltar ao texto anterior' desfaz.",
           "A emissão é uma ação separada na etapa Proposta final. Para consultar uma versão já emitida, use o Histórico de orçamentos.",
+        ],
+      },
+      {
+        titulo: "Começar de um orçamento anterior",
+        itens: [
+          "Em Novo orçamento, escolha em 'Começar de um orçamento anterior', ou use o ícone de cópia na lista e no orçamento aberto.",
+          "Vêm título, modalidade, empresa emissora, descrição, tipos de amostra, análises e quantidades. Cliente, projeto, responsável, datas e observações ficam em branco.",
+          "Os custos do projeto e os textos editados da proposta não vêm. Os preços são calculados com os custos de hoje.",
         ],
       },
       {
@@ -750,7 +760,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         ],
       },
     ],
-    termos: ["lead", "cliente", "proposta", "demanda comercial", "criar orçamento sem emitir", "salvamento não confirmado"],
+    termos: ["lead", "cliente", "proposta", "demanda comercial", "copiar orçamento", "duplicar orçamento", "falta para emitir", "criar orçamento sem emitir", "salvamento não confirmado"],
   },
   {
     id: "orcamento-analises",
@@ -774,10 +784,12 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         itens: [
           "Inclua as análises e as quantidades desejadas na proposta.",
           "O custo é o da quantidade pedida: uma corrida incompleta custa o mesmo que a cheia. A tela mostra quantas corridas são e quantas amostras ainda cabem.",
+          "Se a corrida vai ser completada com amostras de outros trabalhos, marque 'Dividir a corrida' na análise e salve: o orçamento passa a cobrar só os lugares que usa. Exemplo: 5 amostras numa corrida de 24 pagam 5/24 do kit e da bancada. Se os outros trabalhos não vierem, a diferença fica com o laboratório.",
           "Se aparecer 'Custo incompleto', abra a receita indicada e ligue os insumos ao cadastro, ou cadastre o preço; depois use 'Recalcular preços'.",
-          "Revise os parâmetros econômicos (margens, impostos) antes de emitir. Com imposto ou lucro em 0%, a emissão pede confirmação.",
+          "Revise os parâmetros econômicos (margens, impostos) antes de emitir. Imposto e lucro nascem em branco: preencha em cada orçamento. Sem eles o orçamento não é emitido; em 0%, a emissão pede confirmação.",
           "Na aba 'Documento do cliente', escolha como a tabela sai: 'Por serviço' mostra uma linha por análise e uma só para a execução do projeto; 'Item a item' abre pessoal, material e viagens. O total é o mesmo.",
           "Emita a proposta. Depois da aprovação, o Coordenador recebe um aviso e cria o planejamento pelo botão 'Gerar planejamento desta proposta'; nada é criado sozinho.",
+          "Na proposta emitida, abra 'Link de aprovação do cliente' e crie o link: aparece uma mensagem pronta, que você manda pelo seu e-mail ou WhatsApp. O Kontrol não envia nada sozinho.",
         ],
       },
       {
@@ -877,7 +889,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
     href: "/orcamento/parametros",
     resumo: "Margens, impostos e fundos aplicados aos orçamentos.",
     intro:
-      "Os parâmetros econômicos definem as regras financeiras que o sistema aplica ao calcular preços: margens de lucro, impostos e fundos institucionais. Por afetarem todos os novos orçamentos, devem ser revisados com cuidado, especialmente antes de campanhas comerciais ou mudanças de política de preço.",
+      "Os parâmetros econômicos definem as regras financeiras que o sistema aplica ao calcular preços: margens de lucro, impostos e fundos institucionais. Imposto e margem daqui formam só a tabela de preços das análises: em cada orçamento, os dois são preenchidos na hora. Por afetarem todos os novos orçamentos, devem ser revisados com cuidado, especialmente antes de campanhas comerciais ou mudanças de política de preço.",
     secoes: [
       {
         titulo: "Para que serve",

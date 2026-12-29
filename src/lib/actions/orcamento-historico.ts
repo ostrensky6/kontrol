@@ -138,8 +138,9 @@ export async function reemitirComPercentuais(formData: FormData) {
   if (!z.string().uuid().safeParse(operacaoId).success) {
     voltarComErro("Identidade da operação inválida. Recarregue a página e tente de novo.");
   }
-  const percentuais = lerPercentuais(formData);
-  if (!percentuais) return voltarComErro("Use percentuais positivos com soma menor que 100%.");
+  const lidos = lerPercentuais(formData);
+  if ("erro" in lidos) return voltarComErro(lidos.erro);
+  const percentuais = lidos.valores;
 
   const supabase = await createClient();
   const { data: versao, error: versaoError } = await supabase.from("orcamento_final_versoes").select("*").eq("id", id).single();

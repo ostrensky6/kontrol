@@ -55,11 +55,12 @@ export function DemandaParametros({
         alertas={orcamentoFinal.alertas}
       />
       <EditorParametrosProposta
-        key={JSON.stringify(parametrosProposta.rates)}
+        key={JSON.stringify([parametrosProposta.rates, parametrosProposta.emBranco])}
         demandaId={demandaId}
         custoLaboratorio={orcamentoFinal.totalLaboratorioCusto}
         custoProjeto={orcamentoFinal.totalProjetoCusto}
         valores={parametrosProposta.rates}
+        emBranco={parametrosProposta.emBranco}
         origem={parametrosProposta.origem}
         erro={erroParametros}
         salvo={parametrosSalvos === "1"}

@@ -36,6 +36,8 @@ export type EntradaEtapasProposta = {
   projetoStatus: StatusModulo;
   projetoLabel: string;
   parametrosLiberados: boolean;
+  /** imposto ou lucro ainda não informado neste orçamento */
+  parametrosEmBranco?: boolean;
   orcamentoFinalPronto: boolean;
   versoesFinais: number;
 };
@@ -143,7 +145,7 @@ export function montarEtapasProposta(args: EntradaEtapasProposta): EtapaProposta
       id: "parametros",
       label: "Parâmetros econômicos",
       estado: args.parametrosLiberados ? "pendente" : "bloqueado",
-      status: args.parametrosLiberados ? "Liberado" : "Bloqueado",
+      status: !args.parametrosLiberados ? "Bloqueado" : args.parametrosEmBranco ? "Preencher" : "Liberado",
       aplicavel: true,
       obrigatoria: true,
       href: hrefEtapa(args.demandaId, "parametros"),
