@@ -162,6 +162,7 @@ const SELECT_CUSTO_ESTOQUE =
 
 /** Tabelas que podem passar de mil linhas são lidas por páginas (ler-tudo). */
 async function lerFontesCusteio(supabase: Awaited<ReturnType<typeof createClient>>, somenteOfertaveis: boolean) {
+  // leitura-sem-aviso: a consulta só é montada aqui; exigirFonte confere a resposta no fim
   const consultaAnalises = somenteOfertaveis
     ? supabase.from("analises").select("codigo").eq("ativo", true).eq("ofertavel", true)
     : supabase.from("analises").select("codigo");

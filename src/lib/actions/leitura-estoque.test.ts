@@ -87,7 +87,8 @@ describe("operações de estoque por leitura para insumo inativo", () => {
       operacaoId: OPERACAO,
     });
 
-    expect(result).toEqual({ ok: false, message: INATIVO });
+    // recusa do mesmo jeito, e diz a causa: o cadastro não foi lido
+    expect(result).toEqual({ ok: false, message: expect.stringMatching(/não foi possível ler.*tente de novo/i) });
     expect(rpc).not.toHaveBeenCalled();
   });
 

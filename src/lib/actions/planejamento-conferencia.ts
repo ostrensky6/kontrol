@@ -4,6 +4,7 @@ import { mensagemDoBanco } from "@/lib/erros";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { usuarioAtual } from "@/lib/auth/roles";
+import { avisoDeLeitura } from "@/lib/supabase/conferir-leitura";
 import { createClientUntyped } from "@/lib/supabase/server";
 import {
   loteSugeridoFefo,
@@ -74,7 +75,7 @@ export async function registrarConferenciaLotePlanejamento(
   }
 
   const supabase = await createClientUntyped();
-  const [{ data: plano }, { data: lote }, { data: lotesFefo }] = await Promise.all([
+  const [respostaPlano, respostaLote, respostaFefo] = await Promise.all([
     supabase
       .from("planejamento")
       .select("id, status_operacional")
@@ -91,6 +92,12 @@ export async function registrarConferenciaLotePlanejamento(
       .eq("insumo_id", parsed.data.insumo_id)
       .gt("quantidade_atual", 0),
   ]);
+  // sem os lotes não há sugestão, e um lote fora da ordem de validade passaria sem justificativa
+  const semLeitura = avisoDeLeitura("os lotes deste insumo", respostaPlano, respostaLote, respostaFefo);
+  if (semLeitura) return { ok: false, message: semLeitura };
+  const plano = respostaPlano.data;
+  const lote = respostaLote.data;
+  const lotesFefo = respostaFefo.data;
 
   if (!plano?.id || plano.status_operacional !== "reservado") {
     return { ok: false, message: "Conferência disponível apenas para planejamento reservado." };

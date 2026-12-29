@@ -4,6 +4,8 @@ import { unidadeDoLote } from "@/lib/inventario/contagem";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { usuarioAtual } from "@/lib/auth/roles";
+import { mensagemDoBanco } from "@/lib/erros";
+import { garantirLeitura } from "@/lib/supabase/conferir-leitura";
 import { createClientUntyped } from "@/lib/supabase/server";
 import {
   destinoScanner,
@@ -174,17 +176,27 @@ async function registrarEventoScan(args: {
   }
 }
 
+/** Leitura que falhou vira aviso, nunca "código não encontrado". */
+async function tentarLer<T>(ler: () => Promise<T>): Promise<{ valor: T; aviso: null } | { valor: null; aviso: string }> {
+  try {
+    return { valor: await ler(), aviso: null };
+  } catch (erro) {
+    return { valor: null, aviso: mensagemDoBanco(erro) };
+  }
+}
+
 export async function entidadeEscaneavelExiste(
   tipo: EntidadeScanner,
   id: number,
 ) {
   if (!Number.isInteger(id) || id <= 0) return false;
   const supabase = await createClientUntyped();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from(TABELAS_ENTIDADE[tipo])
     .select("id")
     .eq("id", id)
     .maybeSingle();
+  garantirLeitura("este cadastro", { error });
 
   return Boolean(data);
 }
@@ -224,11 +236,12 @@ async function detalheRecebimento(tipo: EntidadeScanner, id: number) {
   const supabase = await createClientUntyped();
 
   if (tipo === "insumo") {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("insumos")
       .select("id, especificacao")
       .eq("id", id)
       .maybeSingle();
+    garantirLeitura("este insumo", { error });
 
     if (!data?.id) return null;
 
@@ -243,11 +256,12 @@ async function detalheRecebimento(tipo: EntidadeScanner, id: number) {
   }
 
   if (tipo === "lote") {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("lotes_estoque")
       .select("id, codigo_lote, validade, insumo_id, insumos(especificacao)")
       .eq("id", id)
       .maybeSingle();
+    garantirLeitura("este lote", { error });
     const insumoId = Number(data?.insumo_id);
     if (!data?.id || !Number.isInteger(insumoId) || insumoId <= 0) return null;
 
@@ -274,20 +288,23 @@ async function detalheInventario(tipo: EntidadeScanner, id: number) {
   const supabase = await createClientUntyped();
 
   if (tipo === "insumo") {
-    const { data } = await supabase
+    const saldo = await supabase
       .from("v_estoque_saldo")
       .select("insumo_id, especificacao, em_maos, unidade_saldo, modelo_quantidade")
       .eq("insumo_id", id)
       .maybeSingle();
+    garantirLeitura("o saldo deste insumo", saldo);
+    const data = saldo.data;
     if (!data?.insumo_id) return null;
     // contagem sem lote = embalagens fechadas aceitas (mesma soma que o ajuste usa)
-    const { data: fechados } = await supabase
+    const fechados = await supabase
       .from("lotes_estoque")
       .select("quantidade_atual")
       .eq("insumo_id", id)
       .eq("status", "aceito")
       .eq("modelo_quantidade", "EMBALAGEM_FECHADA");
-    const fechadas = ((fechados ?? []) as { quantidade_atual: number | null }[]).reduce(
+    garantirLeitura("o saldo deste insumo", fechados);
+    const fechadas = ((fechados.data ?? []) as { quantidade_atual: number | null }[]).reduce(
       (soma, lote) => soma + Number(lote.quantidade_atual ?? 0),
       0,
     );
@@ -302,11 +319,13 @@ async function detalheInventario(tipo: EntidadeScanner, id: number) {
   }
 
   if (tipo === "local") {
-    const { data } = await supabase
+    const local = await supabase
       .from("locais")
       .select("id, nome")
       .eq("id", id)
       .maybeSingle();
+    garantirLeitura("este local", local);
+    const data = local.data;
 
     if (!data?.id) return null;
 
@@ -318,11 +337,13 @@ async function detalheInventario(tipo: EntidadeScanner, id: number) {
   }
 
   if (tipo === "lote") {
-    const { data } = await supabase
+    const lote = await supabase
       .from("lotes_estoque")
       .select("id, codigo_lote, validade, quantidade_atual, local_id, modelo_quantidade, conteudo_embalagem_snapshot, unidade_fisica_snapshot, locais(nome), insumos(especificacao, unidade, tipo_embalagem)")
       .eq("id", id)
       .maybeSingle();
+    garantirLeitura("o saldo deste lote", lote);
+    const data = lote.data;
 
     if (!data?.id) return null;
 
@@ -354,11 +375,12 @@ async function detalheInventario(tipo: EntidadeScanner, id: number) {
 async function detalhePlanejamento(tipo: EntidadeScanner, id: number) {
   if (tipo !== "lote") return null;
   const supabase = await createClientUntyped();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("lotes_estoque")
     .select("id, codigo_lote, validade, validade_apos_abertura, quantidade_atual, status, insumo_id, insumos(especificacao, unidade)")
     .eq("id", id)
     .maybeSingle();
+  garantirLeitura("este lote", { error });
 
   const insumoId = Number(data?.insumo_id);
   if (!data?.id || !Number.isInteger(insumoId) || insumoId <= 0) return null;
@@ -392,7 +414,8 @@ export async function resolverCodigoRecebimentoInterno(
   }
 
   const { codigo } = parsed.data;
-  const resolvido = await resolverCodigo(codigo);
+  const { valor: resolvido, aviso } = await tentarLer(() => resolverCodigo(codigo));
+  if (aviso !== null) return { ok: false, message: aviso };
   if (!resolvido) {
     await registrarEventoScan({
       codigo,
@@ -409,7 +432,8 @@ export async function resolverCodigoRecebimentoInterno(
     };
   }
 
-  const detalhe = await detalheRecebimento(resolvido.tipo, resolvido.id);
+  const { valor: detalhe, aviso: semDetalhe } = await tentarLer(() => detalheRecebimento(resolvido.tipo, resolvido.id));
+  if (semDetalhe !== null) return { ok: false, message: semDetalhe };
   await registrarEventoScan({
     codigo,
     formato: resolvido.formato,
@@ -454,7 +478,8 @@ export async function resolverCodigoInventario(
   }
 
   const { codigo } = parsed.data;
-  const resolvido = await resolverCodigo(codigo);
+  const { valor: resolvido, aviso } = await tentarLer(() => resolverCodigo(codigo));
+  if (aviso !== null) return { ok: false, message: aviso };
   if (!resolvido) {
     await registrarEventoScan({
       codigo,
@@ -471,7 +496,8 @@ export async function resolverCodigoInventario(
     };
   }
 
-  const detalhe = await detalheInventario(resolvido.tipo, resolvido.id);
+  const { valor: detalhe, aviso: semDetalhe } = await tentarLer(() => detalheInventario(resolvido.tipo, resolvido.id));
+  if (semDetalhe !== null) return { ok: false, message: semDetalhe };
   await registrarEventoScan({
     codigo,
     formato: resolvido.formato,
@@ -520,7 +546,8 @@ export async function resolverCodigoPlanejamento(
   }
 
   const { codigo } = parsed.data;
-  const resolvido = await resolverCodigo(codigo);
+  const { valor: resolvido, aviso } = await tentarLer(() => resolverCodigo(codigo));
+  if (aviso !== null) return { ok: false, message: aviso };
   if (!resolvido) {
     await registrarEventoScan({
       codigo,
@@ -537,7 +564,8 @@ export async function resolverCodigoPlanejamento(
     };
   }
 
-  const detalhe = await detalhePlanejamento(resolvido.tipo, resolvido.id);
+  const { valor: detalhe, aviso: semDetalhe } = await tentarLer(() => detalhePlanejamento(resolvido.tipo, resolvido.id));
+  if (semDetalhe !== null) return { ok: false, message: semDetalhe };
   await registrarEventoScan({
     codigo,
     formato: resolvido.formato,
@@ -582,7 +610,8 @@ export async function resolverCodigoEscaneado(
   }
 
   const { codigo } = parsed.data;
-  const resolvido = await resolverCodigo(codigo);
+  const { valor: resolvido, aviso } = await tentarLer(() => resolverCodigo(codigo));
+  if (aviso !== null) return { ok: false, message: aviso };
   if (!resolvido) {
     await registrarEventoScan({
       codigo,
@@ -592,7 +621,10 @@ export async function resolverCodigoEscaneado(
     redirect(`/scanner/desconhecido?codigo=${encodeURIComponent(codigo)}`);
   }
 
-  const existe = await entidadeEscaneavelExiste(resolvido.tipo, resolvido.id);
+  const { valor: existe, aviso: semCadastro } = await tentarLer(() =>
+    entidadeEscaneavelExiste(resolvido.tipo, resolvido.id),
+  );
+  if (semCadastro !== null) return { ok: false, message: semCadastro };
   await registrarEventoScan({
     codigo,
     formato: resolvido.formato,

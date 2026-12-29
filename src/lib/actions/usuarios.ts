@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { avisoDeLeitura, garantirLeitura } from "@/lib/supabase/conferir-leitura";
 import { semLinhasAfetadas } from "@/lib/supabase/escrita";
 import { createClient, createClientUntyped } from "@/lib/supabase/server";
 import { createAdminClient, mensagemErroAdminSupabase } from "@/lib/supabase/admin";
@@ -64,12 +65,14 @@ function mensagemErroExclusaoUsuario(error: { message?: string; code?: string } 
 
 /** Marcação efetiva da categoria (papel), como o banco a aplica (0124). */
 async function categoriaEfetiva(papel: string) {
-  const { data } = await (await clienteAdmin())
+  const categoria = await (await clienteAdmin())
     .from("permissoes_categorias")
     .select("permissoes")
     .eq("papel", papel)
     .maybeSingle();
-  return normalizePermissions(papel, papel === "admin" ? {} : data?.permissoes);
+  // sem resposta, as exceções da pessoa seriam gravadas contra o padrão de fábrica
+  garantirLeitura("os privilégios desta função", categoria);
+  return normalizePermissions(papel, papel === "admin" ? {} : categoria.data?.permissoes);
 }
 
 /**
@@ -682,6 +685,10 @@ async function ondeEstaIndicado(id: string): Promise<string[]> {
     supabase.from("coordenacoes_area").select("nome, coordenador_id, substituto_id"),
     supabase.from("responsaveis_compras").select("etapa, usuario_id, substituto_id"),
   ]);
+  // a remoção já aconteceu; sem a leitura, a mensagem manda conferir em vez de dizer que não há nada
+  if (avisoDeLeitura("onde a pessoa está indicada", projetos, areas, responsaveis)) {
+    return ["lugares que não consegui ler agora (confira projetos, laboratórios e responsáveis de compras)"];
+  }
   const ligado = (r: { coordenador_id?: string | null; usuario_id?: string | null; substituto_id?: string | null }) =>
     r.coordenador_id === id || r.usuario_id === id || r.substituto_id === id;
   const lugares: string[] = [];

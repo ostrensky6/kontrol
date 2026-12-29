@@ -5,6 +5,7 @@ import {
   type ColumnDef,
   type ColumnFiltersState,
   type FilterFn,
+  type Row,
   type SortingState,
   flexRender,
   getCoreRowModel,
@@ -30,7 +31,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tooltip } from "@/components/ui/tooltip";
-import { contemBusca, normalizarBusca } from "@/lib/busca";
+import { buscaPorLinha, contemBusca } from "@/lib/busca";
 import { cn } from "@/lib/utils";
 import { chaveFiltros, restaurarFiltros, serializarFiltros } from "@/lib/tabela-filtros";
 import { useRolagemLateral } from "@/components/common/useRolagemLateral";
@@ -173,16 +174,11 @@ export function DataTable<TData>({
   const compact = density === "compact";
   const linhasIniciais = pageSize ?? LINHAS_POR_PAGINA_PADRAO;
 
-  const globalFilterFn = React.useCallback<FilterFn<TData>>(
-    (row, _columnId, filterValue) => {
-      const needle = normalizarBusca(filterValue);
-      if (!needle) return true;
-      return row
-        .getAllCells()
-        .some((cell) => normalizarBusca(cell.getValue()).includes(needle));
-    },
-    [],
-  );
+  // cada palavra pode estar em uma coluna diferente: "ponteira kasvi" acha nome + marca
+  const globalFilterFn = React.useMemo<FilterFn<TData>>(() => {
+    const casa = buscaPorLinha<Row<TData>>((row) => row.getAllCells().map((cell) => cell.getValue()));
+    return (row, _columnId, filterValue) => casa(row, filterValue);
+  }, []);
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({

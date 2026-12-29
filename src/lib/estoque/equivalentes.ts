@@ -76,6 +76,7 @@ export async function lerEquivalentesComSaldo(supabase: SupabaseClient, insumoId
   if (tipos.length === 0) return vazio;
   const [{ data: irmaos, error: erroIrmaos }, { data: nomesTipo }] = await Promise.all([
     supabase.from("insumos").select("id, especificacao, fabricante, unidade, tipo_insumo_id, ativo").in("tipo_insumo_id", tipos),
+    // leitura-sem-aviso: só o nome do tipo na sugestão
     supabase.from("tipo_insumos").select("id, nome").in("id", tipos),
   ]);
   if (erroIrmaos) return vazio;
@@ -83,10 +84,13 @@ export async function lerEquivalentesComSaldo(supabase: SupabaseClient, insumoId
   const outros = catalogo.map((i) => i.id).filter((id) => !ids.includes(id));
   const disponivel = new Map<number, number>();
   if (outros.length > 0) {
-    const [{ data: saldo }, { data: saldoUnidade }] = await Promise.all([
+    const [{ data: saldo }, { data: saldoUnidade, error: erroUnidade }] = await Promise.all([
+      // leitura-sem-aviso: sem saldo lido não há sugestão
       supabase.from("v_estoque_saldo").select("insumo_id, disponivel").in("insumo_id", outros),
       supabase.from("v_estoque_disponivel_unidade").select("insumo_id, disponivel_unidade").in("insumo_id", outros),
     ]);
+    // sem a unidade física, a contagem de embalagens passaria por quantidade: melhor não sugerir
+    if (erroUnidade) return vazio;
     for (const s of saldo ?? []) disponivel.set(Number(s.insumo_id), Number(s.disponivel) || 0);
     // Embalagem fechada: a unidade física vale sobre a contagem de embalagens.
     for (const s of saldoUnidade ?? []) disponivel.set(Number(s.insumo_id), Number(s.disponivel_unidade) || 0);

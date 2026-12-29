@@ -2,6 +2,7 @@ import "server-only";
 import type { createClientUntyped } from "@/lib/supabase/server";
 import { mensagemDoBanco } from "@/lib/erros";
 import { chaveCodigoBarras, variantesCodigoBarras } from "@/lib/scanner/codigo-barras";
+import { garantirLeitura } from "@/lib/supabase/conferir-leitura";
 import { lerTudo } from "@/lib/supabase/ler-tudo";
 
 /**
@@ -19,18 +20,20 @@ export type IdentificadorAtivo = {
   entidade_id: number;
 };
 
+/** Lança quando o banco não responde: "não achei" liberaria o código de outro cadastro. */
 export async function buscarIdentificadorAtivo(
   supabase: Supabase,
   bruto: string,
 ): Promise<IdentificadorAtivo | null> {
   const variantes = variantesCodigoBarras(bruto);
   if (variantes.length === 0) return null;
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("identificadores")
     .select("id, codigo, codigo_normalizado, entidade_tipo, entidade_id")
     .in("codigo_normalizado", variantes)
     .eq("ativo", true)
     .limit(5);
+  garantirLeitura("os códigos de barras", { error });
   const linhas = (data ?? []) as (IdentificadorAtivo & { codigo_normalizado: string })[];
   // a forma exata vence as equivalentes (GTIN-14 × EAN-13)
   const linha = linhas.find((l) => l.codigo_normalizado === variantes[0]) ?? linhas[0];
@@ -39,9 +42,13 @@ export async function buscarIdentificadorAtivo(
     : null;
 }
 
-/** Códigos de barras ativos por insumo (id → códigos), na ordem de cadastro. */
+/**
+ * Códigos de barras ativos por insumo (id → códigos), na ordem de cadastro.
+ * Lança quando não deu para ler: o formulário manda a lista inteira de volta, e
+ * uma lista vazia desativaria os códigos do insumo ao salvar.
+ */
 export async function codigosBarrasPorInsumo(supabase: Supabase): Promise<Map<string, string[]>> {
-  const { data } = await lerTudo<{ codigo: string; entidade_id: number; formato: string | null }>((de, ate) =>
+  const { data, error } = await lerTudo<{ codigo: string; entidade_id: number; formato: string | null }>((de, ate) =>
     supabase
       .from("identificadores")
       .select("id, codigo, entidade_id, formato, criado_em")
@@ -51,6 +58,7 @@ export async function codigosBarrasPorInsumo(supabase: Supabase): Promise<Map<st
       .order("id", { ascending: true })
       .range(de, ate),
   );
+  garantirLeitura("os códigos de barras", { error });
   const mapa = new Map<string, string[]>();
   for (const linha of (data ?? []) as { codigo: string; entidade_id: number; formato: string | null }[]) {
     if (linha.formato === "kontrol_interno" || linha.formato === "url_kontrol") continue;
@@ -75,6 +83,7 @@ export async function conflitosCodigos(
     if (existente.entidade_tipo === "insumo" && existente.entidade_id === insumoId) continue;
     let descricao = `${existente.entidade_tipo} #${existente.entidade_id}`;
     if (existente.entidade_tipo === "insumo") {
+      // leitura-sem-aviso: só o nome na mensagem; sem ele vai o número do insumo
       const { data } = await supabase
         .from("insumos")
         .select("especificacao")

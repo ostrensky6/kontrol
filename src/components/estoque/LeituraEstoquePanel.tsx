@@ -19,6 +19,7 @@ import {
 } from "@/lib/actions/leitura-estoque";
 import { iniciarLeitorCamera, type ScannerCameraControls } from "@/components/scanner/zxing-adapter";
 import { chaveCodigoBarras } from "@/lib/scanner/codigo-barras";
+import { contemBusca } from "@/lib/busca";
 import { formatDate } from "@/lib/formatters";
 
 export type ModoLeitura = "entrada" | "saida";
@@ -92,11 +93,8 @@ export function LeituraEstoquePanel({
   const [insumoVinculo, setInsumoVinculo] = useState("");
 
   const insumosFiltrados = useMemo(() => {
-    const termo = busca.trim().toLocaleLowerCase("pt-BR");
-    const lista = termo
-      ? insumos.filter((i) => i.nome.toLocaleLowerCase("pt-BR").includes(termo) || String(i.id) === termo)
-      : insumos;
-    return lista.slice(0, 80);
+    const numero = busca.trim();
+    return insumos.filter((i) => contemBusca(i.nome, busca) || String(i.id) === numero).slice(0, 80);
   }, [busca, insumos]);
 
   useEffect(() => {

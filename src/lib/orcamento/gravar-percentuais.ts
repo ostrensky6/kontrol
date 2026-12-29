@@ -1,5 +1,6 @@
 import "server-only";
 
+import { avisoDeLeitura } from "@/lib/supabase/conferir-leitura";
 import type { createClient } from "@/lib/supabase/server";
 import type { RatesProposta } from "./engine-economica";
 
@@ -35,7 +36,7 @@ export async function gravarPercentuaisDaDemanda(
   demandaId: number,
   valores: PercentuaisProposta,
 ): Promise<string | null> {
-  const { data: projeto } = await supabase
+  const respostaProjeto = await supabase
     .from("orcamento_projetos")
     .select("id")
     .eq("demanda_id", demandaId)
@@ -43,6 +44,10 @@ export async function gravarPercentuaisDaDemanda(
     .order("id", { ascending: false })
     .limit(1)
     .maybeSingle();
+  // sem resposta os percentuais iriam para a proposta, e a elaboração leria os do projeto
+  const semLeitura = avisoDeLeitura("onde ficam os percentuais desta proposta", respostaProjeto);
+  if (semLeitura) return semLeitura;
+  const projeto = respostaProjeto.data;
 
   const { data, error } = projeto?.id
     ? await supabase.from("orcamento_projetos").update(valores).eq("id", projeto.id).select("id")
