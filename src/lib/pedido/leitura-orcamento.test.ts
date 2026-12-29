@@ -142,6 +142,51 @@ describe("leitura do orçamento", () => {
     expect(ler({ itens: [{ ...ponteira, quantidade: 1, valor_total: 100 }, { ...ponteira, quantidade: 2, valor_total: 200 }, kit] }).avisos).toEqual([]);
   });
 
+  describe("várias linhas do orçamento para o mesmo item do pedido", () => {
+    const [ponteira, kit] = LIDO.itens;
+    const linhas = (item: object, valorTotal: number, partes: [number, string | null][]) =>
+      partes.map(([quantidade, unidade], i) => ({ ...item, quantidade, unidade, valor_total: i ? 0 : valorTotal }));
+    const comPonteira = (...partes: [number, string | null][]) => ler({ itens: [...linhas(ponteira, 300, partes), kit] }).avisos;
+    const comKit = (...partes: [number, string | null][]) => ler({ itens: [ponteira, ...linhas(kit, 700, partes)] }).avisos;
+
+    it("pacotes e unidades avulsas que completam o pedido não geram aviso", () => {
+      expect(comPonteira([2, "pct"], [100, "un"])).toEqual([]);
+      expect(comPonteira([100, "un"], [2, "pct"])).toEqual([]);
+    });
+
+    it("partes de um kit em unidades diferentes não viram uma soma", () => {
+      expect(comKit([1, "fr"], [50, "un"], [1, "tb"])).toEqual([
+        "Confira a quantidade de Kit de extração: pedido 1 kit, orçamento em 3 linhas (1 fr + 50 un + 1 tb).",
+      ]);
+    });
+
+    it("embalagens diferentes não se somam, mesmo que o número coincida", () => {
+      expect(comPonteira([2, "pct"], [1, "cx"])).toEqual([
+        "Confira a quantidade de Ponteira 200 µL: pedido 3 pacotes de 100 Un, orçamento em 2 linhas (2 pct + 1 cx).",
+      ]);
+    });
+
+    it("linha sem unidade no meio de unidades diferentes não some da conta", () => {
+      expect(comPonteira([2, "pct"], [100, "un"], [5, null])).toEqual([
+        "Confira a quantidade de Ponteira 200 µL: pedido 3 pacotes de 100 Un, orçamento em 3 linhas (2 pct + 100 un + 5).",
+      ]);
+    });
+
+    it("mesma unidade escrita de outro jeito, ou sem unidade em uma linha, soma", () => {
+      expect(comPonteira([1, "Pacotes"], [2, "pacote."])).toEqual([]);
+      expect(comPonteira([1, "pct"], [2, null])).toEqual([]);
+    });
+
+    it("quando a soma não fecha, mostra as linhas; com muitas, só as primeiras", () => {
+      expect(comPonteira([3, "pct"], [3, "pct"])).toEqual([
+        "Confira a quantidade de Ponteira 200 µL: pedido 3 pacotes de 100 Un, orçamento em 2 linhas (3 pct + 3 pct).",
+      ]);
+      expect(comKit([1, "un"], [1, "un"], [1, "un"], [1, "un"], [2, null])).toEqual([
+        "Confira a quantidade de Kit de extração: pedido 1 kit, orçamento em 5 linhas (1 un + 1 un + 1 un e mais 2).",
+      ]);
+    });
+  });
+
   it("ao motor vão só o nome e a quantidade dos itens", () => {
     expect(mensagemOrcamento(ITENS)).toBe(
       "Leia o orçamento em anexo.\n\nItens do pedido:\n1. Ponteira 200 µL | 3 pacotes de 100 Un\n2. Kit de extração | 1 kit",
