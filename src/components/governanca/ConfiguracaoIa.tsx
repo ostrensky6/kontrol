@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
-import { KeyRound, LoaderCircle, PlugZap, Trash2 } from "lucide-react";
+import { FileSearch, KeyRound, LoaderCircle, PlugZap, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Campo } from "@/components/common/Campo";
@@ -9,6 +9,7 @@ import { ConfirmActionButton } from "@/components/common/ConfirmActionButton";
 import { HelpTip } from "@/components/common/HelpTip";
 import { CLASSE_BOTAO_ICONE, CLASSE_BOTAO_ICONE_PERIGO, IconeAcao } from "@/components/common/IconeAcao";
 import { MensagemAcao } from "@/components/common/MensagemAcao";
+import { TesteOrcamentoIa } from "@/components/governanca/TesteOrcamentoIa";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -67,6 +68,7 @@ export function ConfiguracaoIa({ configuracao }: { configuracao: ConfiguracaoNaT
     Object.fromEntries(configuracao.motores.map((motor) => [motor.provedor, motor.modelo])),
   );
   const [chaveDe, setChaveDe] = useState<Provedor | null>(null);
+  const [testandoOrcamento, setTestandoOrcamento] = useState(false);
   const [teste, setTeste] = useState<EstadoAcao | null>(null);
   const [testando, setTestando] = useState<Provedor | null>(null);
   const [, iniciar] = useTransition();
@@ -287,58 +289,66 @@ export function ConfiguracaoIa({ configuracao }: { configuracao: ConfiguracaoNaT
             <MensagemAcao estado={teste} className="mt-2" />
           </div>
 
-          <div className="max-w-full overflow-x-auto rounded-md border border-border">
-            <Table densidade="compacta">
-              <TableHeader>
-                <TableRow>
-                  <TableHead scope="col">Função</TableHead>
-                  <TableHead scope="col" className="w-16 text-center">
-                    Ligada
-                  </TableHead>
-                  <TableHead scope="col" className="w-48">
-                    Motor
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {FUNCOES_IA.map((funcao) => {
-                  const atual = configuracao.funcoes.find((item) => item.id === funcao.id);
-                  return (
-                    <TableRow key={funcao.id}>
-                      <TableRowHead>{funcao.rotulo}</TableRowHead>
-                      <TableCell className="text-center">
-                        <Checkbox
-                          form={formId}
-                          name={`funcao:${funcao.id}`}
-                          value="1"
-                          aria-label={`${funcao.rotulo}: ligada`}
-                          defaultChecked={atual?.ligada ?? false}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Select
-                          form={formId}
-                          name={`motor:${funcao.id}`}
-                          aria-label={`${funcao.rotulo}: motor`}
-                          defaultValue={atual?.provedor ?? ""}
-                          className="h-8 w-44"
-                        >
-                          <option value="">O mesmo de cima</option>
-                          {PROVEDORES.map((id) => (
-                            <option key={id} value={id}>
-                              {ROTULO_PROVEDOR[id]}
-                            </option>
-                          ))}
-                        </Select>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+          <div className="grid max-w-full justify-items-start gap-2">
+            <div className="max-w-full overflow-x-auto rounded-md border border-border">
+              <Table densidade="compacta">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead scope="col">Função</TableHead>
+                    <TableHead scope="col" className="w-16 text-center">
+                      Ligada
+                    </TableHead>
+                    <TableHead scope="col" className="w-48">
+                      Motor
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {FUNCOES_IA.map((funcao) => {
+                    const atual = configuracao.funcoes.find((item) => item.id === funcao.id);
+                    return (
+                      <TableRow key={funcao.id}>
+                        <TableRowHead>{funcao.rotulo}</TableRowHead>
+                        <TableCell className="text-center">
+                          <Checkbox
+                            form={formId}
+                            name={`funcao:${funcao.id}`}
+                            value="1"
+                            aria-label={`${funcao.rotulo}: ligada`}
+                            defaultChecked={atual?.ligada ?? false}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Select
+                            form={formId}
+                            name={`motor:${funcao.id}`}
+                            aria-label={`${funcao.rotulo}: motor`}
+                            defaultValue={atual?.provedor ?? ""}
+                            className="h-8 w-44"
+                          >
+                            <option value="">O mesmo de cima</option>
+                            {PROVEDORES.map((id) => (
+                              <option key={id} value={id}>
+                                {ROTULO_PROVEDOR[id]}
+                              </option>
+                            ))}
+                          </Select>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+            <Button type="button" size="sm" variant="outline" onClick={() => setTestandoOrcamento(true)}>
+              <FileSearch aria-hidden="true" />
+              Testar com um orçamento
+            </Button>
           </div>
         </div>
       </div>
+
+      {testandoOrcamento && <TesteOrcamentoIa aoFechar={() => setTestandoOrcamento(false)} />}
 
       {chaveDe && (
         <ChaveDialog

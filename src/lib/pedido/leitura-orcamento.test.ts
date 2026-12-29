@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ESQUEMA_ORCAMENTO, interpretarOrcamento, mensagemOrcamento, nomeDeEmpresa } from "./leitura-orcamento";
+import { ESQUEMA_ORCAMENTO, conferirLeitura, interpretarOrcamento, mensagemOrcamento, nomeDeEmpresa } from "./leitura-orcamento";
 
 const ITENS = [
   { nome: "Ponteira 200 µL", quantidade: 3, conteudo: 100, rotulo: "3 pacotes de 100 Un" },
@@ -151,5 +151,49 @@ describe("leitura do orçamento", () => {
   it("o formato só usa o que os três motores aceitam", () => {
     const proibidos = /"(minimum|maximum|oneOf|nullable|minItems|maxItems|pattern)"/;
     expect(JSON.stringify(ESQUEMA_ORCAMENTO.schema)).not.toMatch(proibidos);
+  });
+});
+
+describe("teste da leitura, sem pedido", () => {
+  const conferir = (extra: object = {}) =>
+    conferirLeitura({ ...LIDO, ...extra }, { fornecedores: CONTEXTO.fornecedores, hoje: CONTEXTO.hoje });
+  const valores = (extra: object = {}) => Object.fromEntries(conferir(extra).campos.map(({ rotulo, valor }) => [rotulo, valor]));
+
+  it("mostra o que foi lido, com o fornecedor do documento e o do cadastro", () => {
+    expect(valores({ frete: "a_parte", valor_frete: 45 })).toEqual({
+      Fornecedor: "SÍNTESE BIOTECNOLOGIA LTDA - ME",
+      CNPJ: "12345678000190",
+      "No cadastro": "Síntese Biotecnologia",
+      "Valor total": expect.stringMatching(/^R\$\s1\.000,00$/),
+      Frete: expect.stringMatching(/^À parte: R\$\s45,00$/),
+      Desconto: null,
+      "Data do orçamento": "20/12/2026",
+      "Prazo de entrega": "15 dias corridos",
+      "Válido até": "19/01/2027",
+      Condições: "28 dias; frete CIF.",
+    });
+  });
+
+  it("o que não foi achado fica vazio, sem inventar", () => {
+    const { campos, itens, avisos } = conferirLeitura({}, { fornecedores: [], hoje: CONTEXTO.hoje });
+    expect(campos.every(({ valor }) => valor === null)).toBe(true);
+    expect(itens).toEqual([]);
+    expect(avisos).toEqual([]);
+  });
+
+  it("lista cada item com quantidade e valor", () => {
+    expect(conferir().itens).toEqual([
+      { descricao: "Ponteira", quantidade: "3 pct", valor: expect.stringMatching(/^R\$\s300,00$/) },
+      { descricao: "Kit", quantidade: "1 un", valor: expect.stringMatching(/^R\$\s700,00$/) },
+    ]);
+  });
+
+  it("sem pedido para comparar, nenhum item é dado como fora do pedido", () => {
+    expect(conferir().avisos).toEqual([]);
+    expect(conferir({ valor_total: 10000 }).avisos).toHaveLength(1);
+  });
+
+  it("outra moeda aparece no valor", () => {
+    expect(valores({ moeda: "USD" })["Valor total"]).toBe("1.000,00 USD");
   });
 });

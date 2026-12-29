@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { ligarIa } from "./ajudas/ia";
 
 // Chave inventada: no mock nada sai do computador.
 const CHAVE = "sk-inventada-para-teste-0000AB12";
@@ -64,4 +65,30 @@ test("Configurações cabe no celular sem rolar a página para o lado", async ({
   await page.goto("/governanca/configuracoes");
   await expect(page.getByRole("heading", { level: 1, name: "Configurações" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("Configurações: testa a leitura com um orçamento, sem pedido e sem marcar a tela como alterada", async ({ page }) => {
+  await ligarIa(page);
+  await page.getByRole("button", { name: "Testar com um orçamento" }).click();
+  const dialogo = page.getByRole("dialog", { name: "Testar com um orçamento" });
+  const documento = dialogo.getByLabel("Orçamento do fornecedor (PDF ou foto)");
+  await documento.setInputFiles({ name: "orcamento.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 orçamento") });
+  await dialogo.getByRole("button", { name: "Ler", exact: true }).click();
+  const lido = dialogo.getByRole("region", { name: "O que a IA leu" });
+  await expect(lido).toContainText("orcamento.pdf");
+  await expect(lido).toContainText("Loja Delta E2E Ltda");
+  await expect(lido).toContainText(/R\$\s1\.234,56/);
+  await expect(lido).toContainText("Prazo no documento: 10 dias úteis. Preenchi 14 dias corridos.");
+  await expect(lido.getByRole("row", { name: /Item orçado 1 cx/ })).toBeVisible();
+
+  // outro documento: nada do primeiro pode sobrar
+  await documento.setInputFiles({ name: "ilegivel.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 vazio") });
+  await dialogo.getByRole("button", { name: "Ler", exact: true }).click();
+  await expect(lido).toContainText("ilegivel.pdf");
+  await expect(lido).not.toContainText("Loja Delta E2E Ltda");
+
+  await page.keyboard.press("Escape");
+  await expect(dialogo).toBeHidden();
+  await expect(page.getByText("Alterações não salvas")).toBeHidden();
+  await expect(page.getByRole("region", { name: "Uso e gasto" }).getByRole("row", { name: /Ler orçamento do fornecedor 2/ })).toBeVisible();
 });

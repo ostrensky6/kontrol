@@ -176,6 +176,7 @@ function conferirValor(dados: Record<string, unknown>, avisos: string[]): string
 }
 
 function compararItens(dados: Record<string, unknown>, itens: ItemPedidoParaLeitura[], avisos: string[]) {
+  if (!itens.length) return; // sem pedido, não há com o que comparar
   const lidos = listaLida(dados.itens).map((item) => ({
     descricao: textoLido(item.descricao, 80),
     quantidade: numeroLido(item.quantidade),
@@ -184,7 +185,7 @@ function compararItens(dados: Record<string, unknown>, itens: ItemPedidoParaLeit
     indice: (inteiroLido(item.item_do_pedido) ?? 0) - 1,
   }));
   if (!lidos.length) {
-    if (itens.length) avisos.push("Não consegui ler os itens. Confira se o orçamento cobre o pedido inteiro.");
+    avisos.push("Não consegui ler os itens. Confira se o orçamento cobre o pedido inteiro.");
     return;
   }
   itens.forEach((item, i) => {
@@ -236,6 +237,57 @@ export function interpretarOrcamento(dados: Record<string, unknown>, contexto: C
       validade,
       condicoes: textoLido(dados.condicoes, 1000) ?? "",
     },
+    avisos,
+  };
+}
+
+/** O que a IA leu, pronto para comparar com o documento. `valor` null = não achou. */
+export type LeituraParaConferir = {
+  campos: { rotulo: string; valor: string | null }[];
+  itens: { descricao: string | null; quantidade: string | null; valor: string | null }[];
+  avisos: string[];
+};
+
+/** Mostra a leitura inteira, sem pedido: é o teste da função em Configurações. */
+export function conferirLeitura(dados: Record<string, unknown>, { fornecedores, hoje }: Pick<Contexto, "fornecedores" | "hoje">): LeituraParaConferir {
+  const { campos, avisos } = interpretarOrcamento(dados, { itens: [], fornecedores, jaRegistrados: [], hoje });
+  const emissor = objetoLido(dados.fornecedor);
+  const moeda = opcaoLida(dados.moeda, MOEDAS, "BRL");
+  const dinheiro = (lido: unknown) => {
+    const valor = numeroLido(lido);
+    if (valor === null) return null;
+    if (moeda === "BRL") return formatCurrency(valor);
+    return `${valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} ${moeda === "outra" ? "(outra moeda)" : moeda}`;
+  };
+  const valorFrete = dinheiro(dados.valor_frete);
+  const frete = {
+    incluso: "Incluso",
+    a_parte: valorFrete ? `À parte: ${valorFrete}` : "À parte",
+    nao_informado: valorFrete,
+  }[opcaoLida(dados.frete, FRETES, "nao_informado")];
+  const emissao = dataLida(dados.data_emissao);
+  const prazo = campos.prazo_entrega_dias;
+  return {
+    campos: [
+      { rotulo: "Fornecedor", valor: textoLido(emissor.nome, 200) },
+      { rotulo: "CNPJ", valor: textoLido(emissor.cnpj, 30) },
+      { rotulo: "No cadastro", valor: fornecedores.find((f) => String(f.id) === campos.fornecedor_id)?.nome ?? null },
+      { rotulo: "Valor total", valor: dinheiro(dados.valor_total) },
+      { rotulo: "Frete", valor: frete },
+      { rotulo: "Desconto", valor: dinheiro(dados.desconto) },
+      { rotulo: "Data do orçamento", valor: emissao ? formatDate(emissao) : null },
+      { rotulo: "Prazo de entrega", valor: prazo === "0" ? "Imediato" : prazo ? plural(Number(prazo), "dia corrido", "dias corridos") : null },
+      { rotulo: "Válido até", valor: campos.validade ? formatDate(campos.validade) : null },
+      { rotulo: "Condições", valor: campos.condicoes || null },
+    ],
+    itens: listaLida(dados.itens).map((item) => {
+      const quantidade = numeroLido(item.quantidade);
+      return {
+        descricao: textoLido(item.descricao, 200),
+        quantidade: [quantidade?.toLocaleString("pt-BR"), textoLido(item.unidade, 20)].filter(Boolean).join(" ") || null,
+        valor: dinheiro(item.valor_total),
+      };
+    }),
     avisos,
   };
 }
