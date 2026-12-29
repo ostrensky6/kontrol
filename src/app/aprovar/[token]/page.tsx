@@ -208,8 +208,9 @@ export default async function AprovacaoPublicaPage({
             </form>
           )}
           {!recusada && !aprovado && !aprovadaPelaEquipe && (
-            // vencida ainda aceita o pedido: é como o cliente solicita uma nova versão
-            <ResponderProposta token={token} tipos={vencida ? ["ajuste"] : resposta?.tipo === "recusa" ? ["ajuste"] : ["ajuste", "recusa"]} />
+            // vencida ainda aceita o pedido: é como o cliente solicita uma nova versão;
+            // a key fecha e limpa o formulário depois de cada resposta gravada
+            <ResponderProposta key={resposta?.em} token={token} tipos={vencida ? ["ajuste"] : resposta?.tipo === "recusa" ? ["ajuste"] : ["ajuste", "recusa"]} />
           )}
         </div>
       </section>

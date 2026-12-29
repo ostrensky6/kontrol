@@ -38,6 +38,8 @@ test("cliente pede ajuste e depois recusa pelo link; a equipe vê e registra", a
   await ajuste.getByLabel("O que precisa mudar?").fill("Reduzir para 20 amostras");
   await ajuste.getByRole("button", { name: "Enviar pedido" }).click();
   await expect(resposta.getByText(/^Pedido de ajuste enviado em /)).toBeVisible();
+  // enviado, o formulário fecha: em branco e aberto, parecia que faltava enviar
+  await expect(ajuste).toBeHidden();
   await expect(resposta.getByRole("button", { name: "Aprovar proposta" })).toBeVisible();
 
   await page.goto(proposta);

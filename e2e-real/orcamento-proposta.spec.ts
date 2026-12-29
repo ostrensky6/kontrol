@@ -143,6 +143,8 @@ test("orçamento de projeto vira proposta emitida, com o documento do cliente", 
   await expect(pagina.getByText(/^Você informou que não vai seguir com a proposta em /)).toBeVisible();
   await page.goto(`/orcamento/final/${versao.id}`);
   await page.getByRole("button", { name: "Registrar como recusada" }).click();
+  // enquanto grava o botão muda de nome: a gravação terminou quando a situação aparece
+  await expect(page.getByRole("main").getByText("Recusada", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Registrar como recusada" })).toHaveCount(0);
   const { data: final } = await banco.from("orcamento_final_versoes").select("status").eq("id", versao.id).single();
   expect(final).toEqual({ status: "recusado" });
