@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { compararOrcamentos, leituraDoMotor, leituraGuardada, precisaLer, type LeituraOrcamento } from "./comparar-orcamentos";
+import { compararOrcamentos, leituraDoMotor, leituraGuardada, type LeituraOrcamento } from "./comparar-orcamentos";
+import { precisaLer } from "./linhas-do-documento";
 import type { Orcamento } from "./orcamentos";
 
 const ITENS = [

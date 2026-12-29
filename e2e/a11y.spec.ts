@@ -33,6 +33,7 @@ const PAGINAS: { nome: string; url: string }[] = [
   { nome: "Pedidos", url: "/pedido" },
   { nome: "Pedido (aguardando aprovação)", url: "/pedido/502" },
   { nome: "Compras", url: "/compras" },
+  { nome: "Apagar histórico de compras", url: "/compras/apagar-historico" },
   { nome: "Análises", url: "/analises" },
   { nome: "Projetos", url: "/projetos" },
   { nome: "Parâmetros (custeio)", url: "/parametros" },

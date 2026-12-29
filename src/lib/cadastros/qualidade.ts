@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { chaveDoPar, paresPorRegra } from "@/lib/cadastros/insumos-duplicados";
+import { lerInsumosParaComparar } from "@/lib/cadastros/insumos-duplicados-dados";
+
 /**
  * O que falta nos cadastros e pode distorcer custo, planejamento, compra ou
  * proposta. A tela Qualidade dos cadastros lista; a entrada de Cadastros mostra
@@ -36,6 +39,7 @@ export type AnaliseQualidade = { codigo: string; ativo: boolean; ofertavel: bool
 type ItemOrcamento = { codigo_analise: string | null };
 
 export async function lerQualidadeDosCadastros(supabase: SupabaseClient) {
+  const lendoComparaveis = lerInsumosParaComparar(supabase);
   const leituras = await Promise.all([
     supabase
       .from("insumo_analise")
@@ -59,8 +63,9 @@ export async function lerQualidadeDosCadastros(supabase: SupabaseClient) {
     { data: analisesRaw },
     { data: itensOrcamentoRaw },
   ] = leituras;
+  const comparaveis = await lendoComparaveis;
   // leitura que falhou não vira "0 pendências": quem chama mostra "sem dado"
-  const incompleto = leituras.some((leitura) => Boolean(leitura.error));
+  const incompleto = !comparaveis || leituras.some((leitura) => Boolean(leitura.error));
 
   const receitas = (receitasRaw ?? []) as ReceitaInsumo[];
   const insumos = (insumosRaw ?? []) as InsumoQualidade[];
@@ -79,6 +84,8 @@ export async function lerQualidadeDosCadastros(supabase: SupabaseClient) {
   const analisesIndisponiveisEmOrcamento = analises.filter((analise) =>
     codigosEmOrcamento.has(analise.codigo) && (!analise.ativo || !analise.ofertavel),
   );
+  const paresConferidos = comparaveis?.distintos ?? [];
+  const insumosRepetidos = paresPorRegra(comparaveis?.insumos ?? [], new Set(paresConferidos.map(({ a, b }) => chaveDoPar(a.id, b.id))));
   const pendencias = [
     receitasSemInsumo.length,
     insumosSemCusto.length,
@@ -86,6 +93,7 @@ export async function lerQualidadeDosCadastros(supabase: SupabaseClient) {
     insumosSemFornecedor.length,
     lotesSemValidade.length,
     analisesIndisponiveisEmOrcamento.length,
+    insumosRepetidos.length,
   ].reduce((total, quantidade) => total + quantidade, 0);
 
   return {
@@ -95,6 +103,8 @@ export async function lerQualidadeDosCadastros(supabase: SupabaseClient) {
     insumosSemFornecedor,
     lotesSemValidade,
     analisesIndisponiveisEmOrcamento,
+    insumosRepetidos,
+    paresConferidos,
     pendencias,
     incompleto,
   };

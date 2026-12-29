@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { registrarNotaFiscal } from "@/lib/actions/pedidos-internos";
 import { FormComMensagem } from "@/components/pedido/FormComMensagem";
 import { SubmitButton } from "@/components/common/SubmitButton";
@@ -10,7 +12,7 @@ import { TIPOS_DOCUMENTO_FISCAL } from "@/lib/pedido/anexos";
  * próprio "O que falta agora" (PDF e XML no mesmo envio). Com ela registrada,
  * "Concluir compra" libera e "Doc. fiscal" passa a "registrado".
  */
-export function PedidoNotaFiscal({ pedidoId, anexos }: { pedidoId: number; anexos: PedidoInternoAnexo[] }) {
+export function PedidoNotaFiscal({ pedidoId, anexos, conferencia }: { pedidoId: number; anexos: PedidoInternoAnexo[]; conferencia?: ReactNode }) {
   const fiscais = anexos.filter((anexo) => TIPOS_DOCUMENTO_FISCAL.includes(anexo.tipo));
   return (
     <div className="mb-3 rounded-lg border border-border bg-muted/20 p-3" data-testid="nota-fiscal">
@@ -27,6 +29,7 @@ export function PedidoNotaFiscal({ pedidoId, anexos }: { pedidoId: number; anexo
       ) : (
         <p className="mt-1 text-xs text-warning-strong">Falta anexar a nota fiscal para concluir a compra.</p>
       )}
+      {conferencia}
       <FormComMensagem
         action={registrarNotaFiscal}
         encType="multipart/form-data"

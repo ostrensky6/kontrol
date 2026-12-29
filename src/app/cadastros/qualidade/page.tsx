@@ -4,10 +4,15 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { HelpExample, HelpTip } from "@/components/common/HelpTip";
 import { createClientUntyped } from "@/lib/supabase/server";
 import { lerQualidadeDosCadastros } from "@/lib/cadastros/qualidade";
+import { InsumosRepetidos } from "@/components/cadastros/InsumosRepetidos";
+import { pode } from "@/lib/auth/permissao-efetiva";
+import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { quantos } from "@/lib/plural";
 
 export const dynamic = "force-dynamic";
+/** A IA lê a lista inteira de insumos. */
+export const maxDuration = 60;
 
 function one<T>(value: T | T[] | null | undefined): T | null {
   return Array.isArray(value) ? value[0] ?? null : value ?? null;
@@ -15,6 +20,11 @@ function one<T>(value: T | T[] | null | undefined): T | null {
 
 export default async function QualidadeCadastrosPage() {
   const supabase = await createClientUntyped();
+  const [qualidade, podeEditar, iaDisponivel] = await Promise.all([
+    lerQualidadeDosCadastros(supabase),
+    pode("insumos.editar"),
+    funcaoIaDisponivel("insumos_duplicados"),
+  ]);
   const {
     receitasSemInsumo,
     insumosSemCusto,
@@ -22,9 +32,11 @@ export default async function QualidadeCadastrosPage() {
     insumosSemFornecedor,
     lotesSemValidade,
     analisesIndisponiveisEmOrcamento,
+    insumosRepetidos,
+    paresConferidos,
     pendencias,
     incompleto,
-  } = await lerQualidadeDosCadastros(supabase);
+  } = qualidade;
 
   return (
     <div className="min-h-dvh bg-transparent font-sans text-foreground">
@@ -56,14 +68,34 @@ export default async function QualidadeCadastrosPage() {
           </p>
         )}
 
-        <section className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <section className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Resumo titulo="Receitas sem insumo" valor={receitasSemInsumo.length} detalhe="consumo técnico sem item de estoque" href="#receitas" />
           <Resumo titulo="Insumos sem custo" valor={insumosSemCusto.length} detalhe="não entram com valor confiável no custeio" href="#custos" />
           <Resumo titulo="Unidade/fator ausente" valor={insumosSemUnidade.length} detalhe="pode distorcer reserva e conversão" href="#unidades" />
           <Resumo titulo="Fornecedor ausente" valor={insumosSemFornecedor.length} detalhe="enfraquece reposição e cotação" href="#fornecedores" />
           <Resumo titulo="Lotes sem validade" valor={lotesSemValidade.length} detalhe="não podem ser avaliados por FEFO" href="#lotes" />
           <Resumo titulo="Oferta em orçamento" valor={analisesIndisponiveisEmOrcamento.length} detalhe="análise inativa/não ofertável com uso orçado" href="#oferta" />
+          <Resumo titulo="Insumos repetidos" valor={insumosRepetidos.length} detalhe="mesmo código ou mesmo nome, dividem o saldo" href="#repetidos" />
         </section>
+
+        <Painel
+          id="repetidos"
+          titulo="Insumos que parecem repetidos"
+          ajuda={
+            <HelpTip title="Insumos que parecem repetidos">
+              <p>
+                O mesmo produto cadastrado duas vezes divide o saldo e o histórico de preço. O Kontrol aponta os de mesmo
+                código ou mesmo nome.
+              </p>
+              <p>
+                Se for o mesmo, escolha um para ficar e, na ficha do outro, desmarque <b>Ativo</b>. Se não for, use o sinal de
+                diferente: o par sai da lista.
+              </p>
+            </HelpTip>
+          }
+        >
+          <InsumosRepetidos pares={insumosRepetidos} distintos={paresConferidos} podeEditar={podeEditar} podeProcurar={podeEditar && iaDisponivel} />
+        </Painel>
 
         <Painel id="receitas" titulo="Receitas técnicas sem vínculo com estoque" vazio="Todas as receitas com consumo possuem insumo de estoque vinculado.">
           {receitasSemInsumo.length > 0 && (
@@ -135,8 +167,8 @@ function Resumo({ titulo, valor, detalhe, href }: { titulo: string; valor: numbe
   );
 }
 
-function Painel({ id, titulo, children }: { id: string; titulo: string; vazio: string; children: ReactNode }) {
-  return <section id={id} className="mt-6 scroll-mt-24 rounded-xl border border-border bg-card p-4 shadow-sm"><h2 className="text-sm font-semibold">{titulo}</h2>{children}</section>;
+function Painel({ id, titulo, ajuda, children }: { id: string; titulo: string; vazio?: string; ajuda?: ReactNode; children: ReactNode }) {
+  return <section id={id} className="mt-6 scroll-mt-24 rounded-xl border border-border bg-card p-4 shadow-sm"><div className="flex items-center gap-1.5"><h2 className="text-sm font-semibold">{titulo}</h2>{ajuda}</div>{children}</section>;
 }
 
 function Tabela({ cabecalhos, linhas, vazio }: { cabecalhos: string[]; linhas: React.ReactNode[][]; vazio: string }) {

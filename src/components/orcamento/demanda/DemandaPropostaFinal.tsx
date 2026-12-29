@@ -65,6 +65,7 @@ type Props = {
   parametrosProposta: ReturnType<typeof resolverParametrosProposta>;
   documentoPrevia: ModeloDocumentoProposta;
   autorizadoTextos: boolean;
+  podeRascunhar: boolean;
   textosVivos: TextosProposta;
   versoesFinais: VersaoFinalResumo[] | null;
 };
@@ -102,6 +103,7 @@ export function DemandaPropostaFinal({
   parametrosProposta,
   documentoPrevia,
   autorizadoTextos,
+  podeRascunhar,
   textosVivos,
   versoesFinais,
 }: Props) {
@@ -297,6 +299,7 @@ export function DemandaPropostaFinal({
                       campos: { demanda_id: demandaId },
                       textos: textosVivos,
                       aviso: "Salvo neste orçamento. Entra no documento na próxima emissão.",
+                      rascunhoDaDemanda: podeRascunhar ? demandaId : null,
                     }
                   : null
               }

@@ -3,6 +3,7 @@ import { HelpTip } from "@/components/common/HelpTip";
 import { ACaminhoInsumos } from "@/components/estoque/ACaminhoInsumos";
 import { ControlePorInsumo, ControlePorLote } from "@/components/estoque/ControleEstoque";
 import { IndicadoresEstoque } from "@/components/estoque/IndicadoresEstoque";
+import { OQuePedirPrimeiro } from "@/components/estoque/OQuePedirPrimeiro";
 import { PainelSituacaoEstoque } from "@/components/estoque/PainelSituacaoEstoque";
 import { ResumoGraficoEstoque } from "@/components/estoque/ResumoGraficoEstoque";
 import { VisoesSituacao } from "@/components/estoque/VisoesSituacao";
@@ -17,8 +18,10 @@ import {
   loteAtendeControle,
   visaoSituacaoValida,
 } from "@/lib/estoque/controle-estoque";
+import { prioridadesDeReposicao } from "@/lib/estoque/prioridade-reposicao";
 import { carregarSituacaoEstoque } from "@/lib/estoque/situacao-dados";
 import { insumoAtendeFiltro } from "@/lib/estoque/situacao-insumo";
+import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import { createClientUntyped } from "@/lib/supabase/server";
 import { lerACaminho } from "@/lib/suprimentos/a-caminho";
 
@@ -43,7 +46,7 @@ export default async function SituacaoDoEstoquePage({
   const hoje = hojeIso();
   const supabase = await createClientUntyped();
   const usuario = await usuarioAtual();
-  const [controle, painel, aCaminho, podeCriarPedido, podeBaixar, podeAceitar, podeGerir, podeCorrigir] = await Promise.all([
+  const [controle, painel, aCaminho, podeCriarPedido, podeBaixar, podeAceitar, podeGerir, podeCorrigir, podeResumir] = await Promise.all([
     carregarControleEstoque(supabase, hoje, usuario),
     // os quadros e os gráficos saem da mesma leitura; a visão por lote não usa
     visao === "lote" ? null : carregarSituacaoEstoque(supabase, hoje),
@@ -54,6 +57,7 @@ export default async function SituacaoDoEstoquePage({
     pode("estoque.lote.aceitar"),
     pode("estoque.descartar_bloquear"),
     pode("estoque.lote.gerir"),
+    visao === "insumo" && funcaoIaDisponivel("prioridade_reposicao"),
   ]);
 
   return (
@@ -120,6 +124,9 @@ export default async function SituacaoDoEstoquePage({
               hojeIso={hoje}
               erro={painel.erro}
             />
+            {!painel.erro && (
+              <OQuePedirPrimeiro itens={prioridadesDeReposicao(painel.insumos, painel.lotes, hoje)} hojeIso={hoje} podeResumir={podeResumir} />
+            )}
             <ControlePorInsumo
               // o número do topo e o link de outra tela chegam pela URL: a lista abre já filtrada
               key={situacaoInicial}
