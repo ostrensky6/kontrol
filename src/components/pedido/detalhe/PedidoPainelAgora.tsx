@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   motivoCotacaoIncompleta,
   motivoSemAprovacaoFinal,
@@ -66,6 +67,7 @@ type Props = {
   anexoRowsBase: PedidoInternoAnexo[];
   aguardandoChegada: boolean;
   linhas: PedidoInternoItem[];
+  conferenciaNota: ReactNode;
   /** 0188: ordem nova das aprovações */
   fluxoNovo?: boolean;
   podeDecidirVez?: boolean;
@@ -109,6 +111,7 @@ export async function PedidoPainelAgora({
   anexoRowsBase,
   aguardandoChegada,
   linhas,
+  conferenciaNota,
   fluxoNovo = false,
   podeDecidirVez = false,
   podeCotar = false,
@@ -176,7 +179,7 @@ export async function PedidoPainelAgora({
       {vez.texto && <p className="mt-2 max-w-2xl text-sm text-foreground">{vez.texto}</p>}
       <div className="mt-3">
         {pedido.status === "aguardando_pagamento_nf" && podeFechar && (
-          <PedidoNotaFiscal pedidoId={pedidoId} anexos={anexoRowsBase} />
+          <PedidoNotaFiscal pedidoId={pedidoId} anexos={anexoRowsBase} conferencia={conferenciaNota} />
         )}
         {statusMeta && !editavel && (
           <PedidoInternoAcoes

@@ -1,9 +1,9 @@
 import { formatCurrency, formatNumber } from "@/lib/formatters";
-import { inteiroLido, listaLida, numeroLido, objetoLido, opcaoLida, textoLido } from "@/lib/ia/esquema";
-import { nomeEmbalagem } from "@/lib/estoque/tipo-embalagem";
-import { FRETES, MOEDAS, type ItemPedidoParaLeitura } from "@/lib/pedido/leitura-orcamento";
+import { objetoLido, opcaoLida } from "@/lib/ia/esquema";
+import { FRETES, MOEDAS } from "@/lib/pedido/leitura-orcamento";
+import { apurarItem, diferencasDasLinhas, linhasDoMotor, linhasGuardadas, medidaDoItem, positivo, type ItemComparado, type LinhaLida } from "@/lib/pedido/linhas-do-documento";
 import type { Orcamento } from "@/lib/pedido/orcamentos";
-import { mesmaQuantidade, quantidadeEscrita, quantidadeOrcada } from "@/lib/pedido/quantidade-orcada";
+import { mesmaQuantidade, quantidadeEscrita } from "@/lib/pedido/quantidade-orcada";
 import { quantos } from "@/lib/plural";
 
 /**
@@ -11,17 +11,6 @@ import { quantos } from "@/lib/plural";
  * cada documento e aponta a que item do pedido cada linha responde; o preço por
  * unidade, o menor preço, o que falta e o que difere são contas daqui.
  */
-export type ItemComparado = ItemPedidoParaLeitura & { id: number; tipoEmbalagem?: string | null };
-
-type LinhaLida = {
-  descricao: string | null;
-  quantidade: number | null;
-  unidade: string | null;
-  valor: number | null;
-  itemId: number | null;
-  diferenca: string | null;
-};
-
 /** O que fica guardado de cada documento (pedidos_internos_leituras.dados). */
 export type LeituraOrcamento = {
   moeda: (typeof MOEDAS)[number];
@@ -33,11 +22,6 @@ export type LeituraOrcamento = {
   itens: number[];
 };
 
-const positivo = (valor: unknown) => {
-  const lido = numeroLido(valor);
-  return lido !== null && lido > 0 ? lido : null;
-};
-
 /** Da resposta do motor para o que se guarda. O número do item vira o id: a ordem da lista pode mudar. */
 export function leituraDoMotor(dados: Record<string, unknown>, itens: readonly { id: number }[]): LeituraOrcamento {
   return {
@@ -45,14 +29,7 @@ export function leituraDoMotor(dados: Record<string, unknown>, itens: readonly {
     total: positivo(dados.valor_total),
     frete: opcaoLida(dados.frete, FRETES, "nao_informado"),
     valorFrete: positivo(dados.valor_frete),
-    linhas: listaLida(dados.itens).map((linha) => ({
-      descricao: textoLido(linha.descricao, 160),
-      quantidade: positivo(linha.quantidade),
-      unidade: textoLido(linha.unidade, 20),
-      valor: positivo(linha.valor_total),
-      itemId: itens[(inteiroLido(linha.item_do_pedido) ?? 0) - 1]?.id ?? null,
-      diferenca: textoLido(linha.diferenca, 160),
-    })),
+    linhas: linhasDoMotor(dados.itens, itens),
     itens: itens.map((item) => item.id),
   };
 }
@@ -66,21 +43,9 @@ export function leituraGuardada(valor: unknown): LeituraOrcamento | null {
     total: positivo(dados.total),
     frete: opcaoLida(dados.frete, FRETES, "nao_informado"),
     valorFrete: positivo(dados.valorFrete),
-    linhas: listaLida(dados.linhas).map((linha) => ({
-      descricao: textoLido(linha.descricao, 160),
-      quantidade: positivo(linha.quantidade),
-      unidade: textoLido(linha.unidade, 20),
-      valor: positivo(linha.valor),
-      itemId: inteiroLido(linha.itemId),
-      diferenca: textoLido(linha.diferenca, 160),
-    })),
+    linhas: linhasGuardadas(dados.linhas),
     itens: dados.itens.map(Number).filter(Number.isInteger),
   };
-}
-
-/** Falta ler: sem leitura guardada, ou entrou item no pedido depois dela. */
-export function precisaLer(leitura: LeituraOrcamento | null | undefined, itens: readonly { id: number }[]): boolean {
-  return !leitura || itens.some((item) => !leitura.itens.includes(item.id));
 }
 
 export type CelulaComparada =
@@ -118,11 +83,11 @@ export type Comparacao = {
   destaques: string[];
 };
 
-const emMoeda = (valor: number, moeda: LeituraOrcamento["moeda"]) =>
+export const emMoeda = (valor: number, moeda: LeituraOrcamento["moeda"]) =>
   moeda === "BRL" ? formatCurrency(valor) : `${formatNumber(valor)} ${moeda === "outra" ? "(outra moeda)" : moeda}`;
 
 /** Total com o frete cobrado à parte, se o valor registrado ainda não o inclui. */
-function comFrete(orcamento: Orcamento, leitura: LeituraOrcamento): number {
+export function comFrete(orcamento: Pick<Orcamento, "valor_total">, leitura: LeituraOrcamento): number {
   if (leitura.frete !== "a_parte" || leitura.valorFrete === null) return orcamento.valor_total;
   const jaInclui = leitura.total !== null && Math.abs(orcamento.valor_total - leitura.total - leitura.valorFrete) <= 0.05;
   return jaInclui ? orcamento.valor_total : orcamento.valor_total + leitura.valorFrete;
@@ -141,16 +106,12 @@ export function compararOrcamentos(
   const linhas = itens.map((item) => {
     const apurados = documentos.map(({ leitura }) => {
       if (!leitura || !leitura.itens.includes(item.id)) return null;
-      const achadas = leitura.linhas.filter((linha) => linha.itemId === item.id);
-      const valor = achadas.length && achadas.every((linha) => linha.valor !== null) ? achadas.reduce((soma, linha) => soma + (linha.valor ?? 0), 0) : null;
-      const quantidade = quantidadeOrcada(achadas, item);
-      const unitario = valor !== null && quantidade ? valor / quantidade : null;
-      return { achadas, valor, quantidade, unitario, moeda: leitura.moeda };
+      return { ...apurarItem(leitura.linhas, item), moeda: leitura.moeda };
     });
     const precos = apurados.flatMap((a) => (a?.moeda === "BRL" && a.unitario !== null ? [a.unitario] : []));
     // com um preço só, não há o que chamar de menor
     const menorPreco = precos.length > 1 ? Math.min(...precos) : null;
-    const medida = item.conteudo ? nomeEmbalagem(item.tipoEmbalagem, 1) : (item.unidade ?? "").trim() || "unidade";
+    const medida = medidaDoItem(item);
     return {
       id: item.id,
       nome: item.nome,
@@ -164,7 +125,7 @@ export function compararOrcamentos(
           valor: valor === null ? null : emMoeda(valor, moeda),
           porUnidade: unitario === null ? null : `${emMoeda(unitario, moeda)} por ${medida}`,
           quantidadeDiferente: mesmaQuantidade(quantidade, item) ? null : quantidadeEscrita(achadas) || "não informada",
-          diferencas: achadas.flatMap(({ diferenca }) => (diferenca ? [diferenca.charAt(0).toUpperCase() + diferenca.slice(1)] : [])),
+          diferencas: diferencasDasLinhas(achadas),
           menor: moeda === "BRL" && unitario !== null && menorPreco !== null && unitario - menorPreco < 0.005,
         };
       }),

@@ -528,6 +528,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "O financeiro confere a cotação e usa 'Liberar a compra'; pode trocar o escolhido, com justificativa, ou usar 'Devolver a cotação' para quem pediu corrigir (as três aprovações continuam valendo). Liberar cria a compra.",
           "O financeiro faz a compra com o fornecedor ou com a instituição, fora do sistema, e registra no pedido com 'Registrar compra feita'. Quando o material chega, 'Registrar chegada'; serviço pede 'Confirmar entrega (serviço prestado)'.",
           "O pagamento vem depois da entrega: quem paga anexa a nota fiscal e conclui a compra.",
+          "Com a inteligência artificial ligada, 'Conferir com o pedido' compara a nota com o orçamento escolhido e com os itens: fornecedor, valor, quantidade e preço. Lê PDF, foto e o XML da NF-e. A conferência mostra onde olhar; ela não trava nem conclui a compra.",
         ],
       },
       {
@@ -1191,6 +1192,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "O símbolo colorido de brilho marca todo botão, título e resultado que passa pela inteligência artificial.",
           "Ler orçamento do fornecedor: no pedido, em 'Cotação: 3 orçamentos', botão 'Ler e preencher'.",
           "Comparar os orçamentos item por item: no mesmo quadro, com dois ou mais orçamentos com documento, botão 'Comparar'.",
+          "Conferir a nota fiscal com o pedido: na etapa Pagamento e em 'Documentos' do pedido, depois de anexar a nota, botão 'Conferir com o pedido'.",
           "Ler o rótulo na chegada do material: em 'Registrar chegada' (Recebimento, pedido, compra e Saldo e lotes), botão 'Ler rótulo'.",
           "Cadastrar insumo por foto ou descrição: em Cadastros → Insumos, 'Novo insumo', e em 'Cadastrar insumo', no item novo do pedido.",
           "Redigir textos do termo de referência: na ficha do insumo, botão 'Redigir textos'.",

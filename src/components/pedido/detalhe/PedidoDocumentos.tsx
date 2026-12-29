@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { FileText, Printer } from "lucide-react";
 
@@ -27,6 +28,7 @@ type Props = {
   status: string | null;
   /** fonte de pagamento escolhida pelo financeiro: dá o documento para quem paga (Ineo, Funpar) */
   fonte?: string | null;
+  conferenciaNota?: ReactNode;
 };
 
 /** Documentos do pedido: lista e inclusão. */
@@ -37,6 +39,7 @@ export function PedidoDocumentos({
   pedidoId,
   status,
   fonte = null,
+  conferenciaNota,
 }: Props) {
   const tipos = tiposDeDocumentoNoStatus(status);
   const comSolicitante = pedidoComSolicitante(status);
@@ -118,6 +121,8 @@ export function PedidoDocumentos({
         {anexoRows.length === 0 && <VazioCompacto icon={FileText}>Nenhum documento registrado.</VazioCompacto>}
       </div>
     
+      {conferenciaNota}
+
       <details className="mt-3 border-t border-border/70 pt-3">
         <summary className="cursor-pointer text-xs font-medium text-primary hover:underline">Registrar documento</summary>
         <FormComMensagem action={adicionarAnexoPedidoInterno} encType="multipart/form-data" className="mt-3 grid gap-3 md:grid-cols-2">

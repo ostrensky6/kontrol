@@ -43,6 +43,8 @@ import {
   type PedidoInternoStatus,
 } from "@/lib/pedido/status";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
+import { ConferenciaNotaFiscal } from "@/components/pedido/ConferenciaNotaFiscal";
+import { itensParaComparar } from "@/lib/pedido/itens-comparados";
 import { ComLeituraDeRotulo } from "@/components/estoque/ComLeituraDeRotulo";
 import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
 import {
@@ -362,6 +364,9 @@ export default async function PedidoInternoDetalhe({
             ? `O pedido foi guardado como rascunho, mas não seguiu para aprovação. ${travaEnvio ?? "Confira o que falta em “Conferir e enviar”, abaixo, e envie de novo."}`
             : null;
   const temDocumentoCotacao = anexoRows.some((anexo) => ["orcamento_previo", "proposta", "print", "email"].includes(anexo.tipo));
+  // na etapa Pagamento a conferência fica junto do envio da nota; nas outras, em Documentos
+  const notaNoPainel = pedido.status === "aguardando_pagamento_nf" && podeFechar;
+  const conferenciaNota = <ConferenciaNotaFiscal pedidoId={pedidoId} anexos={anexoRowsBase} itens={itensParaComparar(linhas)} orcamentos={comOrcamentos ? orcamentos : []} />;
   const temDocumentoFiscal = anexoRows.some((anexo) => TIPOS_DOCUMENTO_FISCAL.includes(anexo.tipo));
   const itensFisicos = linhas.filter((item) => ["material", "equipamento"].includes(item.tipo));
   const itensRecebidos = itensFisicos.filter((item) => item.recebido_em).length;
@@ -519,6 +524,7 @@ export default async function PedidoInternoDetalhe({
             anexoRowsBase={anexoRowsBase}
             aguardandoChegada={aguardandoChegada}
             linhas={linhas}
+            conferenciaNota={conferenciaNota}
           />
 
           <PedidoResumo
@@ -588,6 +594,7 @@ export default async function PedidoInternoDetalhe({
             pedidoId={pedidoId}
             status={pedido.status}
             fonte={pedido.fonte_recurso}
+            conferenciaNota={notaNoPainel ? null : conferenciaNota}
           />
 
           <PedidoComunicacoes comunicacaoRows={comunicacaoRows} pedidoId={pedidoId} />

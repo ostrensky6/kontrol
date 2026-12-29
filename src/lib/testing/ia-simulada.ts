@@ -34,6 +34,15 @@ const RESPOSTAS: Record<string, unknown> = {
     mesmo_produto: "sim",
     duvida: null,
   },
+  nota_fiscal: {
+    documento: "nota_fiscal",
+    emitente: { nome: "Loja Beta E2E Ltda", cnpj: null },
+    numero: "321",
+    chave: null,
+    data_emissao: "2026-12-20",
+    valor_total: 170,
+    itens: [{ descricao: "Kit de extração", quantidade: 1, unidade: "kit", valor_total: 170, item_do_pedido: 1, diferenca: null }],
+  },
   resumo_projeto: {
     resumo: "O projeto está no começo do prazo. O que já foi pedido ainda cabe no custo previsto, e não há pedido parado.",
   },

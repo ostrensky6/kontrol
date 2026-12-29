@@ -1,19 +1,19 @@
 import { HelpTip } from "@/components/common/HelpTip";
 import { IconeIa } from "@/components/ia/IconeIa";
-import { BotaoCompararOrcamentos } from "@/components/pedido/BotaoCompararOrcamentos";
+import { BotaoLerDocumentos } from "@/components/ia/BotaoLerDocumentos";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow, TableRowHead } from "@/components/ui/table";
+import { compararOrcamentosComIa } from "@/lib/actions/leitura-orcamento";
 import { formatDate } from "@/lib/formatters";
 import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import {
   compararOrcamentos,
   leituraGuardada,
-  precisaLer,
   type CelulaComparada,
   type Comparacao,
-  type ItemComparado,
   type LeituraOrcamento,
 } from "@/lib/pedido/comparar-orcamentos";
 import { lerLeituras } from "@/lib/pedido/leituras-dados";
+import { precisaLer, type ItemComparado } from "@/lib/pedido/linhas-do-documento";
 import type { Orcamento } from "@/lib/pedido/orcamentos";
 import { createClientUntyped } from "@/lib/supabase/server";
 
@@ -54,7 +54,16 @@ export async function ComparacaoOrcamentos({ pedidoId, itens, orcamentos }: { pe
           </HelpTip>
         </div>
         {lidaEm && <p className="text-xs text-muted-foreground">Lido em {formatDate(lidaEm)}. Confira no documento antes de escolher.</p>}
-        {podeComparar && <BotaoCompararOrcamentos pedidoId={pedidoId} situacao={!leituras.size ? "nada" : faltaLer ? "falta" : "tudo"} />}
+        {podeComparar && (
+          <BotaoLerDocumentos
+            ler={compararOrcamentosComIa.bind(null, pedidoId)}
+            situacao={!leituras.size ? "nada" : faltaLer ? "falta" : "tudo"}
+            rotulo="Comparar"
+            rotuloDeNovo="Ler os orçamentos de novo"
+            lendo="Lendo os orçamentos…"
+            nota="Os documentos e a lista de itens vão para o provedor de inteligência artificial."
+          />
+        )}
       </div>
       {leituras.size > 0 && <TabelaComparacao comparacao={compararOrcamentos(itens, orcamentos, leituras)} />}
     </section>
