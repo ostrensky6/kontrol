@@ -7,8 +7,10 @@ test("equipamentos: seção de avisos e cadastro de unidade pela tela", async ({
   const avisos = page.getByRole("region", { name: "Avisos de manutenção e calibração" });
   await expect(avisos).toBeVisible();
   await expect(avisos.getByText(/Nenhum aviso|Vence|Venceu|Nenhuma realizada/).first()).toBeVisible();
-  await page.locator("summary", { hasText: "Cadastrar unidade física" }).click();
-  await expect(page.getByRole("combobox", { name: /^Equipamento/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Cadastrar unidade" })).toBeVisible();
+  // 0200: o cadastro da unidade virou o cadastro do bem, numa janela
+  await page.getByRole("button", { name: "Cadastrar bem" }).click();
+  const janela = page.getByRole("dialog", { name: "Cadastrar bem" });
+  await expect(janela.getByRole("combobox", { name: /^Equipamento do catálogo/ })).toBeVisible();
+  await expect(janela.getByRole("button", { name: "Cadastrar", exact: true })).toBeVisible();
   expect(erros).toEqual([]);
 });
