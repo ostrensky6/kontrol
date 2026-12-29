@@ -33,8 +33,13 @@ export const AVISOS_SEM_LEITURA: AvisosDoSino = { ...AVISOS_VAZIOS, pendenciasIn
 /**
  * O que o sino mostra depois de reler. A parte que não respondeu mantém o
  * último valor bom e fica marcada como incompleta.
+ *
+ * Leitura completa volta como veio, o mesmo objeto: na primeira tela isso não
+ * muda o estado. Um objeto novo ali refaria no navegador a página que ainda
+ * está chegando do servidor, e o conteúdo ficaria repetido por um instante.
  */
 export function juntarAvisos(antes: AvisosDoSino, lidos: AvisosDoSino): AvisosDoSino {
+  if (lidos === antes || !(lidos.pendenciasIncompletas || lidos.avisosIncompletos)) return lidos;
   const manterPendencias = lidos.pendenciasIncompletas && antes.pendencias.length > lidos.pendencias.length;
   const notificacoes = lidos.avisosIncompletos ? antes : lidos;
   return {

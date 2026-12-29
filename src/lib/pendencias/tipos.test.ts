@@ -20,7 +20,12 @@ describe("o sino depois de reler", () => {
   });
 
   it("leitura completa vale, mesmo vazia: a pessoa resolveu tudo", () => {
-    expect(juntarAvisos(antes, AVISOS_VAZIOS)).toEqual(AVISOS_VAZIOS);
+    expect(juntarAvisos(antes, AVISOS_VAZIOS)).toBe(AVISOS_VAZIOS);
+  });
+
+  it("os mesmos dados voltam como o mesmo objeto, para a primeira tela não ser refeita", () => {
+    expect(juntarAvisos(antes, antes)).toBe(antes);
+    expect(juntarAvisos(AVISOS_SEM_LEITURA, AVISOS_SEM_LEITURA)).toBe(AVISOS_SEM_LEITURA);
   });
 
   it("leitura pela metade não some com o que ela mesma trouxe", () => {
