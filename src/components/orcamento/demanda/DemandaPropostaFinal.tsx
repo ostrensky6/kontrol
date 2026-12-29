@@ -24,7 +24,7 @@ import type { ModeloDocumentoProposta } from "@/lib/orcamento/documento-proposta
 import type { TextosProposta } from "@/lib/orcamento/textos-proposta";
 import type { avaliarCompletudeDemanda } from "@/lib/orcamento/demanda-completude";
 import type { consolidarOrcamentoFinal } from "@/lib/orcamento/orcamento-final";
-import type { resolverParametrosProposta } from "@/lib/orcamento/parametros-proposta";
+import type { PercentualZerado, resolverParametrosProposta } from "@/lib/orcamento/parametros-proposta";
 
 const inp = `rounded-md border border-input bg-card px-3 py-2 text-sm font-medium ${TOM_ENTRADA}`;
 const hydrationSafe = { suppressHydrationWarning: true } as const;
@@ -39,7 +39,12 @@ type Props = {
   demandaId: number;
   operacaoEmissaoId: string;
   podeEmitir: boolean;
-  semParametros: boolean;
+  /** imposto e/ou lucro em 0%: emitir pede confirmação */
+  percentuaisZerados: PercentualZerado[];
+  avisoZerados: string | null;
+  /** aviso quando o custo gravado de alguma análise não tem a origem completa */
+  custoIncompleto: string | null;
+  hrefLaboratorio: string;
   demanda: DemandaDetalhe;
   versaoReformulada: VersaoFinalResumo | null;
   temCustoZeroSemJustificativa: boolean;
@@ -72,7 +77,10 @@ export function DemandaPropostaFinal({
   demandaId,
   operacaoEmissaoId,
   podeEmitir,
-  semParametros,
+  percentuaisZerados,
+  avisoZerados,
+  custoIncompleto,
+  hrefLaboratorio,
   demanda,
   versaoReformulada,
   temCustoZeroSemJustificativa,
@@ -126,11 +134,11 @@ export function DemandaPropostaFinal({
             <form action={emitirOrcamentoFinalDaDemanda} className="flex flex-wrap items-end gap-2">
               <input {...hydrationSafe} type="hidden" name="demanda_id" value={demandaId} />
               <input {...hydrationSafe} type="hidden" name="operacao_id" value={operacaoEmissaoId} />
-              {podeEmitir && semParametros && (
-                // Sem parâmetros o total = custo técnico; exige confirmação explícita (validada também no servidor).
+              {podeEmitir && avisoZerados && (
+                // O servidor confere de novo o que está zerado na hora de emitir.
                 <label className="flex w-full items-center gap-2 rounded-md border border-warning-strong/30 bg-warning-soft px-3 py-2 text-xs font-medium text-warning-strong">
-                  <input {...hydrationSafe} type="checkbox" name="confirmar_sem_parametros" value="sim" required className="h-4 w-4" />
-                  Sem impostos, taxas nem lucro: emitir pelo custo técnico.
+                  <input {...hydrationSafe} type="checkbox" name="confirmar_zerados" value={percentuaisZerados.join(",")} required className="h-4 w-4" />
+                  {avisoZerados} Confirmo que é para emitir assim.
                 </label>
               )}
               <div>
@@ -160,7 +168,7 @@ export function DemandaPropostaFinal({
           <p className="mt-2 text-right text-xs text-warning-strong">
             Emissão bloqueada:{" "}
             {(() => {
-              const n = orcamentoFinal.pendencias.length + (temCustoZeroSemJustificativa ? 1 : 0) + (completudeDemanda.completa ? 0 : 1);
+              const n = orcamentoFinal.pendencias.length + (temCustoZeroSemJustificativa ? 1 : 0) + (completudeDemanda.completa ? 0 : 1) + (custoIncompleto ? 1 : 0);
               return `${n} ${n === 1 ? "pendência" : "pendências"}`;
             })()}{" "}
             — <a href="#bloqueios-emissao" className="font-medium underline">ver</a>
@@ -172,7 +180,7 @@ export function DemandaPropostaFinal({
       </div>
     
       {/* F — Pendências e bloqueios */}
-      {(orcamentoFinal.pendencias.length > 0 || temCustoZeroSemJustificativa || !composicaoFinal.reconciliaOk || !completudeDemanda.completa) && (
+      {(orcamentoFinal.pendencias.length > 0 || temCustoZeroSemJustificativa || custoIncompleto || !composicaoFinal.reconciliaOk || !completudeDemanda.completa) && (
         <div id="bloqueios-emissao" className="scroll-mt-24 rounded-lg border border-warning-strong/30 bg-warning-soft p-4">
           <h3 className="text-sm font-semibold text-warning-strong">Pendências e bloqueios</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-warning-strong">
@@ -185,6 +193,12 @@ export function DemandaPropostaFinal({
             {orcamentoFinal.pendencias.map((p) => (
               <li key={p}>{p}</li>
             ))}
+            {custoIncompleto && (
+              <li>
+                {custoIncompleto}{" "}
+                <a href={hrefLaboratorio} className="font-medium underline">Abrir custos laboratoriais</a>
+              </li>
+            )}
             {temCustoZeroSemJustificativa && (
               <li>
                 Itens com custo técnico zero (sem justificativa de isenção):{" "}

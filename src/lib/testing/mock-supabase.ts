@@ -644,7 +644,11 @@ const baseStore = (): Store => {
     equipamentos: { custo_hora: 30 },
   })),
   tecnicos: [],
-  overhead: [],
+  // 0% compensado: aparece no cadastro sem mexer no custo das demais fixtures
+  overhead: [
+    { id: 1, item: "Aluguel E2E", custo_mensal: 4500, percentual_compensada: 0, horas_bancada_mes: 450 },
+    { id: 2, item: "Energia E2E", custo_mensal: 450, percentual_compensada: 0, horas_bancada_mes: 450 },
+  ],
   insumo_analise: [
     ...HISTORICAL_ANALISE_CODES.map((codigo, index) => ({
       id: 9001 + index,

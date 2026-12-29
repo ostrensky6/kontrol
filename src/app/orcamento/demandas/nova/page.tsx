@@ -8,6 +8,7 @@ import {
 import { calcularTodas } from "@/lib/costing/loader";
 import { createClient } from "@/lib/supabase/server";
 import { calcularPrevisaoOperacionalDemanda } from "@/lib/orcamento/previsao-operacional";
+import { reagentesParaEstimativa } from "@/lib/orcamento/reagentes-estimativa";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura } from "@/lib/supabase/leitura";
 
@@ -21,9 +22,7 @@ export default async function NovaDemandaPage() {
     { data: projetos },
     { data: analisesCatalogo },
     { data: etapasAnalises },
-    { data: insumosAnalises },
-    { data: saldoEstoque },
-    { breakdowns },
+    { breakdowns, insumosDe },
     { data: matrizes },
   ] = await Promise.all([
     leitura.de("clientes", supabase.from("clientes").select("id, nome").eq("ativo", true).order("nome")),
@@ -37,24 +36,6 @@ export default async function NovaDemandaPage() {
     leitura.de("etapas das análises", supabase
       .from("etapas")
       .select("codigo_analise, nome_etapa, nome_atividade, execucoes_por_dia, amostras_por_execucao")),
-    (supabase as never as { from: (table: string) => { select: (columns: string) => Promise<{ data: Array<{
-      codigo_analise: string;
-      especificacao_insumo: string | null;
-      nome_etapa: string | null;
-      nome_atividade: string | null;
-      grupo_escolha: string | null;
-      unidade: string | null;
-      quantidade_por_amostra: number | null;
-      modo_cobranca: string | null;
-      status_vinculo_insumo: string | null;
-      insumo_id: number | null;
-      insumos: { custo_unitario?: number | null } | null;
-    }> | null }> } })
-      .from("insumo_analise")
-      .select("codigo_analise, nome_etapa, nome_atividade, especificacao_insumo, grupo_escolha, alternativa_situacao, unidade, quantidade_por_amostra, modo_cobranca, status_vinculo_insumo, insumo_id, insumos(custo_unitario)"),
-    (supabase as never as { from: (table: string) => { select: (columns: string) => Promise<{ data: Array<{ insumo_id: number; disponivel?: number | null }> | null }> } })
-      .from("v_estoque_saldo")
-      .select("insumo_id, disponivel"),
     calcularTodas(),
     // A matriz do grupo referencia o cadastro (FK): só códigos cadastrados.
     leitura.de("matrizes de amostra", supabase.from("matrizes_amostras").select("codigo, nome").eq("ativo", true).order("nome")),
@@ -67,11 +48,10 @@ export default async function NovaDemandaPage() {
       .map((etapa) => Number(etapa.execucoes_por_dia ?? 0) * Number(etapa.amostras_por_execucao ?? 0))
       .filter((capacidade) => capacidade > 0);
     const metodo = etapasDaAnalise[0]?.nome_etapa ?? etapasDaAnalise[0]?.nome_atividade ?? null;
-    const unidade = (insumosAnalises ?? []).find((item) => item.codigo_analise === analise.codigo)?.unidade ?? "amostra";
     const previsaoBase = calcularPrevisaoOperacionalDemanda({
       analises: [{ codigo_analise: analise.codigo, quantidade_amostras: quantidadeBase }],
       etapas: etapasAnalises ?? [],
-      insumos: insumosAnalises ?? [],
+      insumos: [], // só lote e capacidade são usados aqui; os insumos vêm do custeio
     })[0];
     return {
       codigo: analise.codigo,
@@ -80,29 +60,13 @@ export default async function NovaDemandaPage() {
       descricao: analise.descricao,
       status: analise.status ?? "Ativa",
       metodo,
-      unidade,
+      unidade: "amostra",
       prazo_tecnico_dias: capacidades.length > 0 ? Math.max(1, Math.ceil(quantidadeBase / Math.min(...capacidades))) : null,
       matriz: null,
       custeio_disponivel: breakdowns.some((breakdown) => breakdown.codigo === analise.codigo && Number(breakdown.custoTotal) > 0),
       lote_padrao: previsaoBase?.lote_padrao ?? null,
       capacidade_dia: previsaoBase?.capacidade_dia ?? null,
-      reagentes: (insumosAnalises ?? [])
-        .filter((item) => item.codigo_analise === analise.codigo)
-        .map((item) => {
-          const saldo = (saldoEstoque ?? []).find((saldoItem) => Number(saldoItem.insumo_id) === Number(item.insumo_id));
-          const disponivel = Number(saldo?.disponivel ?? 0);
-          const custoUnitario = Number((item.insumos as { custo_unitario?: number | null } | null)?.custo_unitario ?? 0);
-          return {
-            especificacao: item.especificacao_insumo ?? "Insumo sem especificação",
-            unidade: item.unidade ?? "un",
-            quantidade_por_amostra: Number(item.quantidade_por_amostra ?? 0),
-            custo_unitario: Number.isFinite(custoUnitario) ? custoUnitario : null,
-            status_vinculo_insumo: item.status_vinculo_insumo,
-            estoque_status: item.insumo_id == null ? "insumo não encontrado" : disponivel > 0 ? "suficiente" : "sem cadastro de saldo",
-            modo_cobranca: item.modo_cobranca === "por_execucao" ? "por_execucao" as const : "por_amostra" as const,
-          };
-        })
-        .filter((item) => item.quantidade_por_amostra > 0),
+      reagentes: reagentesParaEstimativa(insumosDe(analise.codigo)),
     };
   });
 

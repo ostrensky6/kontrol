@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  avisoPercentuaisZerados,
   padroesDeParametrosGlobais,
+  percentuaisZerados,
   resolverParametrosProposta,
 } from "./parametros-proposta";
 
@@ -49,5 +51,25 @@ describe("parâmetros econômicos da proposta", () => {
     const r = resolverParametrosProposta({ projeto: null, proposta: {}, padroes });
     expect(r.origem).toBe("padrao");
     expect(r.rates).toEqual(padroes);
+  });
+});
+
+describe("imposto e lucro zerados", () => {
+  const cheios = { impostos_legacy: 21, incubacao: 2, reserva: 0, investimentos: 0, lucro: 20 };
+
+  it("não acusa nada quando imposto e lucro têm valor", () => {
+    expect(percentuaisZerados(cheios)).toEqual([]);
+    expect(avisoPercentuaisZerados(cheios)).toBeNull();
+  });
+
+  it("acusa os dois mesmo com a taxa de incubação preenchida", () => {
+    const rates = { ...cheios, impostos_legacy: 0, lucro: 0 };
+    expect(percentuaisZerados(rates)).toEqual(["imposto", "lucro"]);
+    expect(avisoPercentuaisZerados(rates)).toBe("Imposto e lucro estão em 0%.");
+  });
+
+  it("diz qual dos dois está zerado", () => {
+    expect(avisoPercentuaisZerados({ ...cheios, impostos_legacy: 0 })).toBe("Imposto está em 0%.");
+    expect(avisoPercentuaisZerados({ ...cheios, lucro: 0 })).toBe("Lucro está em 0%.");
   });
 });

@@ -7,6 +7,8 @@ import { modalidadeExigeLaboratorio } from "@/lib/orcamento/orcamento-economico"
 import { proximaIdentificacaoGrupo } from "@/lib/orcamento/grupos-amostras";
 import { TOM_ENTRADA } from "@/lib/orcamento/tom-valor";
 import { formatCurrency } from "@/lib/formatters";
+import { textoPendenciaInsumo } from "@/lib/orcamento/insumos-sem-custo";
+import type { ReagenteEstimativa } from "@/lib/orcamento/reagentes-estimativa";
 import { Pencil, Trash2 } from "lucide-react";
 import { EscolhaModalidade, EscolhaPrioridade } from "@/components/orcamento/EscolhaModalidade";
 import { NumeroPasso } from "@/components/common/NumeroPasso";
@@ -61,15 +63,7 @@ export type AnaliseCatalogoDemanda = {
   custeio_disponivel: boolean;
   lote_padrao: number | null;
   capacidade_dia: number | null;
-  reagentes: Array<{
-    especificacao: string;
-    unidade: string;
-    quantidade_por_amostra: number;
-    custo_unitario?: number | null;
-    status_vinculo_insumo?: string | null;
-    estoque_status?: string | null;
-    modo_cobranca: "por_amostra" | "por_execucao";
-  }>;
+  reagentes: ReagenteEstimativa[];
 };
 export type GrupoAmostraDemanda = {
   id?: number | null;
@@ -217,9 +211,14 @@ export function DemandaForm({
     0,
   );
   const prazoMaximoLaboratorio = Math.max(0, ...previsoesOperacionais.map((previsao) => Number(previsao.prazoDias ?? 0)));
-  const pendenciasInsumos = analises
-    .flatMap((analise) => analise.reagentes.map((reagente) => ({ codigo: analise.codigo, ...reagente })))
-    .filter((reagente) => reagente.status_vinculo_insumo === "insumo_sem_cadastro_correspondente");
+  // só as análises escolhidas: o catálogo inteiro viraria uma lista enorme
+  const pendenciasInsumos = [...new Set(selecionadas.map((item) => item.codigo))]
+    .map((codigo) => ({
+      codigo,
+      semVinculo: [...new Set((porCodigo.get(codigo)?.reagentes ?? []).filter((r) => r.sem_vinculo).map((r) => r.especificacao))],
+      semPreco: [],
+    }))
+    .filter((pendencia) => pendencia.semVinculo.length > 0);
   const erroDescricao = Boolean(state.errors?.descricao);
 
   return (
@@ -532,7 +531,7 @@ export function DemandaForm({
                         </p>
                       ) : filtradas.map((analise) => {
                         const marcada = selecionadas.some((item) => item.codigo === analise.codigo && item.grupoKey === grupo.key);
-                        const pendenteInsumo = analise.reagentes.some((reagente) => reagente.status_vinculo_insumo === "insumo_sem_cadastro_correspondente");
+                        const pendenteInsumo = analise.reagentes.some((reagente) => reagente.sem_vinculo);
                         return (
                           <label key={`${grupo.key}-${analise.codigo}`} className="flex cursor-pointer gap-2.5 border-b border-border/70 px-2.5 py-1.5 text-sm hover:bg-brand-50 focus-within:bg-brand-50 dark:hover:bg-brand-950/20">
                             <input type="checkbox" checked={marcada} onChange={() => toggleAnalise(grupo.key, analise.codigo)} className="mt-0.5 h-4 w-4 shrink-0 rounded border-input focus:ring-2 focus:ring-brand-500" />
@@ -586,8 +585,8 @@ export function DemandaForm({
           )}
           {pendenciasInsumos.length > 0 && (
             <p className="mt-1 text-xs text-warning-strong">
-              <span className="font-semibold">Insumos sem cadastro:</span>{" "}
-              {[...new Set(pendenciasInsumos.map((item) => `${item.codigo}: ${item.especificacao}`))].join(" · ")}
+              <span className="font-semibold">Custo incompleto.</span>{" "}
+              {pendenciasInsumos.map(textoPendenciaInsumo).join(" · ")}
             </p>
           )}
           {selecionadas.length === 0 ? (
@@ -603,7 +602,7 @@ export function DemandaForm({
                   const analise = porCodigo.get(item.codigo);
                   const grupo = grupos.find((grupo) => grupo.key === item.grupoKey);
                   const previsao = previsoesOperacionais.find((prev) => prev.key === `${item.grupoKey}-${item.codigo}`);
-                  const statusInsumos = analise?.reagentes.some((reagente) => reagente.status_vinculo_insumo === "insumo_sem_cadastro_correspondente") ? "Pendente" : "Mapeados";
+                  const statusInsumos = analise?.reagentes.some((reagente) => reagente.sem_vinculo) ? "Pendente" : "Mapeados";
                   return (
                     <TableRow key={`${item.grupoKey}-${item.codigo}`}>
                       <TableCell className="whitespace-nowrap">{grupo?.identificacao ?? "Grupo"}</TableCell>

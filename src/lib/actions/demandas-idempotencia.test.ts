@@ -19,6 +19,7 @@ const state = {
   projRows: [] as Array<{ id: number; status: string }>,
   inserts: [] as Array<{ table: string; payload: unknown }>,
   updates: [] as Array<{ table: string; patch: Record<string, unknown> }>,
+  parametros: { data: [] as Array<{ chave: string; valor: number }> | null, error: null as { message: string } | null },
 };
 
 const from = vi.fn((table: string) => {
@@ -55,6 +56,7 @@ const from = vi.fn((table: string) => {
       },
     };
   }
+  if (table === "parametros") return { select: async () => state.parametros };
   return {};
 });
 
@@ -81,6 +83,7 @@ beforeEach(() => {
   state.projRows = [];
   state.inserts = [];
   state.updates = [];
+  state.parametros = { data: [{ chave: "impostos", valor: 21 }, { chave: "margem_lucro", valor: 20 }, { chave: "fundo_reserva", valor: 5 }], error: null };
 });
 
 describe("idempotência de gerarOrcamentoAnalisesDaDemanda", () => {
@@ -116,5 +119,36 @@ describe("idempotência de gerarOrcamentoAnalisesDaDemanda", () => {
     const statusUpdate = state.updates.find((u) => u.table === "demandas_propostas");
     expect(statusUpdate?.patch.status).toBe("em_analise");
     expect(state.updates.some((u) => u.patch.status === "orcada")).toBe(false);
+  });
+});
+
+describe("percentuais do orçamento de projeto recém-criado", () => {
+  const gerar = async () => {
+    const fd = new FormData();
+    fd.set("demanda_id", "7");
+    let destino = "";
+    await demandasActions.gerarOrcamentoProjetoDaDemanda(fd).catch((erro: Error) => { destino = decodeURIComponent(erro.message); });
+    return destino;
+  };
+  const criado = () => state.inserts.find((i) => i.table === "orcamento_projetos")?.payload;
+
+  it("nasce com os percentuais padrão, não com zero", async () => {
+    state.demanda = { ...demandaLab, modalidade: "projeto" };
+    await gerar();
+    expect(criado()).toMatchObject({ impostos_legacy: 21, incubacao: 2, reserva: 5, investimentos: 0, lucro: 20 });
+  });
+
+  it("herda os percentuais que a proposta já tinha", async () => {
+    state.demanda = { ...demandaLab, modalidade: "projeto", param_impostos: 10, param_incubacao: 0, param_reserva: 0, param_investimentos: 0, param_lucro: 35 };
+    await gerar();
+    expect(criado()).toMatchObject({ impostos_legacy: 10, incubacao: 0, reserva: 0, investimentos: 0, lucro: 35 });
+  });
+
+  it("não cria sem conseguir ler os percentuais padrão", async () => {
+    state.demanda = { ...demandaLab, modalidade: "projeto" };
+    state.parametros = { data: null, error: { message: "timeout" } };
+    const destino = await gerar();
+    expect(criado()).toBeUndefined();
+    expect(destino).toContain("percentuais padrão");
   });
 });

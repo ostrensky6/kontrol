@@ -131,8 +131,8 @@ describe("padrão visual (revisão de 11/11, seção 10)", () => {
       .sort();
     expect(declaradas).toEqual([
       "app/compras/[id]/imprimir/page.tsx",
-      "app/orcamento/[id]/page.tsx",
       "components/orcamento/documento/DocumentoProposta.tsx",
+      "components/orcamento/interno/TabelaCatalogoAnalises.tsx",
       "components/pedido/documentos/SolicitacaoComprasIneo.tsx",
       "components/pedido/documentos/TermoReferenciaFunpar.tsx",
       "components/pedido/documentos/partes.tsx",

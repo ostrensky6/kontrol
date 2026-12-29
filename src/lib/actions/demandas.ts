@@ -21,7 +21,13 @@ import { mensagemDoBanco } from "@/lib/erros";
 import { avisoDeLeitura, garantirLeitura } from "@/lib/supabase/conferir-leitura";
 import { novaLeitura } from "@/lib/supabase/leitura";
 import { incluirAnalisesDaDemandaNoOrcamento } from "./orcamentos";
-import { padroesDeParametrosGlobais, resolverParametrosProposta } from "@/lib/orcamento/parametros-proposta";
+import {
+  avisoPercentuaisZerados,
+  padroesDeParametrosGlobais,
+  percentuaisZerados,
+  resolverParametrosProposta,
+} from "@/lib/orcamento/parametros-proposta";
+import { analisesComCustoIncompleto, mensagemCustoIncompleto } from "@/lib/orcamento/proveniencia-custo";
 import {
   lerAnalisesSelecionadas,
   lerGruposAmostras,
@@ -389,9 +395,21 @@ async function garantirModuloProjeto(supabase: ClienteSupabase, demanda: Demanda
   if (projeto.acao === "bloqueado") return erroIntegridade(id, plano.erros.join("; "));
   if (projeto.acao === "abrir" && projeto.moduloId) return etapaProjeto;
 
+  // As colunas do projeto valem 0 quando não preenchidas: sem isto, o orçamento
+  // nascia sem imposto nem lucro mesmo com os padrões cadastrados.
+  const parametros = await supabase.from("parametros").select("chave, valor");
+  const semPadroes = avisoDeLeitura("os percentuais padrão", parametros);
+  if (semPadroes) return erroIntegridade(id, semPadroes);
+  const { rates } = resolverParametrosProposta({
+    projeto: null,
+    proposta: demanda as Record<string, unknown>,
+    padroes: padroesDeParametrosGlobais(parametros.data),
+  });
+
   const { error } = await supabase
     .from("orcamento_projetos")
     .insert({
+      ...rates,
       demanda_id: id,
       projeto_id: demanda.projeto_id,
       cliente_id: demanda.cliente_id,
@@ -539,30 +557,9 @@ export async function emitirOrcamentoFinalDaDemanda(formData: FormData) {
     );
   }
 
-  const linhaSemSnapshot = (orcamentos ?? []).some((orcamento) => {
-    const custoSnapshot = registro(orcamento.custo_snapshot);
-    if (!Array.isArray(custoSnapshot?.linhas) || custoSnapshot.linhas.some((linha) => {
-      const registroLinha = registro(linha);
-      if (!registroLinha) return true;
-      const exigeProveniencia = Number(registroLinha.reagentes ?? registroLinha.materiais ?? 0) > 0;
-      return !provenienciasDimensionaisValidas(
-        registroLinha.proveniencia_dimensional,
-        exigeProveniencia,
-      );
-    })) return true;
-    return (orcamento.orcamento_itens ?? []).some((item) => {
-      const valorSnapshot = registro(item.valor_snapshot);
-      const composicao = registro(valorSnapshot?.composicao);
-      return !provenienciasDimensionaisValidas(
-        valorSnapshot?.proveniencia_dimensional,
-        Number(composicao?.reagentes ?? 0) > 0,
-      );
-    });
-  });
-  if (linhaSemSnapshot) {
-    redirect(
-      `${listaPath}/${id}?etapa=final&erro_emissao=${encodeURIComponent("A emissão exige snapshot econômico reconstruível em todas as linhas laboratoriais.")}`,
-    );
+  const custoIncompleto = analisesComCustoIncompleto(orcamentos ?? []);
+  if (custoIncompleto.length > 0) {
+    redirect(`${listaPath}/${id}?etapa=final&erro_emissao=${encodeURIComponent(mensagemCustoIncompleto(custoIncompleto))}`);
   }
 
   const exigeAnalises = modalidadeExigeLaboratorio(demanda.modalidade);
@@ -599,6 +596,12 @@ export async function emitirOrcamentoFinalDaDemanda(formData: FormData) {
     pendenciaSemItens: "adicionar ao menos um custo, análise de projeto ou justificativa",
   });
   const projetoReferencia = orcProjetos?.at(-1);
+  // com projeto: percentuais do projeto; sem projeto: os da proposta ou os padrões (0118)
+  const { rates } = resolverParametrosProposta({
+    projeto: projetoReferencia,
+    proposta: demanda as Record<string, unknown>,
+    padroes: padroesDeParametrosGlobais(parametrosGlobais),
+  });
   const consolidado = consolidarOrcamentoFinal({
     laboratorioExigido: exigeAnalises,
     projetoExigido: exigeProjeto,
@@ -615,22 +618,18 @@ export async function emitirOrcamentoFinalDaDemanda(formData: FormData) {
         meses_selecionados: [],
       })),
     ],
-    // com projeto: percentuais do projeto; sem projeto: os da proposta ou os padrões (0118)
-    parametrosProjeto: resolverParametrosProposta({
-      projeto: projetoReferencia,
-      proposta: demanda as Record<string, unknown>,
-      padroes: padroesDeParametrosGlobais(parametrosGlobais),
-    }).rates,
+    parametrosProjeto: rates,
   });
 
   if (!consolidado.pronto) {
     redirect(`${listaPath}/${id}?etapa=final&erro_emissao=${encodeURIComponent(consolidado.pendencias.join("; "))}`);
   }
 
-  // Σ parâmetros = 0: a proposta sairia pelo custo técnico, sem impostos nem
-  // lucro. Só emite com confirmação explícita do formulário.
-  if (consolidado.somaPercentual <= 0 && String(formData.get("confirmar_sem_parametros") ?? "") !== "sim") {
-    const msg = "Nenhum parâmetro econômico definido: a proposta sairia pelo custo técnico, sem impostos nem lucro. Confirme para emitir assim.";
+  // Imposto ou lucro em 0% só passa com confirmação do que está zerado agora: se
+  // outro percentual foi zerado depois de a tela abrir, a confirmação antiga não vale.
+  const confirmados = String(formData.get("confirmar_zerados") ?? "").split(",");
+  if (percentuaisZerados(rates).some((zerado) => !confirmados.includes(zerado))) {
+    const msg = `${avisoPercentuaisZerados(rates)} Ajuste os percentuais ou marque a confirmação para emitir assim.`;
     redirect(`${listaPath}/${id}?etapa=final&erro_emissao=${encodeURIComponent(msg)}`);
   }
 
@@ -738,52 +737,6 @@ export async function emitirOrcamentoFinalDaDemanda(formData: FormData) {
   revalidatePath(`${listaPath}/${id}`);
   revalidatePath("/orcamento");
   redirect(`${listaPath}/${id}?etapa=final`);
-}
-
-function registro(value: unknown): Record<string, unknown> | null {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null;
-}
-
-function provenienciasDimensionaisValidas(value: unknown, exigida: boolean) {
-  return Array.isArray(value)
-    && (!exigida || value.length > 0)
-    && value.every(provenienciaDimensionalValida);
-}
-
-function provenienciaDimensionalValida(value: unknown) {
-  const proveniencia = registro(value);
-  if (!proveniencia) return false;
-  const textos = [
-    proveniencia.unidade_estoque,
-    proveniencia.unidade_consumo,
-    proveniencia.fonte_custo,
-    proveniencia.referencia_custo,
-  ];
-  const valores = [
-    proveniencia.fator_conversao,
-    proveniencia.custo_unitario_estoque,
-    proveniencia.custo_unitario_consumo,
-    proveniencia.quantidade_consumo,
-    proveniencia.quantidade_estoque,
-  ];
-  if (textos.some((item) => typeof item !== "string" || !item.trim())
-    || valores.some((item) => item == null || item === "")) return false;
-
-  const insumoId = Number(proveniencia.insumo_id);
-  const [fator, custoEstoque, custoConsumo, quantidadeConsumo, quantidadeEstoque] = valores.map(Number);
-  const aproximadamenteIgual = (atual: number, esperado: number) => (
-    Math.abs(atual - esperado) <= 1e-9 * Math.max(1, Math.abs(atual), Math.abs(esperado))
-  );
-  return Number.isInteger(insumoId) && insumoId > 0
-    && Number.isFinite(fator) && fator > 0
-    && Number.isFinite(custoEstoque) && custoEstoque >= 0
-    && Number.isFinite(custoConsumo) && custoConsumo >= 0
-    && Number.isFinite(quantidadeConsumo) && quantidadeConsumo > 0
-    && Number.isFinite(quantidadeEstoque) && quantidadeEstoque > 0
-    && aproximadamenteIgual(custoConsumo, custoEstoque / fator)
-    && aproximadamenteIgual(quantidadeEstoque, quantidadeConsumo / fator);
 }
 
 export async function salvarParametrosEconomicosDaDemanda(formData: FormData) {

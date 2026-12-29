@@ -33,6 +33,7 @@ import { usuarioAtual } from "@/lib/auth/roles";
 import { AlternativasValidacao, type AlternativaLinha } from "@/components/analises/AlternativasValidacao";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
+import { nomesResumidos } from "@/lib/orcamento/insumos-sem-custo";
 import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -209,6 +210,8 @@ export default async function AnaliseDetalhe({
   } catch {
     erroCusteio = true;
   }
+  const semVinculo = custo?.insumosSemVinculo ?? [];
+  const semPreco = (custo?.insumosSemCusto ?? []).filter((nome) => !semVinculo.includes(nome));
 
   const g = gargalo(etapasLaboratorio);
   const tempoBancada = horasBancadaPorAmostra(etapasLaboratorio);
@@ -389,10 +392,27 @@ export default async function AnaliseDetalhe({
           </section>
         )}
         {custo && custo.insumosSemCusto.length > 0 && (
-          <p role="status" className="mt-3 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-strong">
-            Custo incompleto: {custo.insumosSemCusto.join(", ")} {custo.insumosSemCusto.length === 1 ? "está" : "estão"} sem
-            preço ou sem conversão de unidade. Cadastre em Cadastros → Insumos; até lá o valor conta como zero.
-          </p>
+          <div role="status" className="mt-3 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-strong">
+            <p>Custo incompleto: até resolver, o que está abaixo conta como zero.</p>
+            <ul className="mt-0.5 list-disc pl-5">
+              {semVinculo.length > 0 && (
+                <li>
+                  Sem ligação com o cadastro: {nomesResumidos(semVinculo)}.{" "}
+                  <Link href={`/analises/${encodeURIComponent(codigo)}?view=materiais-insumos`} className="font-medium underline">
+                    Ligar em Materiais e insumos
+                  </Link>
+                </li>
+              )}
+              {semPreco.length > 0 && (
+                <li>
+                  Sem preço ou sem conversão de unidade: {nomesResumidos(semPreco)}.{" "}
+                  <Link href="/cadastros/insumos" className="font-medium underline">
+                    Cadastrar em Insumos
+                  </Link>
+                </li>
+              )}
+            </ul>
+          </div>
         )}
         {custo && (custo.equipamentosEstimados ?? []).length > 0 && (
           <p role="status" className="mt-3 rounded-md bg-info-soft px-3 py-2 text-sm text-info-strong">

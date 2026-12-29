@@ -152,14 +152,14 @@ beforeEach(() => {
 
 async function emitir(
   operacaoId = "22222222-2222-4222-8222-222222222222",
-  confirmarSemParametros = true,
+  confirmarZerados: string | null = "imposto,lucro",
 ) {
   const fd = new FormData();
   fd.set("demanda_id", "7");
   fd.set("validade_dias", "30");
   fd.set("operacao_id", operacaoId);
-  // Fixture "apenas análises" não tem parâmetros (Σ% = 0): exige confirmação.
-  if (confirmarSemParametros) fd.set("confirmar_sem_parametros", "sim");
+  // Fixture "apenas análises" não tem percentuais: exige confirmar imposto e lucro em 0%.
+  if (confirmarZerados) fd.set("confirmar_zerados", confirmarZerados);
   return demandasActions.emitirOrcamentoFinalDaDemanda(fd);
 }
 
@@ -273,6 +273,40 @@ describe("emissão transacional", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("emite a análise que tem linha de receita com quantidade zero (caso do 16S)", async () => {
+    const zerada = { ...provenienciaDimensional, insumo_id: 60, quantidade_consumo: 0, quantidade_estoque: 0 };
+    state.orcamentos = [{
+      ...orcamentoRevisado,
+      custo_snapshot: {
+        ...orcamentoRevisado.custo_snapshot,
+        linhas: [{ codigo_analise: "A1", reagentes: 10, proveniencia_dimensional: [provenienciaDimensional, zerada] }],
+      },
+      orcamento_itens: [{
+        ...orcamentoRevisado.orcamento_itens[0],
+        valor_snapshot: { composicao: { reagentes: 10 }, proveniencia_dimensional: [provenienciaDimensional, zerada] },
+      }],
+    }];
+
+    await expect(emitir()).rejects.toThrow(/NEXT_REDIRECT/);
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("imposto e lucro em 0% só emitem com confirmação, mesmo com a taxa de incubação", async () => {
+    state.parametros = [{ chave: "taxa_incubacao", valor: 2 }];
+    let destino = "";
+    await emitir(undefined, null).catch((erro: Error) => { destino = decodeURIComponent(erro.message); });
+    expect(destino).toContain("Imposto e lucro estão em 0%");
+    expect(rpc).not.toHaveBeenCalled();
+
+    await expect(emitir()).rejects.toThrow(/NEXT_REDIRECT/);
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("confirmar só o imposto não libera o lucro que foi zerado depois", async () => {
+    await expect(emitir(undefined, "imposto")).rejects.toThrow(/erro_emissao=/);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("repassa a identidade de operacao fornecida antes da action", async () => {
     const operacaoId = "33333333-3333-4333-8333-333333333333";
     await expect(emitir(operacaoId)).rejects.toThrow(/NEXT_REDIRECT/);
@@ -291,7 +325,7 @@ describe("emissão transacional", () => {
 
   it("apenas análises usa os percentuais gravados na proposta (0118)", async () => {
     state.demanda = { ...demandaCompleta, param_impostos: 0, param_incubacao: 0, param_reserva: 0, param_investimentos: 0, param_lucro: 20 };
-    await expect(emitir(undefined, false)).rejects.toThrow(/NEXT_REDIRECT/);
+    await expect(emitir(undefined, "imposto")).rejects.toThrow(/NEXT_REDIRECT/);
     const args = rpcCall(0)[1] as Record<string, unknown>;
     // 100 / (1 − 20%) = 125
     expect(args.p_total_final).toBe(125);
@@ -302,7 +336,7 @@ describe("emissão transacional", () => {
       { chave: "impostos", valor: 10 },
       { chave: "margem_lucro", valor: 8 },
     ];
-    await expect(emitir(undefined, false)).rejects.toThrow(/NEXT_REDIRECT/);
+    await expect(emitir(undefined, null)).rejects.toThrow(/NEXT_REDIRECT/);
     const args = rpcCall(0)[1] as Record<string, unknown>;
     // taxa de incubação não cadastrada = 2%, sobre os serviços sem impostos:
     // 10 + 8 + 2 × 0,9 = 19,8% → 100 / 0,802 = 124,69
@@ -343,11 +377,6 @@ describe("emissão transacional", () => {
   it("duplicidade ativa bloqueia emissão ANTES da RPC", async () => {
     state.orcamentos = [{ ...orcamentoRevisado, id: 5 }, { ...orcamentoRevisado, id: 6 }];
     await expect(emitir()).rejects.toThrow(/erro_emissao=/);
-    expect(rpc).not.toHaveBeenCalled();
-  });
-
-  it("sem parâmetros econômicos, só emite com confirmação explícita", async () => {
-    await expect(emitir(undefined, false)).rejects.toThrow(/erro_emissao=.*custo%20t%C3%A9cnico/);
     expect(rpc).not.toHaveBeenCalled();
   });
 

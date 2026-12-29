@@ -5,6 +5,7 @@ import {
   calcularAnalise,
   calcularAnaliseOrcamento,
   equipCustoDia,
+  insumosSelecionados,
   type Breakdown,
   type BreakdownOrcamento,
   type Cenario,
@@ -190,11 +191,23 @@ async function lerFontesCusteio(supabase: Awaited<ReturnType<typeof createClient
   };
 }
 
+export type CusteioAnalises = {
+  /** Custo por amostra com o lote cheio (referência do catálogo). */
+  breakdowns: Breakdown[];
+  /** Custo para a quantidade pedida: corrida incompleta custa a corrida inteira. */
+  paraAmostras: (codigo: string, numeroAmostras: number) => BreakdownOrcamento | null;
+  /** Insumos que entram no custo da análise, já com a alternativa escolhida de cada grupo. */
+  insumosDe: (codigo: string) => InsumoLinha[];
+  params: Parametros;
+  valorHoraPessoal: number;
+  custoHoraOverhead: number;
+};
+
 /** Carrega tudo do banco e calcula o breakdown de todas as análises. */
 export async function calcularTodas(
   cenarioPorAnalise: Record<string, Cenario> = {},
   fonteCustoInsumos: FonteCustoInsumos = "custo_padrao",
-): Promise<{ breakdowns: Breakdown[]; params: Parametros; valorHoraPessoal: number; custoHoraOverhead: number }> {
+): Promise<CusteioAnalises> {
   const supabase = await createClient();
 
   const [
@@ -258,7 +271,7 @@ export async function calcularTodas(
   }
   const parceiros = parceirosDosEquipamentos((equipamentos ?? []) as unknown as Record<string, unknown>[]);
 
-  const breakdowns: Breakdown[] = (analises ?? []).map((a) => {
+  const receitas = new Map((analises ?? []).map((a) => {
     const codigo = a.codigo;
     const etapasA = (etapas ?? []).filter((e) => e.codigo_analise === codigo);
     const equipA = montarEquipamentosAlocados(
@@ -277,7 +290,7 @@ export async function calcularTodas(
         ),
       );
 
-    return calcularAnalise({
+    return [codigo, {
       codigo,
       etapas: etapasA,
       equip: equipA,
@@ -286,10 +299,23 @@ export async function calcularTodas(
       custoHoraOverhead,
       params,
       cenario: cenarioPorAnalise[codigo],
-    });
-  });
+    }] as const;
+  }));
 
-  return { breakdowns, params, valorHoraPessoal, custoHoraOverhead };
+  return {
+    breakdowns: [...receitas.values()].map((receita) => calcularAnalise(receita)),
+    paraAmostras: (codigo, numeroAmostras) => {
+      const receita = receitas.get(codigo);
+      return receita ? calcularAnaliseOrcamento({ ...receita, numeroAmostras }) : null;
+    },
+    insumosDe: (codigo) => {
+      const receita = receitas.get(codigo);
+      return receita ? insumosSelecionados(receita.insumos, receita.cenario?.escolhasGrupo) : [];
+    },
+    params,
+    valorHoraPessoal,
+    custoHoraOverhead,
+  };
 }
 
 export async function carregarSimuladorCusteio(
@@ -359,27 +385,4 @@ export async function carregarSimuladorCusteio(
         };
       }),
   };
-}
-
-export async function calcularItemAnaliseOrcamento(
-  codigo: string,
-  numeroAmostras: number,
-  cenario?: Cenario,
-  fonteCustoInsumos: FonteCustoInsumos = "custo_padrao",
-): Promise<BreakdownOrcamento | null> {
-  const dados = await carregarSimuladorCusteio(fonteCustoInsumos);
-  const analise = dados.analises.find((item) => item.codigo === codigo);
-  if (!analise) return null;
-
-  return calcularAnaliseOrcamento({
-    codigo,
-    etapas: analise.etapas,
-    equip: analise.equip,
-    insumos: analise.insumos,
-    valorHoraPessoal: dados.valorHoraPessoal,
-    custoHoraOverhead: dados.custoHoraOverhead,
-    params: dados.params,
-    numeroAmostras,
-    cenario,
-  });
 }

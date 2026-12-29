@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
-import { insumosSemCustoDosItens } from "@/lib/orcamento/insumos-sem-custo";
+import { pendenciasDeInsumo, textoPendenciaInsumo } from "@/lib/orcamento/insumos-sem-custo";
+import { resumoCorridas } from "@/lib/orcamento/item-custeio";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -32,6 +33,7 @@ import { HelpExample, HelpLegend, HelpTip } from "@/components/common/HelpTip";
 import type { Json } from "@/lib/supabase/database.types";
 import { podeOrcamento } from "@/lib/orcamento/governanca";
 import { vizinhasEtapa } from "@/lib/orcamento/etapas-proposta";
+import { TabelaCatalogoAnalises } from "@/components/orcamento/interno/TabelaCatalogoAnalises";
 import { NavegacaoEtapas } from "@/components/orcamento/NavegacaoEtapas";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
@@ -49,14 +51,14 @@ type Item = {
   valor_snapshot?: Json | null;
 };
 
+const PENDENCIA_RECALCULAR = "recalcular preços: custos, percentuais ou forma de cálculo mudaram";
+
 type SnapshotLaboratorio = {
   gerado_em?: string;
   totais?: {
     reagentes?: number;
-    materiais?: number;
     equipamentos?: number;
     mao_obra?: number;
-    terceiros?: number;
     overhead?: number;
     custo?: number;
     preco?: number;
@@ -93,7 +95,7 @@ export default async function OrcamentoDetalhe({
     .single());
   if (!orc) semRegistro(leitura);
 
-  const [{ data: itensRaw }, { data: analises }, { breakdowns }, { data: clientes }, { data: projetos }] =
+  const [{ data: itensRaw }, { data: analises }, { breakdowns, paraAmostras }, { data: clientes }, { data: projetos }] =
     await Promise.all([
       leitura.de("itens do orçamento", supabase
         .from("orcamento_itens")
@@ -150,7 +152,7 @@ export default async function OrcamentoDetalhe({
   const breakdownPorCodigo = new Map(breakdowns.map((breakdown) => [breakdown.codigo, breakdown]));
   const linhasTecnicas = itens.map((item) => {
     const quantidade = Number(item.n_amostras);
-    const breakdown = breakdownPorCodigo.get(item.codigo_analise);
+    const breakdown = paraAmostras(item.codigo_analise, quantidade);
     const snapshot = isRecord(item.valor_snapshot) ? item.valor_snapshot : {};
     const composicaoTotais = isRecord(snapshot.composicao_totais) ? snapshot.composicao_totais : {};
     const reagentes = numberFrom(composicaoTotais.reagentes, Number(breakdown?.reagentes ?? 0) * quantidade);
@@ -158,43 +160,37 @@ export default async function OrcamentoDetalhe({
     const maoObra = numberFrom(composicaoTotais.pessoal, Number(breakdown?.pessoal ?? 0) * quantidade);
     const overhead = numberFrom(composicaoTotais.overhead, Number(breakdown?.overhead ?? 0) * quantidade);
     const custo = Number(item.custo_unitario) * quantidade;
-    const preco = Number(item.preco_unitario) * quantidade;
     return {
       id: item.id,
       codigo: item.codigo_analise,
       nome: nomeAnalise.get(item.codigo_analise),
       quantidade,
       lote: numberFrom(snapshot.lote_padrao, Number(breakdown?.lote ?? 0)) || null,
-      numeroExecucoes: numberFrom(snapshot.numero_execucoes, 0) || null,
       reagentes,
-      materiais: reagentes,
       equipamentos,
       maoObra,
-      terceiros: 0,
       overhead,
       custo,
-      preco,
       custoUnitario: Number(item.custo_unitario),
-      precoUnitario: Number(item.preco_unitario),
+      custoLoteCheio: breakdownPorCodigo.get(item.codigo_analise)?.custoTotal ?? null,
       origem: snapshot.composicao_totais ? "Gravado no item" : breakdown ? "Custeio atual" : "Gravado no item",
     };
   });
 
-  // detecta itens cujo preço atual difere do snapshot (parâmetros mudaram)
-  const precoAtual = new Map(breakdowns.map((b) => [b.codigo, b.preco]));
+  // detecta itens cujo preço atual, para a mesma quantidade, difere do gravado
   const desatualizado = itens.some((it) => {
-    const atual = precoAtual.get(it.codigo_analise);
+    const atual = paraAmostras(it.codigo_analise, Number(it.n_amostras))?.preco;
     return atual != null && Math.abs(atual - Number(it.preco_unitario)) > 0.005;
   });
 
   const eventos = await listarEventos("orcamento", orcId, leitura);
-  const insumosSemPreco = insumosSemCustoDosItens(itens);
+  const insumosPendentes = pendenciasDeInsumo(itens);
   const revisaoPendencias = [
     !orc.cliente_nome ? "informar cliente" : null,
     !orc.responsavel ? "informar responsável técnico" : null,
     itens.length === 0 ? "adicionar ao menos uma análise" : null,
-    desatualizado ? "recalcular preços após mudança de parâmetros" : null,
-    insumosSemPreco.length > 0 ? `cadastrar preço de: ${insumosSemPreco.join(", ")}` : null,
+    desatualizado ? PENDENCIA_RECALCULAR : null,
+    ...insumosPendentes.map(textoPendenciaInsumo),
   ].filter(Boolean) as string[];
   const custoResumo = Number(totaisOperacionais.custo ?? totalCusto);
   const tabs = [
@@ -247,6 +243,10 @@ export default async function OrcamentoDetalhe({
         ? null
         : "#cabecalho-responsavel",
     "adicionar ao menos uma análise": "#analises-quantidades",
+    // o insumo se liga na receita da análise; quem só não tem preço também aparece lá
+    ...Object.fromEntries(
+      insumosPendentes.map((p) => [textoPendenciaInsumo(p), `/analises/${encodeURIComponent(p.codigo)}?view=materiais-insumos`]),
+    ),
   };
 
   // Revisado o laboratório, segue para a próxima etapa da proposta (fluxo contínuo, 28/09).
@@ -289,15 +289,24 @@ export default async function OrcamentoDetalhe({
 
         {desatualizado && (
           <p className="no-print mt-3 rounded-md bg-warning-soft px-3 py-1.5 text-sm text-warning-strong">
-            Os parâmetros de custo mudaram desde a emissão. Use “Recalcular
-            preços” para atualizar os valores deste orçamento.
+            Os custos, os percentuais ou a forma de cálculo mudaram depois que este orçamento foi calculado. Use
+            “Recalcular preços” para atualizar os valores.
           </p>
         )}
-        {insumosSemPreco.length > 0 && (
-          <p role="status" className="no-print mt-3 rounded-md bg-warning-soft px-3 py-1.5 text-sm text-warning-strong">
-            Custo incompleto: {insumosSemPreco.join(", ")} {insumosSemPreco.length === 1 ? "está sem preço e foi contado" : "estão sem preço e foram contados"} como
-            zero. Cadastre o preço em Cadastros → Insumos e use “Recalcular preços”.
-          </p>
+        {insumosPendentes.length > 0 && (
+          <div role="status" className="no-print mt-3 rounded-md bg-warning-soft px-3 py-1.5 text-sm text-warning-strong">
+            <p>Custo incompleto: o que falta abaixo foi contado como zero. Resolva e use “Recalcular preços”.</p>
+            <ul className="mt-0.5 list-disc pl-5">
+              {insumosPendentes.map((p) => (
+                <li key={p.codigo}>
+                  {textoPendenciaInsumo(p)}{" "}
+                  <Link href={`/analises/${encodeURIComponent(p.codigo)}?view=materiais-insumos`} className="font-medium underline">
+                    Abrir a receita
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {erroExclusao && (
           <p className="no-print mt-3 rounded-md bg-danger-soft px-3 py-1.5 text-sm text-danger-strong">
@@ -400,12 +409,10 @@ export default async function OrcamentoDetalhe({
                 <ResumoOperacional titulo="Subtotal custo" valor={custoResumo} destaque />
               </dl>
             </div>
-            <dl className="mt-2 grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3 lg:grid-cols-6">
-              <ResumoOperacional titulo="Reagentes" valor={Number(totaisOperacionais.reagentes ?? 0)} bloco />
-              <ResumoOperacional titulo="Materiais" valor={Number(totaisOperacionais.materiais ?? 0)} bloco />
+            <dl className="mt-2 grid grid-cols-2 gap-1.5 text-sm lg:grid-cols-4">
+              <ResumoOperacional titulo="Reagentes e materiais" valor={Number(totaisOperacionais.reagentes ?? 0)} bloco />
               <ResumoOperacional titulo="Equipamentos" valor={Number(totaisOperacionais.equipamentos ?? 0)} bloco />
               <ResumoOperacional titulo="Mão de obra" valor={Number(totaisOperacionais.mao_obra ?? 0)} bloco />
-              <ResumoOperacional titulo="Terceiros" valor={Number(totaisOperacionais.terceiros ?? 0)} bloco />
               <ResumoOperacional titulo="Overhead" valor={Number(totaisOperacionais.overhead ?? 0)} bloco />
             </dl>
           </section>
@@ -431,8 +438,8 @@ export default async function OrcamentoDetalhe({
                     <span className="inline-flex items-center gap-1">
                       Lote
                       <HelpTip title="Lote da análise" className="no-print">
-                        <p>Quantas amostras cabem em <b>uma corrida</b>. Itens cobrados por corrida, como controles, são divididos entre elas.</p>
-                        <HelpExample>Controle de R$ 60 por corrida e lote de 12: R$ 5 por amostra.</HelpExample>
+                        <p>Quantas amostras cabem em <b>uma corrida</b>. Corrida incompleta custa o mesmo que a cheia: com poucas amostras, cada uma sai mais cara.</p>
+                        <HelpExample>Controle de R$ 60 por corrida e lote de 12: com 12 amostras, R$ 5 por amostra; com 3, R$ 20.</HelpExample>
                       </HelpTip>
                     </span>
                   </TableHead>
@@ -455,7 +462,10 @@ export default async function OrcamentoDetalhe({
                     </TableCell>
                     <TableCell className="text-left text-muted-foreground">{demanda?.matriz_amostra ?? "—"}</TableCell>
                     <TableCell className="tabular-nums">{linha.lote ?? "—"}</TableCell>
-                    <TableCell className="tabular-nums">{linha.quantidade}</TableCell>
+                    <TableCell className="tabular-nums">
+                      {linha.quantidade}
+                      <p className="ml-auto max-w-28 text-xs font-normal text-muted-foreground">{resumoCorridas(linha.quantidade, linha.lote)}</p>
+                    </TableCell>
                     <TableCell className="tabular-nums text-muted-foreground no-print">
                       {brl(linha.reagentes)}
                     </TableCell>
@@ -464,6 +474,12 @@ export default async function OrcamentoDetalhe({
                     <TableCell className="tabular-nums">{brl(linha.overhead)}</TableCell>
                     <TableCell className="font-semibold tabular-nums">
                       {brl(linha.custo)}
+                      <p className="whitespace-nowrap text-xs font-normal text-muted-foreground">
+                        {brl(linha.custoUnitario)} por amostra
+                        {linha.custoLoteCheio != null && linha.custoUnitario - linha.custoLoteCheio > 0.005 && (
+                          <span className="no-print block">lote cheio {brl(linha.custoLoteCheio)}</span>
+                        )}
+                      </p>
                     </TableCell>
                     <TableCell className="text-left text-xs text-muted-foreground">{linha.origem}</TableCell>
                     <TableCell className="no-print">
@@ -528,20 +544,18 @@ export default async function OrcamentoDetalhe({
               colunas={["Bloco", "Como é calculado", "Subtotal"]}
               vazio="Sem composição técnica calculada."
               linhas={[
-                ["Reagentes", `Consumo por amostra × amostras; itens por corrida são divididos pelo lote. Preço: ${orc.fonte_custo_insumos === "custo_medio_ponderado" ? "média dos lotes liberados" : "custo padrão do insumo"}.`, brl(Number(totaisOperacionais.reagentes ?? 0))],
-                ["Materiais", "Material de consumo, somado junto aos reagentes.", brl(Number(totaisOperacionais.materiais ?? 0))],
+                ["Reagentes e materiais", `Consumo por amostra × amostras, mais os itens cobrados por corrida × corridas necessárias. Preço: ${orc.fonte_custo_insumos === "custo_medio_ponderado" ? "média dos lotes liberados" : "custo padrão do insumo"}.`, brl(Number(totaisOperacionais.reagentes ?? 0))],
                 ["Equipamentos", "Custo diário do equipamento (depreciação e manutenção) dividido pela capacidade da análise.", brl(Number(totaisOperacionais.equipamentos ?? 0))],
-                ["Mão de obra", "Horas de bancada por amostra × valor-hora da equipe.", brl(Number(totaisOperacionais.mao_obra ?? 0))],
-                ["Terceiros", "Serviços de terceiros (nenhum lançado).", brl(Number(totaisOperacionais.terceiros ?? 0))],
+                ["Mão de obra", "Horas de bancada das corridas necessárias × valor-hora da equipe.", brl(Number(totaisOperacionais.mao_obra ?? 0))],
                 [
                   <span key="overhead" className="inline-flex items-center gap-1">
                     Overhead técnico
                     <HelpTip title="Overhead técnico">
-                      <p>São os <b>custos indiretos</b> do laboratório (limpeza, energia, gestão), repartidos pelas <b>horas de bancada</b> de cada amostra.</p>
-                      <HelpExample>0,5 h por amostra × R$ 40/h de overhead = R$ 20 por amostra.</HelpExample>
+                      <p>São os <b>custos indiretos</b> do laboratório (limpeza, energia, gestão), repartidos pelas <b>horas de bancada</b> das corridas.</p>
+                      <HelpExample>2 corridas de 3 h × R$ 40/h de overhead = R$ 240.</HelpExample>
                     </HelpTip>
                   </span>,
-                  "Horas de bancada por amostra × custo-hora de overhead.",
+                  "Horas de bancada das corridas necessárias × custo-hora de overhead.",
                   brl(Number(totaisOperacionais.overhead ?? 0)),
                 ],
               ]}
@@ -809,133 +823,6 @@ function ResumoOperacional({
     <div className={`flex min-w-0 items-baseline gap-2 ${caixa}`}>
       <dt className={`min-w-0 text-xs leading-tight ${destaque ? "font-medium text-brand-800 dark:text-brand-200" : "text-muted-foreground"}`}>{titulo}</dt>
       <dd className={`shrink-0 tabular-nums ${tomValor}`}>{numero ? valor.toLocaleString("pt-BR") : brl(valor)}</dd>
-    </div>
-  );
-}
-
-function TabelaCatalogoAnalises({
-  analises,
-  itens,
-  orcId,
-  bloqueado = false,
-}: {
-  bloqueado?: boolean;
-  analises: Array<{
-    codigo: string;
-    nome: string | null;
-    breakdown: {
-      lote?: number | null;
-      reagentes?: number;
-      equipamento?: number;
-      pessoal?: number;
-      overhead?: number;
-      custoTotal?: number;
-      preco?: number;
-    } | null;
-  }>;
-  itens: Item[];
-  orcId: number;
-}) {
-  const itensPorCodigo = new Map(itens.map((item) => [item.codigo_analise, item]));
-  const inputClass =
-    "w-24 rounded-md border border-input bg-card px-2 py-1.5 text-right text-sm font-medium text-brand-700 dark:text-brand-300";
-
-  return (
-    <div className="mt-3 rounded-lg border border-border md:overflow-x-auto">
-      {/* tabela-fora-do-padrao: no celular cada análise vira um cartão (mesma tabela, só CSS), com código e nome em cima. */}
-      <table className="w-full text-sm md:min-w-[980px] md:text-right">
-        <thead className="hidden bg-muted/50 text-xs text-muted-foreground md:table-header-group min-[1400px]:whitespace-nowrap">
-          <tr>
-            <th className="px-2 py-2 text-left">Incluir</th>
-            <th className="px-2 py-2 text-left">Código</th>
-            <th className="px-2 py-2 text-left">Nome</th>
-            <th className="px-2 py-2">Lote</th>
-            <th className="px-2 py-2">Custo unit.</th>
-            <th className="px-2 py-2" title="R reagentes · E equipamentos · P pessoal · O overhead">
-              Composição (R · E · P · O)
-            </th>
-            <th className="px-2 py-2">Amostras</th>
-            <th className="px-2 py-2">Subtotal</th>
-            <th className="px-2 py-2"></th>
-          </tr>
-        </thead>
-        <tbody className="block divide-y divide-border/70 md:table-row-group">
-          {analises.map((analise) => {
-            const item = itensPorCodigo.get(analise.codigo);
-            const selecionada = Boolean(item);
-            const custoUnitario = Number(item?.custo_unitario ?? analise.breakdown?.custoTotal ?? 0);
-            const amostras = Number(item?.n_amostras ?? 1);
-            const subtotal = selecionada ? custoUnitario * amostras : 0;
-            return (
-              <tr
-                key={analise.codigo}
-                className={`grid grid-cols-2 gap-x-3 gap-y-2 p-3 md:table-row md:p-0 ${selecionada ? "bg-brand-50/40 dark:bg-brand-950/10" : ""}`}
-              >
-                <td data-label="Incluir" className="order-6 self-end md:order-none md:table-cell md:px-2 md:py-1.5 md:text-left">
-                  {bloqueado ? (
-                    <span className="text-xs text-muted-foreground">{selecionada ? "Incluída" : "—"}</span>
-                  ) : (
-                  <FormEstado action={salvarItemOrcamento} mensagemClassName="mt-1 max-w-48 text-xs">
-                    <input type="hidden" name="orcamento_id" value={orcId} />
-                    <input type="hidden" name="codigo_analise" value={analise.codigo} />
-                    <input type="hidden" name="n_amostras" value={amostras} />
-                    <input type="hidden" name="acao" value={selecionada ? "remover" : "incluir"} />
-                    <SubmitButton
-                      variant="outline"
-                      size="sm"
-                      pendingLabel={selecionada ? "Removendo…" : "Incluindo…"}
-                      className={`h-auto px-2.5 py-1 text-xs max-md:min-h-11 max-md:w-full ${
-                        selecionada
-                          ? "border-danger-strong/30 text-danger-strong hover:bg-danger-soft"
-                          : "border-brand-200 text-brand-700 hover:bg-brand-50 dark:border-brand-900 dark:text-brand-300"
-                      }`}
-                    >
-                      {selecionada ? "Remover" : "Incluir"}
-                    </SubmitButton>
-                  </FormEstado>
-                  )}
-                </td>
-                <td className="order-1 col-span-2 font-semibold md:order-none md:table-cell md:px-2 md:py-1.5 md:text-left">{analise.codigo}</td>
-                <td className="order-2 col-span-2 -mt-2 text-foreground md:order-none md:mt-0 md:table-cell md:max-w-xs md:px-2 md:py-1.5 md:text-left">{analise.nome ?? "—"}</td>
-                <td data-label="Lote" className="order-7 tabular-nums md:order-none md:table-cell md:px-2 md:py-1.5 max-md:before:block max-md:before:text-[11px] max-md:before:font-medium max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]">{analise.breakdown?.lote ?? "—"}</td>
-                <td data-label="Custo unit." className="order-3 tabular-nums md:order-none md:table-cell md:px-2 md:py-1.5 max-md:before:block max-md:before:text-[11px] max-md:before:font-medium max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]">{brl(custoUnitario)}</td>
-                <td data-label="Composição (R · E · P · O)" className="order-9 col-span-2 text-xs text-muted-foreground md:order-none md:table-cell md:px-2 md:py-1.5 min-[1400px]:whitespace-nowrap max-md:before:block max-md:before:text-[11px] max-md:before:font-medium max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]">
-                  R {brl(Number(analise.breakdown?.reagentes ?? 0))} · E {brl(Number(analise.breakdown?.equipamento ?? 0))} · P {brl(Number(analise.breakdown?.pessoal ?? 0))} · O {brl(Number(analise.breakdown?.overhead ?? 0))}
-                </td>
-                <td data-label="Amostras" className="order-5 md:order-none md:table-cell md:px-2 md:py-1.5 max-md:before:block max-md:before:text-[11px] max-md:before:font-medium max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]">
-                  {selecionada && bloqueado ? (
-                    <span className="tabular-nums">{amostras}</span>
-                  ) : selecionada ? (
-                    <FormEstado action={salvarItemOrcamento} className="flex flex-wrap gap-2 md:justify-end" mensagemClassName="w-full text-xs md:text-right">
-                      <input type="hidden" name="orcamento_id" value={orcId} />
-                      <input type="hidden" name="codigo_analise" value={analise.codigo} />
-                      <input type="hidden" name="acao" value="quantidade" />
-                      <input
-                        aria-label={`Amostras de ${analise.codigo}`}
-                        name="n_amostras"
-                        type="number"
-                        min="1"
-                        step="1"
-                        defaultValue={amostras}
-                        className={inputClass}
-                      />
-                      <SubmitButton variant="outline" size="sm" pendingLabel="Salvando…" className="h-auto px-2 py-1 text-xs max-md:min-h-11">
-                        Salvar
-                      </SubmitButton>
-                    </FormEstado>
-                  ) : (
-                    <span className="text-muted-foreground/80">—</span>
-                  )}
-                </td>
-                <td data-label="Subtotal" className="order-4 font-semibold tabular-nums md:order-none md:table-cell md:px-2 md:py-1.5 max-md:before:block max-md:before:text-[11px] max-md:before:font-medium max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]">{brl(subtotal)}</td>
-                <td className="order-8 self-center text-xs text-muted-foreground md:order-none md:table-cell md:px-2 md:py-1.5 md:text-left min-[1400px]:whitespace-nowrap">
-                  {selecionada ? "No orçamento" : "Fora do subtotal"}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
     </div>
   );
 }

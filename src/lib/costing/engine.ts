@@ -168,6 +168,14 @@ export function insumosSemCusto(linhas: InsumoLinha[]): string[] {
   return [...new Set(nomes)];
 }
 
+/** Insumos da receita sem ligação com o cadastro: não têm de onde tirar preço. */
+export function insumosSemVinculo(linhas: InsumoLinha[]): string[] {
+  const nomes = linhas
+    .filter((l) => n(l.quantidade_por_amostra) > 0 && l.insumo_id == null)
+    .map((l) => l.especificacao_insumo ?? "(insumo sem nome)");
+  return [...new Set(nomes)];
+}
+
 /** Seleciona as linhas de insumo válidas aplicando as escolhas de grupo. */
 export function insumosSelecionados<T extends InsumoLinha>(
   linhas: T[],
@@ -287,6 +295,8 @@ export type Breakdown = {
    * O custo deles foi contado como zero, então o total está INCOMPLETO.
    */
   insumosSemCusto: string[];
+  /** Parte dos insumos sem custo que falta ligar ao cadastro (não é falta de preço). */
+  insumosSemVinculo?: string[];
   /** 0161: equipamentos de parceiro cujo custo por amostra é estimativa. */
   equipamentosEstimados?: string[];
   lote: number;
@@ -405,6 +415,7 @@ export function calcularAnalise(args: {
   return {
     codigo: args.codigo,
     insumosSemCusto: insumosSemCusto(selic),
+    insumosSemVinculo: insumosSemVinculo(selic),
     equipamentosEstimados: args.equip.filter((e) => e.estimado && Number(e.custoPorAmostra) > 0).map((e) => e.nome ?? "Equipamento de parceiro"),
     lote,
     reagentes,

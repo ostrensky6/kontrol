@@ -58,7 +58,9 @@ test("orçamento de projeto vira proposta emitida, com o documento do cliente", 
   await revisao.getByRole("button", { name: "Concluir revisão", exact: true }).click();
   await expect(page).toHaveURL(/etapa=parametros/);
 
-  // ---- 4. percentuais do projeto: 10% de impostos e 20% de lucro, por dentro do preço
+  // ---- 4. percentuais do projeto: nasce com os padrões (incubação 2%); aqui 10% de impostos e 20% de lucro, por dentro do preço
+  await expect(page.getByLabel("Taxa de incubação (UFPR) (%)")).toHaveValue("2");
+  await page.getByLabel("Taxa de incubação (UFPR) (%)").fill("0");
   await page.getByLabel("Impostos (%)").fill("10");
   await page.getByLabel("Lucro (%)").fill("20");
   await page.getByRole("button", { name: /^Salvar e ir para a proposta/ }).click();
