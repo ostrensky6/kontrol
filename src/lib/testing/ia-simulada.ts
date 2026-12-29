@@ -23,6 +23,17 @@ const RESPOSTAS: Record<string, unknown> = {
       { trecho: "luva nitrílica P", insumo_id: null, nome: "Luva nitrílica P", tipo: "material", quantidade: null, unidade: "caixa", marca: null, codigo: null, duvida: "Não diz se é com ou sem pó." },
     ],
   },
+  rotulo: {
+    lote: "LT-2027-E2E",
+    validade: "2099-06",
+    fabricacao: "2026-05",
+    produto: "Mix PCR",
+    codigo: null,
+    conteudo: null,
+    unidade: null,
+    mesmo_produto: "sim",
+    duvida: null,
+  },
   resumo_projeto: {
     resumo: "O projeto está no começo do prazo. O que já foi pedido ainda cabe no custo previsto, e não há pedido parado.",
   },

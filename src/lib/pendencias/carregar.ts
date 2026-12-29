@@ -120,12 +120,12 @@ async function pendenciasDoApp(leitura: Leitura): Promise<Pendencia[]> {
         // leitura-sem-aviso: só o nome do equipamento; sem ele a linha mostra "unidade #n"
         const { data: unidades } = await supabase
           .from("equipamento_unidades")
-          .select("id, codigo_patrimonio, equipamentos(nome)")
+          .select("id, codigo_patrimonio, descricao, equipamentos(nome)")
           .in("id", ids);
         const nomes = new Map(
-          ((unidades ?? []) as Array<{ id: number; codigo_patrimonio: string | null; equipamentos: unknown }>).map((u) => {
+          ((unidades ?? []) as Array<{ id: number; codigo_patrimonio: string | null; descricao: string | null; equipamentos: unknown }>).map((u) => {
             const equipamento = Array.isArray(u.equipamentos) ? u.equipamentos[0] : u.equipamentos;
-            const nome = (equipamento as { nome?: string | null } | null)?.nome ?? `Unidade #${u.id}`;
+            const nome = u.descricao || (equipamento as { nome?: string | null } | null)?.nome || `Unidade #${u.id}`;
             return [Number(u.id), u.codigo_patrimonio ? `${nome} (${u.codigo_patrimonio})` : nome];
           }),
         );

@@ -1241,6 +1241,9 @@ function withRelations(table: string, row: Row): Row {
       },
     };
   }
+  if (table === "equipamento_unidades") {
+    return { ...row, equipamentos: store.equipamentos.find((item) => valoresIguais(item.id, row.equipamento_id)) ?? null };
+  }
   if (table === "pedidos_internos_itens" && row.insumo_id != null && row.insumos === undefined) {
     // item ligado a um insumo depois de criado (ex.: item novo cadastrado pelo pedido)
     const insumo = store.insumos.find((item) => valoresIguais(item.id, row.insumo_id));
@@ -1453,8 +1456,41 @@ function mockAguardandoVoce(sessao: SessaoMock) {
 }
 
 /** Linhas de leitura de uma tabela; as visões derivadas são calculadas na hora. */
+/** Espelha a view v_patrimonio_bens da migration 0200. */
+function mockPatrimonioBens(): Row[] {
+  const nomeEm = (tabela: string, id: unknown) =>
+    id == null ? null : ((store[tabela] ?? []).find((item) => valoresIguais(item.id, id))?.nome ?? null);
+  return (store.equipamento_unidades ?? []).map((u) => {
+    const bem = u.descricao || nomeEm("equipamentos", u.equipamento_id);
+    const local = nomeEm("locais", u.local_id) ?? u.local_uso ?? null;
+    const dono = u.patrimonio_de ?? null;
+    const campo = (nome: string) => u[nome] ?? null;
+    return {
+      id: u.id,
+      codigo_patrimonio: campo("codigo_patrimonio"),
+      bem,
+      proprietario: dono,
+      proprietario_tipo: dono == null ? null : dono === "ATGC" ? "atgc" : dono === "UFPR" ? "ufpr" : "outra",
+      ...Object.fromEntries(
+        [
+          "regime_uso", "tipo_bem", "responsavel_guarda", "origem_recursos", "data_aquisicao", "nota_fiscal_aquisicao",
+          "projeto_id", "local_id", "inicio_uso", "garantia_ate", "vida_util_meses", "valor_residual", "evidencia",
+          "equipamento_id", "numero_serie", "fabricante", "modelo", "observacoes",
+        ].map((nome) => [nome, campo(nome)]),
+      ),
+      projeto: nomeEm("projetos", u.projeto_id),
+      local_uso: local,
+      valor_referencia: campo("custo_aquisicao"),
+      status_operacional: u.status_operacional ?? "operacional",
+      ativo: u.ativo !== false,
+      cadastro_completo: [u.codigo_patrimonio, bem, dono, u.projeto_id, local, u.inicio_uso, u.evidencia].every(Boolean),
+    };
+  });
+}
+
 function linhasDaTabela(table: string): Row[] {
   if (table === "v_minhas_notificacoes") return mockMinhasNotificacoes();
+  if (table === "v_patrimonio_bens") return mockPatrimonioBens();
   return store[table] ?? [];
 }
 

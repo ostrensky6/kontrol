@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { entradaEmbalagens, entradaInventario } from "@/lib/actions/estoque";
 import { HelpExample, HelpTip } from "@/components/common/HelpTip";
+import { LerRotuloComIa } from "@/components/estoque/LerRotuloComIa";
 import {
   Dialog,
   DialogContent,
@@ -179,6 +180,7 @@ export function AjusteInventarioButton({
           <form onSubmit={enviarSemReset(action)} className="mt-4 grid grid-cols-2 gap-3">
             <input type="hidden" name="insumo_id" value={insumoId} />
             <input type="hidden" name="operacao_id" value={operacaoId} />
+            <LerRotuloComIa insumoId={insumoId} />
             <div className="col-span-1">
               <label htmlFor={`entrada-qtd-${insumoId}`} className="block text-xs font-medium text-muted-foreground">
                 {embalagemFechada || emFrascos ? nomeEmbalagemMaiusculo(tipoEmbalagem) : "Quantidade"} <span className="text-danger-strong">*</span>

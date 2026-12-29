@@ -334,6 +334,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         titulo: "Chegada de lote (Registrar chegada)",
         itens: [
           "Na linha do insumo, clique em 'Registrar chegada' e informe quantidade, validade e o número do lote do fabricante.",
+          "Com a inteligência artificial ligada, tire uma foto do rótulo e clique em 'Ler rótulo': o Kontrol preenche o código do lote e a validade, e avisa se o código do fabricante ou o conteúdo não bate com o cadastro. Rótulo só com mês e ano vale até o último dia do mês. Confira com o rótulo antes de confirmar. Vale também para a chegada de compras.",
           "O número do lote também pode ser informado no cadastro do insumo (Cadastros → Insumos → Lotes em estoque → 'Registrar chegada').",
           "O lote entra disponível na hora. Material com validade vencida não entra.",
         ],
@@ -371,12 +372,25 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         titulo: "Equipamentos: calibração e manutenção",
         itens: [
           "Equipamentos é uma tela só, em Estoque, com três abas: Unidades (cada aparelho, a manutenção e os avisos), Tipos e custo (o cadastro de equipamentos e o custo por dia) e Previsão de compra (o que a equipe vai precisar comprar).",
-          "Na aba Unidades, cada aparelho físico é uma unidade, com patrimônio ou número de série. Use 'Cadastrar unidade física' para incluir uma.",
+          "Na aba Unidades, cada linha é um bem: aparelho, veículo, móvel ou computador. Use 'Cadastrar bem' para incluir um e o lápis da linha para mudar. O nome do bem abre a ficha, com todos os campos, o QR, a manutenção e o histórico.",
           "O número do patrimônio também entra no cadastro do equipamento (aba Tipos e custo, ou Cadastros → Equipamentos): ao criar ou editar, o campo 'Número do patrimônio' abre um espaço para cada unidade, seguindo a Quantidade. Com quantidade 3, são três números no mesmo cadastro. Cada número vira uma unidade da aba Unidades; apagar o número não apaga a unidade. O mesmo número não pode estar em duas unidades.",
           "Na ficha da unidade, 'Definir frequência e aviso' diz de quantos em quantos dias a calibração ou manutenção é feita e com quantos dias de antecedência avisar.",
           "Depois de cada serviço, use 'Registrar manutenção ou calibração'. Se o certificado traz a próxima data, informe-a; senão o Kontrol soma a frequência.",
           "Os avisos aparecem no topo da página quando o vencimento se aproxima e ficam lá até alguém agendar o serviço ou clicar em 'Encaminhar' e dizer o que foi decidido.",
           "Nada é bloqueado sozinho. Registrar exige a permissão de editar cadastros.",
+        ],
+      },
+      {
+        titulo: "Base patrimonial: planilha, importação e exportação",
+        itens: [
+          "Em Estoque → Equipamentos → Unidades, 'Baixar modelo' traz a planilha padrão com 17 campos. Os marcados com * são obrigatórios: código patrimonial, bem, proprietário, projeto, local de uso, início do uso e evidência ou protocolo.",
+          "'Importar planilha' só confere ao escolher o arquivo: mostra quantos bens são novos, quais já estão no Kontrol, as linhas com erro e os possíveis repetidos. Nada é gravado antes do clique em Importar, e a linha com erro fica de fora.",
+          "Bem que já está no Kontrol só muda se você marcar a opção de atualizar. Célula vazia mantém o que está cadastrado.",
+          "O código patrimonial não se repete. Código parecido, mesma série ou mesmo bem na mesma nota aparecem como aviso, para a pessoa decidir.",
+          "Proprietário tem ATGC e UFPR como opções fixas; para as outras, escreva o nome da instituição. O projeto precisa estar cadastrado em Projetos.",
+          "Use os filtros de proprietário, projeto, local de uso e responsável pela guarda. 'Exportar Excel' leva só o que está filtrado; a planilha exportada pode ser corrigida e importada de volta.",
+          "Os aparelhos cadastrados antes aparecem como 'Incompleto' até ganharem os campos que faltam. Dá para completar aos poucos.",
+          "A página do projeto mostra os bens em uso nele. Projeto com bem não pode ser excluído.",
         ],
       },
       {
@@ -406,7 +420,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         ],
       },
     ],
-    termos: ["ficha do insumo", "ficha", "como está o insumo", "a caminho", "saldo", "lote", "validade", "fefo", "calibração", "manutenção", "equipamento", "consumo mensal", "estimativa", "confiança", "reposição", "repor", "mínimo", "ponto de reposição", "rastreio", "entrada", "saída", "dar baixa", "baixa avulsa", "perda", "quebra", "descarte", "vencido", "número do lote", "planilha", "excel", "importar"],
+    termos: ["ficha do insumo", "ficha", "como está o insumo", "a caminho", "saldo", "lote", "validade", "fefo", "calibração", "manutenção", "equipamento", "patrimônio", "patrimonial", "bem", "bens", "proprietário", "planilha", "importar", "exportar", "garantia", "consumo mensal", "estimativa", "confiança", "reposição", "repor", "mínimo", "ponto de reposição", "rastreio", "entrada", "saída", "dar baixa", "baixa avulsa", "perda", "quebra", "descarte", "vencido", "número do lote", "planilha", "excel", "importar"],
   },
   {
     id: "projetos",
@@ -1192,6 +1206,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "O símbolo colorido de brilho marca todo botão, título e resultado que passa pela inteligência artificial.",
           "Ler orçamento do fornecedor: no pedido, em 'Cotação: 3 orçamentos', botão 'Ler e preencher'.",
           "Comparar os orçamentos item por item: no mesmo quadro, com dois ou mais orçamentos com documento, botão 'Comparar'.",
+          "Ler o rótulo na chegada do material: em 'Registrar chegada' (Recebimento, pedido, compra e Saldo e lotes), botão 'Ler rótulo'.",
           "Cadastrar insumo por foto ou descrição: em Cadastros → Insumos, 'Novo insumo', e em 'Cadastrar insumo', no item novo do pedido.",
           "Redigir textos do termo de referência: na ficha do insumo, botão 'Redigir textos'.",
           "Pedir em texto livre: em 'Novo pedido', botão 'Montar itens'.",

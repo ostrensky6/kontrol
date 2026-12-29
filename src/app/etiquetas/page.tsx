@@ -43,12 +43,18 @@ type EquipamentoUnidadeEtiqueta = {
   id: number;
   codigo_patrimonio: string | null;
   numero_serie: string | null;
-  equipamento_id: number;
+  descricao: string | null;
+  equipamento_id: number | null;
   equipamentos: { nome: string | null } | { nome: string | null }[] | null;
 };
 
 function asOne<T>(value: T | T[] | null | undefined): T | null {
   return Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
+}
+
+/** 0200: o bem tem nome próprio; sem ele vale o nome do equipamento do catálogo. */
+function nomeUnidade(unidade: EquipamentoUnidadeEtiqueta): string {
+  return unidade.descricao?.trim() || asOne(unidade.equipamentos)?.nome || `Unidade #${unidade.id}`;
 }
 
 function idFiltro(value: string | undefined) {
@@ -104,7 +110,7 @@ export default async function EtiquetasPage({
     carregarEquipamentos
       ? leitura.de("unidades de equipamento", supabase
           .from("equipamento_unidades")
-          .select("id, codigo_patrimonio, numero_serie, equipamento_id, equipamentos(nome)")
+          .select("id, codigo_patrimonio, numero_serie, descricao, equipamento_id, equipamentos(nome)")
           .order("id", { ascending: true }))
       : Promise.resolve({ data: [] }),
   ]);
@@ -122,7 +128,7 @@ export default async function EtiquetasPage({
     .filter((unidade) => tipo !== "equipamentos" || id == null || unidade.id === id)
     .filter((unidade) =>
       etiquetaCasaBusca(
-        [asOne(unidade.equipamentos)?.nome, unidade.codigo_patrimonio, unidade.numero_serie, unidade.id, `#${unidade.id}`],
+        [nomeUnidade(unidade), asOne(unidade.equipamentos)?.nome, unidade.codigo_patrimonio, unidade.numero_serie, unidade.id, `#${unidade.id}`],
         busca,
       ),
     );
@@ -223,7 +229,7 @@ export default async function EtiquetasPage({
           })}
 
           {equipamentos.map((unidade) => {
-            const equipamento = asOne(unidade.equipamentos);
+            const nome = nomeUnidade(unidade);
             const url = gerarUrlCurtaKontrol("equipamento_unidade", unidade.id, origem);
             return (
               <LabelShell key={`equipamento-${unidade.id}`}>
@@ -231,8 +237,8 @@ export default async function EtiquetasPage({
                   <QrCode value={url} label={`QR da unidade ${unidade.id}`} size={112} className="shrink-0 rounded bg-card" />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold text-muted-foreground">Equipamento</p>
-                    <h2 className="mt-1 truncate text-base font-semibold" title={equipamento?.nome ?? undefined}>
-                      {equipamento?.nome ?? `Equipamento #${unidade.equipamento_id}`}
+                    <h2 className="mt-1 truncate text-base font-semibold" title={nome}>
+                      {nome}
                     </h2>
                     <dl className="mt-2 grid gap-1 text-xs">
                       <div><dt className="inline text-muted-foreground">ID Kontrol: </dt><dd className="inline font-medium">#{unidade.id}</dd></div>
