@@ -224,6 +224,12 @@ jobs:
       - name: Validar a configuração da inteligência artificial (0197)
         run: docker exec -i -e PGCLIENTENCODING=UTF8 supabase_db_Estoque psql -U postgres -d postgres -v ON_ERROR_STOP=1 -v kontrol_test_local=1 < supabase/tests/configuracoes_ia_0197.sql
 
+      - name: Validar os textos da proposta para o cliente (0135)
+        run: docker exec -i -e PGCLIENTENCODING=UTF8 supabase_db_Estoque psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/proposta_documento_textos_0135.sql
+
+      - name: Validar que a proposta vence no fim do dia de Brasília (0198)
+        run: docker exec -i -e PGCLIENTENCODING=UTF8 supabase_db_Estoque psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/validade_proposta_brasilia_0198.sql
+
   e2e-real:
     # E2E contra banco REAL: Supabase local (Docker) com todas as migrations,
     # Auth, PostgREST e RLS. Nunca toca produção: as chaves são as do Supabase
