@@ -595,7 +595,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "O orçamento prévio e o termo de referência são de quem pede e entram no próprio 'Novo pedido': tipo, título, arquivo, link ou referência externa e observação (onde vai, por exemplo, o valor estimado). Tudo é opcional; 'Adicionar outro documento' abre mais um. Arquivo: PDF, imagem, DOCX, XLSX ou XML, até 3,5 MB somando todos.",
           "'Enviar para aprovação' grava o pedido e já o envia. 'Guardar rascunho' guarda para terminar depois. Fechar o formulário com algo preenchido pede confirmação antes de descartar.",
           "Itens ficam livres para alteração em rascunho ou devolvido para ajuste; coordenador ou superior também os altera nas outras etapas, até o pedido ser concluído ou cancelado.",
-          "No topo do pedido, 'Editar' altera os dados gerais. 'Apagar' (no topo e na lista) tira o pedido do Kontrol em qualquer etapa, com itens, documentos, orçamentos e a compra ligada; quem pediu recebe um aviso. Exige a permissão 'Aprovar pedidos'. Se já chegou material no estoque, não apaga: use 'Cancelar', que guarda o histórico.",
+          "No topo do pedido, 'Editar' altera os dados gerais. 'Apagar' (no topo e na lista) tira o pedido do Kontrol em qualquer etapa, com itens, documentos, orçamentos e a compra ligada; quem pediu recebe um aviso. Exige a permissão 'Aprovar pedidos'. Se já chegou material no estoque, não apaga: use 'Cancelar', que guarda o histórico. Para apagar muitos de uma vez, tudo ou um período, veja 'Apagar o histórico de compras' na ajuda de Compras com fornecedor.",
           "Na lista, o botão da coluna 'Itens', com a quantidade, abre um resumo rápido do pedido; o número da coluna 'Nº' abre o pedido inteiro.",
         ],
       },
@@ -677,6 +677,17 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Receba sempre pela compra ou pelo pedido, assim o rastreio do lote fica completo.",
           "Cheque divergências de quantidade no recebimento antes de fechar o pedido.",
           "Registrou um recebimento por engano? Use 'Estornar' ao lado do item. O app mostra o que será desfeito e pede confirmação: o lote sai do estoque e o item volta a ficar pendente.",
+        ],
+      },
+      {
+        titulo: "Apagar o histórico de compras (só o administrador)",
+        itens: [
+          "A lixeira no topo de Pedidos e de Compras com fornecedor abre a tela. Escolha 'Tudo' ou 'Um período' (vale o dia em que o pedido foi aberto) e confira a lista; desmarque o que quiser guardar.",
+          "O pedido e as compras ligadas a ele saem juntos, com itens, orçamentos, aprovações, documentos e chegadas. Para confirmar, é preciso digitar APAGAR. Não dá para desfazer.",
+          "O que está em andamento fica de fora. Para apagar também, marque 'Incluir o que está em andamento'.",
+          "O material que já entrou no estoque continua lá, com o mesmo saldo e o mesmo custo; o lote só deixa de mostrar de que compra veio. Lote que era teste se apaga na página do próprio lote, em Estoque.",
+          "O valor dessas compras sai das contas dos projetos, e elas deixam de contar em Prazos de compra.",
+          "Antes de apagar, o Kontrol guarda uma cópia. Em 'Limpezas feitas', na mesma tela, ficam quem apagou, quando, o motivo, os lotes que ficaram no estoque e a cópia em planilha.",
         ],
       },
       {
