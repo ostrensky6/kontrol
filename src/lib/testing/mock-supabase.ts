@@ -679,6 +679,21 @@ const baseStore = (): Store => {
       insumo_id: null,
       insumos: { custo_unitario: 5 },
     },
+    // quantidade zero: aparece em "Ligar receitas ao cadastro" sem mexer no custo das outras fixtures
+    {
+      id: 9101,
+      codigo_analise: "qPCR_SF",
+      nome_etapa: "Preparo",
+      nome_atividade: "qPCR",
+      especificacao_insumo: "INSUMO MOCK qPCR_SF",
+      unidade: "Un.",
+      grupo_escolha: null,
+      alternativa_situacao: null,
+      quantidade_por_amostra: 0,
+      modo_cobranca: "por_amostra",
+      insumo_id: null,
+      insumos: null,
+    },
   ],
   v_custo_estoque_vigente: custosEstoque,
   parametros: [

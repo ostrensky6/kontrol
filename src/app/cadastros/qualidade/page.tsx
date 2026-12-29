@@ -66,6 +66,11 @@ export default async function QualidadeCadastrosPage() {
         </section>
 
         <Painel id="receitas" titulo="Receitas técnicas sem vínculo com estoque" vazio="Todas as receitas com consumo possuem insumo de estoque vinculado.">
+          {receitasSemInsumo.length > 0 && (
+            <p className="mt-1 text-sm">
+              <Link href="/analises/ligar-insumos" className="font-medium text-primary hover:underline">Ligar por insumo, numa tela só</Link>
+            </p>
+          )}
           <Tabela cabecalhos={["Análise", "Insumo técnico", "Qtd./amostra", "Ação"]} linhas={receitasSemInsumo.map((linha) => [
             linha.codigo_analise,
             linha.especificacao_insumo ?? "sem especificação",
