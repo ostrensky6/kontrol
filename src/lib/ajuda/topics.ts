@@ -712,8 +712,18 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         itens: [
           "Registre o que o cliente solicitou e o contexto.",
           "Complemente com escopo e prazo para calcular o orçamento.",
+          "O formulário pede primeiro título, cliente, descrição, amostras e análises. Projeto, prioridade, responsável, datas e observações ficam em 'Mais dados'.",
+          "Sob as abas das etapas ficam o custo, o total e o que falta para emitir. Clique em 'Faltam itens para emitir' para ver a lista e ir direto ao ponto.",
           "Criar o orçamento não emite a proposta. Revise os custos e, quando a etapa se aplicar, confira os Parâmetros econômicos antes de seguir para Proposta final.",
           "A emissão é uma ação separada na etapa Proposta final. Para consultar uma versão já emitida, use o Histórico de orçamentos.",
+        ],
+      },
+      {
+        titulo: "Começar de um orçamento anterior",
+        itens: [
+          "Em Novo orçamento, escolha em 'Começar de um orçamento anterior', ou use o ícone de cópia na lista e no orçamento aberto.",
+          "Vêm título, modalidade, empresa emissora, descrição, tipos de amostra, análises e quantidades. Cliente, projeto, responsável, datas e observações ficam em branco.",
+          "Os custos do projeto e os textos editados da proposta não vêm. Os preços são calculados com os custos de hoje.",
         ],
       },
       {
@@ -724,7 +734,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         ],
       },
     ],
-    termos: ["lead", "cliente", "proposta", "demanda comercial", "criar orçamento sem emitir", "salvamento não confirmado"],
+    termos: ["lead", "cliente", "proposta", "demanda comercial", "copiar orçamento", "duplicar orçamento", "falta para emitir", "criar orçamento sem emitir", "salvamento não confirmado"],
   },
   {
     id: "orcamento-analises",

@@ -1225,6 +1225,17 @@ function withRelations(table: string, row: Row): Row {
     const semente = Array.isArray(row.pedidos_internos_aprovacoes) ? (row.pedidos_internos_aprovacoes as Row[]) : [];
     return { ...row, pedidos_internos_aprovacoes: [...semente, ...gravadas] };
   }
+  if (table === "demandas_propostas") {
+    // copiar orçamento (29/12/2026) lê o serviço inteiro numa consulta só
+    const daDemanda = (nome: string) => (store[nome] ?? []).filter((item) => valoresIguais(item.demanda_id, row.id));
+    return {
+      ...row,
+      demanda_grupos_amostras: daDemanda("demanda_grupos_amostras"),
+      demanda_analises: daDemanda("demanda_analises"),
+      orcamentos: daDemanda("orcamentos").map((item) => withRelations("orcamentos", item)),
+      orcamento_projetos: daDemanda("orcamento_projetos"),
+    };
+  }
   if (table === "orcamentos") {
     return {
       ...row,

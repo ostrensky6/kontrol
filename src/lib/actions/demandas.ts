@@ -146,7 +146,7 @@ async function executarCriacaoDemanda(formData: FormData): Promise<string | null
   const demanda = {
     cliente_id: clienteId,
     projeto_id: numeroOuNull(formData, "projeto_id"),
-    titulo: texto(formData, "titulo") || "Nova demanda",
+    titulo: texto(formData, "titulo") || "Novo orçamento",
     cliente_nome: cliente?.nome ?? texto(formData, "cliente_nome"),
     cliente_cnpj: cliente?.cnpj ?? texto(formData, "cliente_cnpj"),
     cliente_contato: cliente?.contato || cliente?.email || cliente?.telefone || texto(formData, "cliente_contato"),

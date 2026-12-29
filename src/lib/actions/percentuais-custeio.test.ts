@@ -5,6 +5,8 @@ const pode = vi.fn();
 /** linhas da tabela simulada; o update respeita id e valor anterior, como o banco */
 let tabela: { id: number; nome: string; valor: number }[] = [];
 let erroNoId: number | null = null;
+let abertas = 0;
+let maximoAbertas = 0;
 const updates: { tabela: string; payload: Record<string, unknown>; id: number }[] = [];
 
 vi.mock("next/cache", () => ({ revalidatePath }));
@@ -18,6 +20,9 @@ vi.mock("@/lib/supabase/server", () => ({
           eq(coluna: string, valor: unknown) { filtros[coluna] = valor; return consulta; },
           async select() {
             const id = Number(filtros.id);
+            maximoAbertas = Math.max(maximoAbertas, ++abertas);
+            await new Promise((ok) => setTimeout(ok, 1));
+            abertas--;
             if (erroNoId === id) return { data: null, error: { message: "permission denied" } };
             const [coluna, valor] = Object.entries(payload)[0];
             const linha = tabela.find((l) => l.id === id && l.valor === filtros[coluna]);
@@ -44,6 +49,7 @@ describe("salvarPercentuaisCusteio", () => {
     vi.clearAllMocks();
     updates.length = 0;
     erroNoId = null;
+    abertas = maximoAbertas = 0;
     pode.mockResolvedValue(true);
     tabela = [{ id: 1, nome: "Aluguel", valor: 0.5 }, { id: 2, nome: "Energia", valor: 0.5 }];
   });
@@ -54,6 +60,13 @@ describe("salvarPercentuaisCusteio", () => {
     expect(r).toMatchObject({ ok: true, message: "1 porcentagem salva." });
     expect(updates).toEqual([{ tabela: "overhead", payload: { percentual_compensada: 50 }, id: 1 }]);
     expect(revalidatePath).toHaveBeenCalledWith("/custeio");
+  });
+
+  it("grava as linhas juntas: 17 porcentagens em produção levavam mais de 4 segundos, uma por vez", async () => {
+    const { salvarPercentuaisCusteio } = await import("./percentuais-custeio");
+    const r = await salvarPercentuaisCusteio({ ok: false }, formulario({ slug: "overhead", antes_1: "0.5", pct_1: "50", antes_2: "0.5", pct_2: "50" }));
+    expect(r).toMatchObject({ ok: true, message: "2 porcentagens salvas." });
+    expect(maximoAbertas).toBe(2);
   });
 
   it("grava a dedicação dos técnicos", async () => {

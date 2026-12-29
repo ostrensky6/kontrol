@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { CopiarDeOrcamento } from "@/components/orcamento/CopiarDeOrcamento";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import {
   DemandaForm,
@@ -7,6 +7,7 @@ import {
 } from "@/components/orcamento/DemandaForm";
 import { calcularTodas } from "@/lib/costing/loader";
 import { createClient } from "@/lib/supabase/server";
+import { copiarOrcamento } from "@/lib/orcamento/copiar-orcamento";
 import { calcularPrevisaoOperacionalDemanda } from "@/lib/orcamento/previsao-operacional";
 import { reagentesParaEstimativa } from "@/lib/orcamento/reagentes-estimativa";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
@@ -14,7 +15,8 @@ import { novaLeitura } from "@/lib/supabase/leitura";
 
 export const dynamic = "force-dynamic";
 
-export default async function NovaDemandaPage() {
+export default async function NovaDemandaPage({ searchParams }: { searchParams: Promise<{ copiar?: string }> }) {
+  const copiarDe = Number((await searchParams).copiar) || null;
   const leitura = novaLeitura("/orcamento/demandas/nova");
   const supabase = await createClient();
   const [
@@ -24,6 +26,8 @@ export default async function NovaDemandaPage() {
     { data: etapasAnalises },
     { breakdowns, insumosDe },
     { data: matrizes },
+    { data: anteriores },
+    { data: origem },
   ] = await Promise.all([
     leitura.de("clientes", supabase.from("clientes").select("id, nome").eq("ativo", true).order("nome")),
     leitura.de("projetos", supabase.from("projetos").select("id, nome").order("nome")),
@@ -39,6 +43,12 @@ export default async function NovaDemandaPage() {
     calcularTodas(),
     // A matriz do grupo referencia o cadastro (FK): só códigos cadastrados.
     leitura.de("matrizes de amostra", supabase.from("matrizes_amostras").select("codigo, nome").eq("ativo", true).order("nome")),
+    leitura.de("orçamentos anteriores", supabase.from("demandas_propostas").select("id, titulo, cliente_nome").order("id", { ascending: false }).limit(200)),
+    leitura.de("o orçamento a copiar", supabase
+          .from("demandas_propostas")
+          .select("titulo, modalidade, instituicao, descricao, escopo_preliminar, matriz_amostra, quantidade_amostras_estimada, prazo_tecnico_dias, demanda_grupos_amostras(id, identificacao, tipo_matriz, quantidade_amostras, unidade, observacao, ordem), demanda_analises(grupo_amostra_id, codigo_analise, quantidade_amostras, origem_quantidade), orcamentos(status, orcamento_itens(codigo_analise, n_amostras)), orcamento_projetos(status)")
+          .eq("id", copiarDe ?? 0)
+          .maybeSingle()),
   ]);
 
   const quantidadeBase = 1;
@@ -70,6 +80,18 @@ export default async function NovaDemandaPage() {
     };
   });
 
+  const copia = origem
+    ? copiarOrcamento({
+        demanda: origem,
+        grupos: [...(origem.demanda_grupos_amostras ?? [])].sort((a, b) => a.ordem - b.ordem),
+        analises: origem.demanda_analises ?? [],
+        itensLaboratorio: (origem.orcamentos ?? []).filter((o) => o.status !== "cancelado").flatMap((o) => o.orcamento_itens ?? []),
+        ofertaveis: analisesFormulario.map((a) => a.codigo),
+        matrizes: (matrizes ?? []).map((m) => m.codigo),
+      })
+    : null;
+  const tinhaCustosDeProjeto = (origem?.orcamento_projetos ?? []).some((p) => p.status !== "cancelado");
+
   const demandaNova = {
     id: 0,
     titulo: null,
@@ -92,9 +114,10 @@ export default async function NovaDemandaPage() {
     descricao: null,
     escopo_preliminar: null,
     observacoes: null,
+    ...copia?.demanda,
   };
 
-  const gruposAmostras: GrupoAmostraDemanda[] = [{
+  const gruposAmostras: GrupoAmostraDemanda[] = copia?.grupos ?? [{
     identificacao: "Grupo A",
     tipo_matriz: null,
     quantidade_amostras: 1,
@@ -121,23 +144,47 @@ export default async function NovaDemandaPage() {
               <h1 className="text-xl font-semibold tracking-tight">Novo orçamento</h1>
             </div>
           </div>
-          <Link
-            href="/orcamento/demandas"
-            className="rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-muted"
-          >
-            Voltar à lista
-          </Link>
+          <CopiarDeOrcamento
+            atual={copia ? copiarDe : null}
+            opcoes={(anteriores ?? []).map((o) => ({
+              id: o.id,
+              rotulo: [`Nº ${o.id}`, o.titulo, o.cliente_nome].filter(Boolean).join(" · "),
+            }))}
+          />
         </div>
+
+        {copiarDe && !copia && (
+          <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger-strong">
+            O orçamento nº {copiarDe} não foi encontrado. O formulário está em branco.
+          </p>
+        )}
+        {copia && (
+          <div role="status" className="mt-3 space-y-0.5 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
+            <p>
+              <b className="font-semibold">Cópia do orçamento nº {copiarDe}.</b> Informe o cliente e confira a descrição e as quantidades.
+              Os preços são calculados com os custos de hoje.
+            </p>
+            {copia.fora.length > 0 && (
+              <p className="font-medium text-warning-strong">Fora do catálogo hoje, por isso não vieram: {copia.fora.join(", ")}.</p>
+            )}
+            {tinhaCustosDeProjeto && (
+              <p className="text-muted-foreground">
+                Os custos do projeto não vêm na cópia. Na etapa Custos do projeto, use “Usar modelo” ou lance os itens.
+              </p>
+            )}
+          </div>
+        )}
 
         {/* pb-4/px-4 casam com a barra de ação presa (-mx-4 -mb-4) do formulário. */}
         <section className="mt-3 rounded-lg border border-border bg-card px-4 pb-4 pt-3 shadow-sm">
           <DemandaForm
+            key={copia ? copiarDe : "novo"}
             demanda={demandaNova}
             clientes={(clientes ?? []) as { id: number; nome: string }[]}
             projetos={(projetos ?? []) as { id: number; nome: string }[]}
             analises={analisesFormulario}
             gruposAmostras={gruposAmostras}
-            analisesSelecionadas={[]}
+            analisesSelecionadas={copia?.analises ?? []}
             matrizes={(matrizes ?? []) as { codigo: string; nome: string }[]}
             modo="completo"
           />

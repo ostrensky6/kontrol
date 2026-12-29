@@ -50,6 +50,8 @@ import {
 import { TabelaSimples } from "@/components/orcamento/demanda/TabelaSimples";
 import { DemandaCabecalho } from "@/components/orcamento/demanda/DemandaCabecalho";
 import { DemandaAbasEtapas } from "@/components/orcamento/demanda/DemandaAbasEtapas";
+import { ResumoOrcamento } from "@/components/orcamento/demanda/ResumoOrcamento";
+import { pendenciasDeEmissao } from "@/lib/orcamento/pendencias-emissao";
 import { DemandaDados } from "@/components/orcamento/demanda/DemandaDados";
 import { DemandaProximosModulos } from "@/components/orcamento/demanda/DemandaProximosModulos";
 import { DemandaLaboratorio } from "@/components/orcamento/demanda/DemandaLaboratorio";
@@ -378,7 +380,27 @@ export default async function DemandaDetalhe({
           <DemandaCabecalho demanda={demanda} modalidadeCanonica={modalidadeCanonica} completudeDemanda={completudeDemanda} />
         </div>
 
-        <DemandaAbasEtapas etapas={etapas} etapaAtiva={etapaAtiva} />
+        <DemandaAbasEtapas etapas={etapas} etapaAtiva={etapaAtiva}>
+          {/* na proposta final o total e as pendências já abrem a tela */}
+          {etapaAtiva !== "final" && (
+            <ResumoOrcamento
+              custo={orcamentoFinal.subtotalTecnico}
+              total={orcamentoFinal.economia.valido ? orcamentoFinal.totalFinal : null}
+              pendencias={pendenciasDeEmissao({
+                demandaId,
+                dados: completudeDemanda,
+                laboratorio: moduloAnalises.status,
+                projeto: moduloProjeto.status,
+                consolidacao: orcamentoFinal.pendencias,
+                custosZero: custosZero.length,
+                custoIncompleto: analisesIncompletas.length > 0 ? mensagemCustoIncompleto(analisesIncompletas) : null,
+                hrefLaboratorio: `/orcamento/${orcamentosAnalises.at(-1)?.id ?? ""}`,
+              })}
+              avisoPercentuais={avisoPercentuaisZerados(parametrosProposta.rates)}
+              hrefParametros={`/orcamento/demandas/${demandaId}?etapa=parametros`}
+            />
+          )}
+        </DemandaAbasEtapas>
 
         <DemandaDados
           classePasso={passo("demanda")}
