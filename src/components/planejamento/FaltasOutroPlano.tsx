@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { AvisoLeitura } from "@/components/common/AvisoLeitura";
+import { novaLeitura } from "@/lib/supabase/leitura";
 import { createClientUntyped } from "@/lib/supabase/server";
 import { formatNumber as fmt } from "@/lib/formatters";
 import { PedirReservaForm } from "./DisputaReservaForms";
@@ -14,16 +16,17 @@ type Disputa = { id: number; insumo_id: number; status: string; quantidade: numb
  */
 export async function FaltasOutroPlano({ planId, reservado, podeExecutar }: { planId: number; reservado: boolean; podeExecutar: boolean }) {
   const supabase = await createClientUntyped();
+  const leitura = novaLeitura("/planejamento/[id] (faltas)");
   const [{ data: faltas }, { data: disputas }] = await Promise.all([
-    supabase.from("reservas_estoque").select("insumo_id, quantidade, quantidade_consumida")
-      .eq("planejamento_id", planId).is("lote_id", null).eq("status", "parcial"),
-    supabase.from("reservas_disputas").select("id, insumo_id, status, quantidade, quantidade_transferida, decisao_observacao")
-      .eq("planejamento_destino_id", planId).order("solicitado_em", { ascending: false }),
+    leitura.de("faltas da reserva", supabase.from("reservas_estoque").select("insumo_id, quantidade, quantidade_consumida")
+      .eq("planejamento_id", planId).is("lote_id", null).eq("status", "parcial")),
+    leitura.de("pedidos de reserva", supabase.from("reservas_disputas").select("id, insumo_id, status, quantidade, quantidade_transferida, decisao_observacao")
+      .eq("planejamento_destino_id", planId).order("solicitado_em", { ascending: false })),
   ]);
   const linhas = (faltas ?? []) as Falta[];
   const ids = [...new Set(linhas.map((f) => Number(f.insumo_id)))];
   const { data: insumos } = ids.length > 0
-    ? await supabase.from("insumos").select("id, especificacao").in("id", ids)
+    ? await leitura.de("nomes dos insumos", supabase.from("insumos").select("id, especificacao").in("id", ids))
     : { data: [] };
   const nomes = new Map((insumos ?? []).map((i: { id: number; especificacao: string | null }) => [Number(i.id), i.especificacao]));
   const porInsumo = new Map<number, { nome: string; falta: number }>();
@@ -33,10 +36,13 @@ export async function FaltasOutroPlano({ planId, reservado, podeExecutar }: { pl
     porInsumo.set(Number(f.insumo_id), atual);
   }
   const lista = (disputas ?? []) as Disputa[];
-  if (porInsumo.size === 0 && lista.length === 0) return null;
+  if (porInsumo.size === 0 && lista.length === 0) {
+    return leitura.falhas.length > 0 ? <AvisoLeitura falhas={leitura.falhas} className="mt-8" /> : null;
+  }
   const pendente = new Set(lista.filter((d) => d.status === "pendente").map((d) => Number(d.insumo_id)));
   return (
     <section id="faltas-outro-plano" className="mt-8 scroll-mt-24 rounded-lg border border-border bg-card p-4 shadow-sm" aria-labelledby="faltas-outro-plano-titulo">
+      <AvisoLeitura falhas={leitura.falhas} />
       <h2 id="faltas-outro-plano-titulo" className="text-base font-semibold">Falta na reserva: pedir de outro plano</h2>
       <p className="mt-1 text-xs text-muted-foreground">
         Se outro plano reservado segura o insumo que falta aqui, peça a reserva dele. Coordenador, Supervisor ou Administrador decide em{" "}

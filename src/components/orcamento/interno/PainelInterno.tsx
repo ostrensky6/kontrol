@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Input } from "@/components/ui/input";
+import { contemBuscaEm } from "@/lib/busca";
 import { formatCurrency as brl } from "@/lib/formatters";
 import {
   ROTULO_TIPO_OPERACIONAL,
@@ -191,14 +192,11 @@ function rotuloAba(g: GrupoInterno) {
 }
 
 function filtrar(grupos: GrupoInterno[], busca: string) {
-  const termo = busca.trim().toLocaleLowerCase("pt-BR");
-  if (!termo) return grupos;
+  if (!busca.trim()) return grupos;
   return grupos
     .map((g) => ({
       ...g,
-      itens: g.itens.filter((i) =>
-        [i.descricao, i.codigo, i.detalhe].some((t) => t?.toLocaleLowerCase("pt-BR").includes(termo)),
-      ),
+      itens: g.itens.filter((i) => contemBuscaEm([i.descricao, i.codigo, i.detalhe], busca)),
     }))
     .filter((g) => g.itens.length > 0);
 }

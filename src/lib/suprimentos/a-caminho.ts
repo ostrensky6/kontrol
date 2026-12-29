@@ -222,6 +222,7 @@ export function resumirACaminho(lista: ItemACaminho[]): ResumoACaminho {
  */
 export async function lerACaminho(supabase: SupabaseClient, hojeIso: string, insumoId?: number) {
   const prazos = await lerTudo<PrazoCompraDb>((de, ate) => {
+    // leitura-sem-aviso: a consulta só é montada aqui; `prazos.error` é conferido abaixo
     const consulta = supabase
       .from("v_compras_prazo")
       .select("pedido_id, item_id, insumo_id, status, qtd_restante, prevista")

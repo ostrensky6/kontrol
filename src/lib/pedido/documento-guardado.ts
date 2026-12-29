@@ -5,13 +5,14 @@ type DocumentoAberto = { ok: true; conteudo: Blob; nome: string } | { ok: false;
 
 /** Abre um documento que já está no pedido, com a permissão da pessoa (RLS da tabela e do Storage). */
 export async function abrirDocumentoDoPedido(supabase: SupabaseClient, pedidoId: number, anexoId: number): Promise<DocumentoAberto> {
-  const { data: anexo } = await supabase
+  const { data: anexo, error: falhou } = await supabase
     .from("pedidos_internos_anexos")
     .select("titulo, storage_bucket, storage_path")
     .eq("id", anexoId)
     .eq("pedido_interno_id", pedidoId)
     .maybeSingle();
   const guardado = anexo as { titulo: string | null; storage_bucket: string | null; storage_path: string | null } | null;
+  if (falhou) return { ok: false, message: "Não foi possível ler o documento do pedido. Tente de novo." };
   if (!guardado) return { ok: false, message: "O documento não está mais neste pedido. Recarregue a página." };
   if (!guardado.storage_bucket || !guardado.storage_path) {
     return { ok: false, message: "Este documento é só um link, sem arquivo para ler." };

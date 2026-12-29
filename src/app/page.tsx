@@ -111,7 +111,7 @@ export default async function Home() {
   const hoje = hojeIso();
   const semTipo = verEstoque || verCompras ? await createClientUntyped() : null;
   const [
-    pendencias,
+    aguardando,
     situacaoEstoque,
     sinaisEstoque,
     { data: previsaoRaw, error: erroPrevisao },
@@ -330,7 +330,7 @@ export default async function Home() {
         }
       />
 
-      <AguardandoVoce pendencias={pendencias} />
+      <AguardandoVoce pendencias={aguardando.pendencias} incompleto={aguardando.incompleto} />
 
       {indicadores.length > 0 && (
         <section aria-label="Indicadores" className="grid grid-cols-2 gap-3 lg:grid-cols-5">

@@ -1,3 +1,4 @@
+import { garantirLeitura } from "@/lib/supabase/conferir-leitura";
 import type { Json } from "@/lib/supabase/database.types";
 
 type SupabaseLike = {
@@ -17,7 +18,7 @@ type QueryLike = {
   is: (column: string, value: null) => QueryLike;
   order: (column: string, opts?: { ascending?: boolean }) => QueryLike;
   limit: (count: number) => QueryLike;
-  maybeSingle: () => Promise<{ data: { versao: number } | null }>;
+  maybeSingle: () => Promise<{ data: { versao: number } | null; error?: { message?: string; code?: string } | null }>;
 };
 
 export async function registrarVersaoParametrosEconomicos(
@@ -30,6 +31,7 @@ export async function registrarVersaoParametrosEconomicos(
   },
 ) {
   const supabase = supabaseClient as SupabaseLike;
+  // leitura-sem-aviso: a consulta só é montada aqui; a resposta é conferida abaixo
   let query = supabase
     .from("parametros_economicos_versoes")
     .select("versao")
@@ -39,10 +41,11 @@ export async function registrarVersaoParametrosEconomicos(
     ? query.eq("orcamento_projeto_id", args.orcamentoProjetoId)
     : query.is("orcamento_projeto_id", null);
 
-  const { data: ultima } = await query
+  const { data: ultima, error: ultimaError } = await query
     .order("versao", { ascending: false })
     .limit(1)
     .maybeSingle();
+  garantirLeitura("a versão atual dos percentuais", { error: ultimaError });
   const {
     data: { user },
   } = await supabase.auth.getUser();

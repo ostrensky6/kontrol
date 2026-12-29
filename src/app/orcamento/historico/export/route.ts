@@ -1,6 +1,9 @@
 import { NextRequest } from "next/server";
 
+import { contemBusca, contemBuscaEm } from "@/lib/busca";
 import { createClient } from "@/lib/supabase/server";
+import { novaLeitura } from "@/lib/supabase/leitura";
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { formatDate, formatDateTime } from "@/lib/formatters";
 import { rotuloModalidade } from "@/lib/orcamento/orcamento-economico";
 import { hojeCalendario, rotuloStatusVersaoFinal, statusEfetivoVersaoFinal } from "@/lib/orcamento/rotulos-status";
@@ -35,15 +38,30 @@ type VersaoFinal = {
 export async function GET(request: NextRequest) {
   const filtros = Object.fromEntries(request.nextUrl.searchParams.entries());
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("orcamento_final_versoes")
-    .select(
-      "id, demanda_id, versao, numero, status, valido_ate, total_final, total_laboratorio_custo, total_laboratorio_preco, total_projeto_custo, total_projeto_final, criado_por, criado_em, demandas_propostas(id, titulo, cliente_nome, responsavel_interno, modalidade)",
-    )
-    .order("criado_em", { ascending: false });
+  const leitura = novaLeitura("/orcamento/historico/export");
+  const { data, error } = await leitura.de(
+    "propostas emitidas",
+    lerTudo<VersaoFinal>((de, ate) =>
+      supabase
+        .from("orcamento_final_versoes")
+        .select(
+          "id, demanda_id, versao, numero, status, valido_ate, total_final, total_laboratorio_custo, total_laboratorio_preco, total_projeto_custo, total_projeto_final, criado_por, criado_em, demandas_propostas(id, titulo, cliente_nome, responsavel_interno, modalidade)",
+        )
+        .order("criado_em", { ascending: false })
+        .order("id", { ascending: false })
+        .range(de, ate),
+    ),
+  );
+  // planilha vazia ou pela metade passaria por histórico completo
+  if (error) {
+    return new Response("Não foi possível ler o histórico de propostas. A planilha não foi gerada: tente de novo.", {
+      status: 500,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
+  }
 
   const hoje = hojeCalendario();
-  const versoes = ((data ?? []) as VersaoFinal[]).map((item) => ({ ...item, status: statusEfetivoVersaoFinal(item, hoje) }));
+  const versoes = data.map((item) => ({ ...item, status: statusEfetivoVersaoFinal(item, hoje) }));
   const linhas = filtrar(versoes, filtros).map((item) => {
     const demanda = item.demandas_propostas;
     const custoTotal = Number(item.total_laboratorio_custo ?? 0) + Number(item.total_projeto_custo ?? 0);
@@ -95,9 +113,6 @@ export async function GET(request: NextRequest) {
 }
 
 function filtrar(versoes: VersaoFinal[], filtros: Record<string, string>) {
-  const texto = (valor: string | null | undefined) => (valor ?? "").toLocaleLowerCase("pt-BR");
-  const inclui = (valor: string | null | undefined, filtro: string | undefined) =>
-    !filtro || texto(valor).includes(texto(filtro));
   const dataMin = (valor: string, min?: string) => !min || valor.slice(0, 10) >= min;
   const dataMax = (valor: string, max?: string) => !max || valor.slice(0, 10) <= max;
   const numeroMin = (valor: number, min?: string) => !min || valor >= Number(min);
@@ -111,14 +126,15 @@ function filtrar(versoes: VersaoFinal[], filtros: Record<string, string>) {
       demanda?.cliente_nome,
       demanda?.responsavel_interno,
       demanda?.modalidade,
+      item.status,
       rotuloStatusVersaoFinal(item.status),
-    ].join(" ");
+    ];
     return (
-      inclui(buscaLivre, filtros.texto) &&
+      contemBuscaEm(buscaLivre, filtros.texto) &&
       (!filtros.status || item.status === filtros.status) &&
-      inclui(demanda?.cliente_nome, filtros.cliente) &&
-      inclui(demanda?.responsavel_interno ?? item.criado_por, filtros.responsavel) &&
-      inclui(demanda?.modalidade, filtros.modalidade) &&
+      contemBusca(demanda?.cliente_nome, filtros.cliente) &&
+      contemBusca(demanda?.responsavel_interno ?? item.criado_por, filtros.responsavel) &&
+      contemBusca(demanda?.modalidade, filtros.modalidade) &&
       dataMin(item.criado_em, filtros.emitido_de) &&
       dataMax(item.criado_em, filtros.emitido_ate) &&
       (!item.valido_ate || dataMin(item.valido_ate, filtros.validade_de)) &&

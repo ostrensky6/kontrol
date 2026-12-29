@@ -1,6 +1,8 @@
 // Central de Ajuda — orientações de uso de todos os módulos do Kontrol.
 // Fonte única do conteúdo de ajuda; a tela /ajuda e a busca consomem estes tópicos.
 
+import { contemBuscaEm } from "@/lib/busca";
+
 export type AjudaSecao = {
   /** Título da seção (ex.: "Para que serve", "Passo a passo", "Boas práticas"). */
   titulo: string;
@@ -29,12 +31,8 @@ export type AjudaTopico = {
 
 /** Busca textual da Central; a associação contextual continua em ContextHelp. */
 export function topicoCasa(topico: AjudaTopico, termo: string) {
-  const normalizar = (texto: string) => texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const consulta = termo.trim();
-  if (!consulta) return true;
-  const alvo = normalizar([topico.titulo, topico.href, topico.grupo, topico.resumo, topico.intro,
-    ...topico.secoes.flatMap((s) => [s.titulo, ...s.itens]), ...(topico.termos ?? [])].join(" "));
-  return normalizar(consulta).split(/\s+/).every((palavra) => alvo.includes(palavra));
+  return contemBuscaEm([topico.titulo, topico.href, topico.grupo, topico.resumo, topico.intro,
+    ...topico.secoes.flatMap((s) => [s.titulo, ...s.itens]), ...(topico.termos ?? [])], termo);
 }
 
 export const AJUDA_TOPICOS: AjudaTopico[] = [

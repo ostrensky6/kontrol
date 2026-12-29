@@ -42,7 +42,8 @@ export function definirRelatorErroBanco(relator: RelatorErroBanco | null): void 
   (globalThis as Record<symbol, unknown>)[CHAVE_RELATOR] = relator ?? undefined;
 }
 
-function relatarErroTecnico(error: ErroBanco): void {
+/** Registra (Governança → Erros) a causa que a mensagem para a pessoa não mostra. */
+export function relatarErroTecnico(error: ErroBanco): void {
   const relator = (globalThis as Record<symbol, unknown>)[CHAVE_RELATOR];
   if (typeof relator !== "function") return;
   try {

@@ -1,4 +1,5 @@
 import "server-only";
+import type { Leitura } from "@/lib/supabase/leitura";
 import { createClient } from "@/lib/supabase/server";
 import { usuarioAtual } from "@/lib/auth/roles";
 
@@ -34,13 +35,13 @@ export async function registrarEvento(
 }
 
 /** Lê a linha do tempo de uma entidade (mais recente primeiro). */
-export async function listarEventos(entidade: Entidade, entidadeId: number) {
+export async function listarEventos(entidade: Entidade, entidadeId: number, leitura: Leitura) {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data } = await leitura.de("histórico", supabase
     .from("eventos_status")
     .select("id, de_status, para_status, usuario, observacao, criado_em")
     .eq("entidade", entidade)
     .eq("entidade_id", entidadeId)
-    .order("criado_em", { ascending: false });
+    .order("criado_em", { ascending: false }));
   return data ?? [];
 }

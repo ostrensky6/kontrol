@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { planejarModulosProposta } from "./garantir-modulos";
+import { bloquearPlano, planejarModulosProposta } from "./garantir-modulos";
 
 const base = { laboratorioAtivos: [] as number[], projetoAtivos: [] as number[] };
+
+describe("bloquearPlano: não deu para conferir o que já existe", () => {
+  it("nada é criado nem aberto, e o motivo aparece", () => {
+    const p = bloquearPlano(planejarModulosProposta({ ...base, modalidade: "analises" }), "Não foi possível ler. Tente de novo.");
+    expect(p.laboratorio).toMatchObject({ acao: "bloqueado", moduloId: null });
+    expect(p.projeto.acao).toBe("nao_aplicavel");
+    expect(p.erros).toEqual(["Não foi possível ler. Tente de novo."]);
+  });
+});
 
 describe("planejarModulosProposta — idempotência", () => {
   it("demanda apenas laboratorial não cria projeto", () => {

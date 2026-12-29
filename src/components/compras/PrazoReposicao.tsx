@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { novaLeitura } from "@/lib/supabase/leitura";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -8,13 +9,22 @@ import { createClient } from "@/lib/supabase/server";
  */
 export async function PrazoReposicao({ className = "" }: { className?: string }) {
   const supabase = await createClient();
-  const { data } = await supabase
+  const leitura = novaLeitura("/compras (prazo de reposição)");
+  const { data } = await leitura.de("prazo de tramitação", supabase
     .from("parametros")
     .select("valor")
     .eq("chave", "prazo_tramitacao_compra_dias")
-    .maybeSingle();
+    .maybeSingle());
   const tramitacao = Number(data?.valor ?? 0);
 
+  // sem resposta não dá para afirmar que o prazo não foi informado
+  if (leitura.falhas.length > 0) {
+    return (
+      <p role="alert" className={`text-xs text-warning-strong ${className}`}>
+        Não foi possível ler o prazo de tramitação da compra. Recarregue a página.
+      </p>
+    );
+  }
   if (tramitacao > 0) {
     return (
       <p className={`text-xs text-muted-foreground ${className}`}>

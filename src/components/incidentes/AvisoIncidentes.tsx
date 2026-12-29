@@ -6,6 +6,7 @@ type Aberto = { id: number; titulo: string; orientacao: string };
 async function lerAbertos(): Promise<{ ultimo: Aberto; total: number } | null> {
   try {
     const supabase = await createClientUntyped();
+    // leitura-sem-aviso: a faixa fica no topo de toda tela; se falhar, a tela continua
     const { data, count } = await supabase
       .from("incidentes")
       .select("id, titulo, orientacao", { count: "exact" })

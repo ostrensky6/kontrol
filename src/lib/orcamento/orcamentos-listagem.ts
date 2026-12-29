@@ -1,6 +1,7 @@
 import { itemProjetoTotal } from "@/lib/project-budget/orcamento-projeto";
 import { criarResolvedorDeTaxas, valorLaboratorioNaProposta, valorProjetoNaProposta } from "@/lib/orcamento/valores-modulos";
 import { createClient } from "@/lib/supabase/server";
+import type { Leitura } from "@/lib/supabase/leitura";
 import { hojeCalendario, statusEfetivoVersaoFinal } from "@/lib/orcamento/rotulos-status";
 import type { OrcamentoRow } from "@/components/orcamento/OrcamentosTable";
 
@@ -56,7 +57,7 @@ export type OrcamentoFila = OrcamentoRow & {
   demandaId: number | null;
 };
 
-export async function carregarLinhasOrcamentos(): Promise<OrcamentoFila[]> {
+export async function carregarLinhasOrcamentos(leitura: Leitura): Promise<OrcamentoFila[]> {
   const supabase = await createClient();
   const [
     { data: orcamentos },
@@ -67,27 +68,27 @@ export async function carregarLinhasOrcamentos(): Promise<OrcamentoFila[]> {
     { data: parametrosGlobais },
   ] =
     await Promise.all([
-      supabase
+      leitura.de("custos do laboratório", supabase
         .from("orcamentos")
         .select(
           "id, tipo, demanda_id, cliente_nome, data_orcamento, status, status_operacional, status_operacional_atualizado_em, criado_em, projeto_id, responsavel, orcamento_itens(n_amostras, custo_unitario, preco_unitario)",
         )
-        .order("criado_em", { ascending: false }),
-      supabase
+        .order("criado_em", { ascending: false })),
+      leitura.de("custos de projeto", supabase
         .from("orcamento_projetos")
         .select(
           "id, demanda_id, titulo, cliente_nome, data_orcamento, status, projeto_id, responsavel, margem_lucro, impostos, impostos_legacy, incubacao, reserva, investimentos, lucro, criado_em, orcamento_projeto_analises(n_amostras, custo_unitario, preco_unitario), orcamento_projeto_custos(rubrica, quantidade, custo_unitario, preco_unitario, meses_selecionados)",
         )
-        .order("criado_em", { ascending: false }),
-      supabase.from("projetos").select("id, nome").order("nome"),
-      supabase
+        .order("criado_em", { ascending: false })),
+      leitura.de("projetos", supabase.from("projetos").select("id, nome").order("nome")),
+      leitura.de("orçamentos", supabase
         .from("demandas_propostas")
-        .select("id, modalidade, titulo, cliente_nome, responsavel_interno, param_impostos, param_incubacao, param_reserva, param_investimentos, param_lucro"),
-      supabase
+        .select("id, modalidade, titulo, cliente_nome, responsavel_interno, param_impostos, param_incubacao, param_reserva, param_investimentos, param_lucro")),
+      leitura.de("propostas emitidas", supabase
         .from("orcamento_final_versoes")
         .select("id, demanda_id, versao, numero, status, valido_ate, total_final, criado_em, criado_por")
-        .order("criado_em", { ascending: false }),
-      supabase.from("parametros").select("chave, valor"),
+        .order("criado_em", { ascending: false })),
+      leitura.de("percentuais padrão", supabase.from("parametros").select("chave, valor")),
     ]);
 
   const projetoNome = new Map((projetos ?? []).map((p) => [p.id, p.nome]));

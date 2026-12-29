@@ -199,12 +199,13 @@ export async function CadastroPagina({
     slug === "insumos" && podeEditar
       ? await Promise.all([funcaoIaDisponivel("cadastrar_insumo"), funcaoIaDisponivel("textos_termo")])
       : [false, false];
-  const [{ data: rows, error: rowsError }, { data: parametros }] = await Promise.all([
+  const [{ data: rows, error: rowsError }, { data: parametros, error: parametrosError }] = await Promise.all([
     lerLinhasCadastro(supabase, cfg.tabela, { podeVerSalario: podeVerSalarioTecnicos }),
     supabase.from("parametros").select("chave, valor").eq("chave", "dias_uteis_ano"),
   ]);
   // falha de leitura não pode virar tabela vazia ("0 registros")
   if (rowsError) throw new Error(`Falha ao carregar ${cfg.titulo.toLowerCase()}: ${rowsError.message}`);
+  if (parametrosError) throw new Error(`Não foi possível ler os dias úteis do ano: ${parametrosError.message}`);
   const diasUteisAno = Number(parametros?.[0]?.valor ?? 222);
 
   let linhas = await comColunasCalculadas(slug, rows ?? [], diasUteisAno);
@@ -294,7 +295,8 @@ export async function CadastroPagina({
   for (const fonte of fontes) {
     if (fonte === "perfis") {
       // usuários: nome (ou e-mail); suspenso só aparece quando já é o valor atual
-      const { data } = await supabase.from("perfis").select("id, nome, email, suspenso").order("nome");
+      const { data, error } = await supabase.from("perfis").select("id, nome, email, suspenso").order("nome");
+      if (error) throw new Error(`Não foi possível ler os usuários: ${error.message}`);
       emailsComConta = (data ?? []).map((r) => r.email);
       opcoesPorFonte[fonte] = ((data ?? []) as { id: string; nome: string | null; email: string | null; suspenso: boolean | null }[]).map(
         (r) => ({
@@ -306,10 +308,12 @@ export async function CadastroPagina({
       continue;
     }
     const comAtivo = FONTES_COM_ATIVO.has(fonte);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from(fonte)
       .select(comAtivo ? "id, nome, ativo" : "id, nome")
       .order("nome");
+    // lista vazia no formulário apagaria o vínculo de quem só fosse corrigir outro campo
+    if (error) throw new Error(`Não foi possível ler as opções do formulário (${fonte}): ${error.message}`);
     opcoesPorFonte[fonte] = ((data ?? []) as unknown as { id: number; nome: string | null; ativo?: boolean | null }[]).map(
       (r) => ({
         value: String(r.id),
@@ -417,12 +421,13 @@ export async function CadastroPagina({
     const usuarios = opcoesPorFonte["perfis"] ?? [];
     const nomePorId = new Map(usuarios.map((o) => [o.value, o.label]));
     // 0180: sem responsável, vale a primeira pessoa ativa com a função Administrativo
-    const { data: administrativos } = await supabase
+    const { data: administrativos, error: administrativosError } = await supabase
       .from("perfis")
       .select("nome, email")
       .eq("papel", "administrativo")
       .eq("suspenso", false)
       .order("nome");
+    if (administrativosError) throw new Error(`Não foi possível ler os usuários: ${administrativosError.message}`);
     const primeiroAdministrativo = ((administrativos ?? []) as { nome: string | null; email: string | null }[])
       .map((p) => p.nome?.trim() || p.email || "")
       .filter(Boolean)
@@ -441,7 +446,8 @@ export async function CadastroPagina({
   // pré-aprovados que ainda não entraram: só o Administrador lê (RLS) e só ele cria a conta
   let preAprovados: PreAprovadoOpcao[] = [];
   if (podeCadastrarPessoa) {
-    const { data } = await supabase.from("usuarios_pre_aprovados").select("id, nome, email").order("nome");
+    const { data, error } = await supabase.from("usuarios_pre_aprovados").select("id, nome, email").order("nome");
+    if (error) throw new Error(`Não foi possível ler as pessoas pré-aprovadas: ${error.message}`);
     preAprovados = preAprovadosSemConta(data ?? [], emailsComConta);
   }
 

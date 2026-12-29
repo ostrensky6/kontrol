@@ -162,7 +162,7 @@ export default async function PedidoInternoDetalhe({
       .select("id, etapa, tipo, remetente, destinatarios, assunto, referencia, observacao, usuario, criado_em")
       .eq("pedido_interno_id", pedidoId)
       .order("criado_em", { ascending: false })),
-    listarEventos("pedido_interno", pedidoId),
+    listarEventos("pedido_interno", pedidoId, leitura),
     pode("pedido.aprovar"),
     pode("compras.cancelar"),
     pode("recebimento.registrar"),

@@ -193,7 +193,7 @@ export default async function OrcamentoFinalPage({
   const { identidade, aviso: avisoIdentidade } = resolverIdentidadeComAviso(demanda?.instituicao);
   const total = Number(versao.total_final ?? 0);
 
-  const complementos = await carregarComplementosDocumento(supabase, {
+  const complementos = await carregarComplementosDocumento(supabase, leitura, {
     identidade,
     codigosAnalises: [
       ...(snapshot.orcamentos_analises ?? []).flatMap((o) => (o.orcamento_itens ?? []).map((i) => i.codigo_analise)),

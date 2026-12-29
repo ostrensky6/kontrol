@@ -101,7 +101,8 @@ async function lerBase(supabase: SupabaseClient): Promise<LeituraBase> {
         .order("id")
         .range(de, ate),
     ),
-    // janela do "vence em breve": a mesma de v_alertas_estoque (padrão 60 dias)
+    // janela do "vence em breve": a mesma de v_alertas_estoque
+    // leitura-sem-aviso: sem o parâmetro vale o padrão de 60 dias
     supabase.from("parametros").select("chave, valor").eq("chave", "janela_vencimento_dias"),
     // quem nunca teve lote é "Nunca recebido", não "Sem estoque" (19/11/2026)
     lerInsumosJaRecebidos(supabase),

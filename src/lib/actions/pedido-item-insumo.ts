@@ -12,6 +12,7 @@ import {
   nomeNormalizado,
   STATUS_CADASTRA_ITEM_NOVO,
 } from "@/lib/pedido/item-novo";
+import { avisoDeLeitura } from "@/lib/supabase/conferir-leitura";
 import { semLinhasAfetadas } from "@/lib/supabase/escrita";
 import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { createClientUntyped } from "@/lib/supabase/server";
@@ -76,7 +77,7 @@ export async function cadastrarInsumoDoItemPedido(_prev: FormState, formData: Fo
   }
 
   const supabase = await createClientUntyped();
-  const [{ data: pedido }, { data: item }] = await Promise.all([
+  const [pedidoLido, itemLido] = await Promise.all([
     supabase.from("pedidos_internos").select("status").eq("id", pedidoId).maybeSingle(),
     supabase
       .from("pedidos_internos_itens")
@@ -85,6 +86,10 @@ export async function cadastrarInsumoDoItemPedido(_prev: FormState, formData: Fo
       .eq("pedido_interno_id", pedidoId)
       .maybeSingle(),
   ]);
+  const semLeitura = avisoDeLeitura("este item do pedido", pedidoLido, itemLido);
+  if (semLeitura) return { ok: false, message: semLeitura };
+  const { data: pedido } = pedidoLido;
+  const { data: item } = itemLido;
   if (!pedido || !item) return { ok: false, message: "Item não encontrado neste pedido. Atualize a tela." };
   const status = String(pedido.status ?? "");
   if (!STATUS_CADASTRA_ITEM_NOVO.includes(status)) {
@@ -99,7 +104,13 @@ export async function cadastrarInsumoDoItemPedido(_prev: FormState, formData: Fo
   // "Ligar a este": o item passa a apontar para um insumo que já existia
   const ligarA = Number(formData.get("ligar_insumo_id") ?? 0);
   if (ligarA > 0) {
-    const { data: existente } = await supabase.from("insumos").select("id, especificacao, ativo").eq("id", ligarA).maybeSingle();
+    const { data: existente, error } = await supabase
+      .from("insumos")
+      .select("id, especificacao, ativo")
+      .eq("id", ligarA)
+      .maybeSingle();
+    const semInsumo = avisoDeLeitura("o insumo escolhido", { error });
+    if (semInsumo) return { ok: false, message: semInsumo };
     if (!existente || existente.ativo === false) {
       return { ok: false, message: "Esse insumo não está mais ativo no cadastro. Atualize a tela e escolha outro." };
     }

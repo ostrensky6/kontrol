@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { consultaSemResposta } from "@/lib/testing/consulta";
 
 // Contrato da emissão transacional: o TS calcula/valida com a engine autoritativa
 // e a persistência é feita por UMA chamada RPC. (Validação integrada da atomicidade
@@ -24,9 +25,12 @@ const state = {
   inserts: [] as string[],
   updates: [] as string[],
   parametros: [] as { chave: string; valor: number }[],
+  /** tabela cuja leitura não responde */
+  semResposta: null as string | null,
 };
 
 const from = vi.fn((table: string) => {
+  if (table === state.semResposta) return consultaSemResposta();
   if (table === "demandas_propostas") {
     return {
       select: () => ({ eq: () => ({ single: async () => ({ data: state.demanda, error: null }) }) }),
@@ -139,6 +143,7 @@ beforeEach(() => {
   state.demanda = { ...demandaCompleta };
   state.orcamentos = [{ ...orcamentoRevisado }];
   state.projetos = [];
+  state.semResposta = null;
   state.inserts = [];
   state.updates = [];
   // fixture "sem parâmetros": zera também a taxa de incubação (padrão 2%)
@@ -307,6 +312,26 @@ describe("emissão transacional", () => {
   it("falha da RPC retorna erro claro e não confirma emissão", async () => {
     rpc.mockResolvedValueOnce({ data: null, error: { message: "lock timeout" } });
     await expect(emitir()).rejects.toThrow(/erro_emissao=/);
+  });
+
+  // auditoria de 29/12, item 1: a proposta sairia sem os textos, sem a empresa ou com outro preço
+  it.each([
+    "orcamentos",
+    "orcamento_projetos",
+    "parametros",
+    "analises",
+    "empresas_emissoras",
+    "proposta_secoes_padrao",
+  ])("leitura de %s que falha para a emissão, sem gravar nada", async (tabela) => {
+    state.semResposta = tabela;
+    state.demanda = { ...demandaCompleta, instituicao: "ATGC" };
+    state.orcamentos = [{ ...orcamentoRevisado, orcamento_itens: [{ ...orcamentoRevisado.orcamento_itens[0], codigo_analise: "A1" }] }];
+    let destino = "";
+    await emitir().catch((erro: Error) => { destino = decodeURIComponent(erro.message); });
+    expect(destino).toMatch(/erro_emissao=/);
+    expect(destino).toMatch(/tente de novo/i);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(state.inserts).toEqual([]);
   });
 
   it("custo técnico zero bloqueia ANTES da RPC", async () => {

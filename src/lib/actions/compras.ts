@@ -8,6 +8,7 @@ import { pode } from "@/lib/auth/permissao-efetiva";
 import { computarDemandaPlano } from "@/lib/costing/demanda";
 import { unidadeEmEmbalagens } from "@/lib/estoque/tipo-embalagem";
 import { falha, mensagemDoBanco, type EstadoAcao } from "@/lib/erros";
+import { avisoDeLeitura, garantirLeitura } from "@/lib/supabase/conferir-leitura";
 import type { FormState } from "./cadastros";
 import { dataIsoEmDias } from "@/lib/formatters";
 import { COMPRA_ACEITA_FORNECEDOR } from "@/lib/pedido/compra-do-pedido";
@@ -273,7 +274,7 @@ type ClienteServidor = Awaited<ReturnType<typeof createClient>>;
 
 /** Maior prazo de entrega do fornecedor entre os itens da compra (sem itens: fornecedor do cabeçalho). */
 async function prazoFornecedorDaCompra(supabase: ClienteServidor, pedido_id: number): Promise<number | null> {
-  const [{ data: ped }, { data: itens }] = await Promise.all([
+  const [respostaPedido, respostaItens] = await Promise.all([
     supabase
       .from("pedidos_compra")
       .select("fornecedor_id, fornecedores(prazo_medio_dias)")
@@ -284,6 +285,9 @@ async function prazoFornecedorDaCompra(supabase: ClienteServidor, pedido_id: num
       .select("insumos(lead_time_dias, fornecedores!insumos_fornecedor_id_fkey(prazo_medio_dias))")
       .eq("pedido_id", pedido_id),
   ]);
+  garantirLeitura("o prazo de entrega do fornecedor", respostaPedido, respostaItens);
+  const ped = respostaPedido.data;
+  const itens = respostaItens.data;
 
   const prazosItens = (itens ?? [])
     .map((item) => {
@@ -307,12 +311,13 @@ async function prazoFornecedorDaCompra(supabase: ClienteServidor, pedido_id: num
 
 /** Tramitação na universidade/Fundação até o pedido chegar ao fornecedor (Parâmetros, 0130). */
 async function prazoTramitacaoDias(supabase: ClienteServidor): Promise<number> {
-  const { data } = await supabase
+  const parametro = await supabase
     .from("parametros")
     .select("valor")
     .eq("chave", "prazo_tramitacao_compra_dias")
     .maybeSingle();
-  const dias = Number(data?.valor);
+  garantirLeitura("o prazo de tramitação da compra", parametro);
+  const dias = Number(parametro.data?.valor);
   return Number.isFinite(dias) && dias > 0 ? dias : 0;
 }
 
@@ -323,11 +328,16 @@ export async function aprovarPedido(_prev: FormState, formData: FormData): Promi
 
   // A aprovação vem antes da tramitação na universidade: a previsão soma a
   // tramitação ao prazo do fornecedor, como a previsão de reposição (0132).
-  const [prazoFornecedor, tramitacao] = await Promise.all([
-    prazoFornecedorDaCompra(supabase, pedido_id),
-    prazoTramitacaoDias(supabase),
-  ]);
-  const prevista = dataPrevistaPorPrazo((prazoFornecedor ?? 0) + tramitacao);
+  let prevista: string | null;
+  try {
+    const [prazoFornecedor, tramitacao] = await Promise.all([
+      prazoFornecedorDaCompra(supabase, pedido_id),
+      prazoTramitacaoDias(supabase),
+    ]);
+    prevista = dataPrevistaPorPrazo((prazoFornecedor ?? 0) + tramitacao);
+  } catch (erro) {
+    return { ok: false, message: mensagemDoBanco(erro) };
+  }
 
   const { error } = await supabase.rpc("transicionar_pedido_compra", {
     p_pedido_id: pedido_id,
@@ -346,7 +356,12 @@ export async function marcarEnviado(_prev: FormState, formData: FormData): Promi
   const supabase = await createClient();
   // Saiu para o fornecedor: a tramitação acabou e a previsão passa a ser hoje +
   // prazo do fornecedor (0132). Sem prazo cadastrado, fica a data da aprovação.
-  const prevista = dataPrevistaPorPrazo(await prazoFornecedorDaCompra(supabase, pedido_id));
+  let prevista: string | null;
+  try {
+    prevista = dataPrevistaPorPrazo(await prazoFornecedorDaCompra(supabase, pedido_id));
+  } catch (erro) {
+    return { ok: false, message: mensagemDoBanco(erro) };
+  }
   const { error } = await supabase.rpc("transicionar_pedido_compra", {
     p_pedido_id: pedido_id,
     p_status_destino: "enviado",
@@ -430,12 +445,16 @@ export async function receberItemPedido(formData: FormData): Promise<FormState> 
   const u = await usuarioAtual();
   const responsavel = u?.nome ?? u?.email ?? null;
 
-  const { data: item } = await supabase
+  const respostaItem = await supabase
     .from("pedidos_compra_itens")
     .select("insumos(categoria_compra), pedidos_internos_itens(pedido_interno_id)")
     .eq("id", item_id)
     .eq("pedido_id", pedido_id)
     .single();
+  // sem o cadastro do insumo não dá para saber se a validade é obrigatória
+  const semItem = avisoDeLeitura("o item desta compra", respostaItem);
+  if (semItem) return { ok: false, message: semItem };
+  const item = respostaItem.data;
   const insumo = item?.insumos as { categoria_compra: string | null } | null | undefined;
   const pedidoDeOrigem = (item?.pedidos_internos_itens as { pedido_interno_id: number | null } | null | undefined)
     ?.pedido_interno_id;
