@@ -2582,6 +2582,44 @@ export type Database = {
           },
         ]
       }
+      orcamento_respostas_cliente: {
+        Row: {
+          id: number
+          link_id: number
+          mensagem: string | null
+          nome: string
+          orcamento_final_versao_id: number
+          respondido_em: string
+          tipo: string
+        }
+        Insert: {
+          id?: never
+          link_id: number
+          mensagem?: string | null
+          nome: string
+          orcamento_final_versao_id: number
+          respondido_em?: string
+          tipo: string
+        }
+        Update: {
+          id?: never
+          link_id?: number
+          mensagem?: string | null
+          nome?: string
+          orcamento_final_versao_id?: number
+          respondido_em?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orcamento_respostas_cliente_orcamento_final_versao_id_fkey"
+            columns: ["orcamento_final_versao_id"]
+            isOneToOne: false
+            referencedRelation: "orcamento_final_versoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orcamento_projeto_templates: {
         Row: {
           criado_em: string
@@ -5619,6 +5657,10 @@ export type Database = {
           insumo_id: number
           triagem_id: number
         }[]
+      }
+      responder_orcamento_publico: {
+        Args: { p_mensagem?: string; p_nome: string; p_tipo: string; p_token: string }
+        Returns: Json
       }
       salvar_item_orcamento: {
         Args: {

@@ -3,11 +3,12 @@ import { SubmitButton } from "@/components/common/SubmitButton";
 import type { Metadata } from "next";
 import { DocumentoProposta } from "@/components/orcamento/documento/DocumentoProposta";
 import { formatCurrency as brl, formatDate, formatDateTime } from "@/lib/formatters";
-import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { ResponderProposta } from "@/components/orcamento/documento/ResponderProposta";
+import { clienteDoLinkPublico } from "@/lib/orcamento/cliente-link-publico";
 import { montarDocumentoProposta } from "@/lib/orcamento/documento-proposta";
 import { empresaDoSnapshot, empresaPadrao } from "@/lib/orcamento/empresas-emissoras";
 import { resolverIdentidadeComAviso } from "@/lib/orcamento/identidade-institucional";
+import type { RespostaCliente } from "@/lib/orcamento/resposta-cliente";
 import { textosDaVersao } from "@/lib/orcamento/textos-proposta";
 import { entradaDoSnapshot, montarVisaoInterna } from "@/lib/orcamento/visao-interna";
 
@@ -60,6 +61,8 @@ type PayloadPublico = {
   vencida?: boolean;
   aprovado_em: string | null;
   aprovado_por: string | null;
+  /** última resposta do cliente por este link (0202) */
+  resposta?: RespostaCliente | null;
 };
 
 const MENSAGEM_ERRO: Record<string, string> = {
@@ -75,8 +78,7 @@ const MENSAGEM_ERRO: Record<string, string> = {
  */
 async function lerPropostaPublica(token: string): Promise<PayloadPublico | null> {
   try {
-    const supabase =
-      process.env.PLAYWRIGHT_MOCK_SUPABASE === "1" ? await createClient() : createAdminClient();
+    const supabase = await clienteDoLinkPublico();
     const { data, error } = await supabase.rpc("ler_orcamento_publico", { p_token: token });
     if (error) {
       console.error("Leitura do link público falhou:", error.message);
@@ -134,17 +136,19 @@ export default async function AprovacaoPublicaPage({
   const aprovado = Boolean(payload.aprovado_em);
   const vencida = Boolean(payload.vencida) && !aprovado;
   const aprovadaPelaEquipe = !aprovado && payload.versao.status === "aprovado";
+  const recusada = payload.versao.status === "recusado";
+  const resposta = aprovado || aprovadaPelaEquipe ? null : payload.resposta;
 
   return (
     <main className="mx-auto max-w-[230mm] px-3 py-6 font-sans text-foreground sm:px-6 sm:py-8">
       <DocumentoProposta modelo={documento} />
 
       <section
-        aria-label="Aprovação da proposta"
+        aria-label="Resposta à proposta"
         className="no-print mx-auto mt-4 w-full max-w-[210mm] rounded-lg border border-border bg-card p-5 shadow-sm"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold">Aprovação</h2>
+          <h2 className="text-sm font-semibold">Sua resposta</h2>
           <p className="text-sm tabular-nums">
             Valor total <b>{brl(totalFinal)}</b> · válida até {formatDate(payload.versao.valido_ate)}
           </p>
@@ -155,9 +159,24 @@ export default async function AprovacaoPublicaPage({
               {MENSAGEM_ERRO[query.erro] ?? MENSAGEM_ERRO.link_indisponivel}
             </p>
           )}
-          {vencida ? (
+          {resposta && (
+            <div role="status" className="mb-3 rounded-lg bg-muted px-4 py-3 text-sm">
+              <p className="font-medium">
+                {resposta.tipo === "ajuste" ? "Pedido de ajuste enviado" : "Você informou que não vai seguir com a proposta"} em {formatDateTime(resposta.em)}
+              </p>
+              {resposta.mensagem && <p className="mt-0.5 whitespace-pre-wrap text-muted-foreground">{resposta.mensagem}</p>}
+              <p className="mt-1 text-muted-foreground">
+                {resposta.tipo === "ajuste"
+                  ? "A equipe foi avisada e vai responder com uma nova versão ou um esclarecimento."
+                  : recusada
+                    ? "A equipe encerrou esta proposta. Se mudar de ideia, fale com o responsável."
+                    : "A equipe foi avisada. Se mudar de ideia, você ainda pode aprovar abaixo."}
+              </p>
+            </div>
+          )}
+          {recusada ? null : vencida ? (
             <div className="rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning-strong">
-              Esta proposta venceu em {formatDate(payload.versao.valido_ate)} e não pode mais ser aprovada. Peça uma nova versão ao responsável.
+              Esta proposta venceu em {formatDate(payload.versao.valido_ate)} e não pode mais ser aprovada. Peça uma nova versão abaixo ou ao responsável.
             </div>
           ) : aprovadaPelaEquipe ? (
             <div className="rounded-lg bg-leaf-50 px-4 py-3 text-sm text-leaf-800 dark:bg-leaf-950/40 dark:text-leaf-200">
@@ -187,6 +206,10 @@ export default async function AprovacaoPublicaPage({
                 Aprovar proposta
               </SubmitButton>
             </form>
+          )}
+          {!recusada && !aprovado && !aprovadaPelaEquipe && (
+            // vencida ainda aceita o pedido: é como o cliente solicita uma nova versão
+            <ResponderProposta token={token} tipos={vencida ? ["ajuste"] : resposta?.tipo === "recusa" ? ["ajuste"] : ["ajuste", "recusa"]} />
           )}
         </div>
       </section>
