@@ -21,9 +21,12 @@ import {
 } from "@/lib/pedido/chegada-pela-compra";
 import { statusInfo } from "@/components/app/status";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
+import { ComLeituraDeRotulo } from "@/components/estoque/ComLeituraDeRotulo";
 import { novaLeitura } from "@/lib/supabase/leitura";
 
 export const dynamic = "force-dynamic";
+// ler o rótulo pela IA pode levar quase um minuto
+export const maxDuration = 60;
 
 type ItemRaw = {
   id: number;
@@ -266,7 +269,9 @@ export default async function RecebimentoPage() {
               Pedidos: sem dado. A leitura da fila de pedidos não respondeu; recarregue a página antes de concluir que não há nada para receber.
             </p>
           ) : (
-            <RecebimentoItensTable rows={rows} insumos={insumos ?? []} locais={locais} podeEstornar={podeEstornar} />
+            <ComLeituraDeRotulo>
+              <RecebimentoItensTable rows={rows} insumos={insumos ?? []} locais={locais} podeEstornar={podeEstornar} />
+            </ComLeituraDeRotulo>
           )}
         </div>
       </main>

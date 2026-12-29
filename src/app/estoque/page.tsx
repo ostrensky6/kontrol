@@ -37,6 +37,7 @@ import Link from "next/link";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/formatters";
 import { DownloadButton } from "@/components/common/DownloadButton";
 import { HelpLegend, HelpTip } from "@/components/common/HelpTip";
+import { ComLeituraDeRotulo } from "@/components/estoque/ComLeituraDeRotulo";
 import { LotesTable, SaldoTable, type LoteRow, type SaldoRow } from "@/components/estoque/EstoqueTables";
 import { lerTudo } from "@/lib/supabase/ler-tudo";
 import type { Tables } from "@/lib/supabase/database.types";
@@ -48,6 +49,8 @@ import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura } from "@/lib/supabase/leitura";
 
 export const dynamic = "force-dynamic";
+// ler o rótulo pela IA pode levar quase um minuto
+export const maxDuration = 60;
 
 const LOTE_STATUS: Record<string, string> = {
   quarentena: "Quarentena",
@@ -334,12 +337,14 @@ export default async function EstoquePage({
 
         {visao === "saldo" && (
           <div className="mt-4">
-            <SaldoTable
-              rows={saldoRows}
-              podeMovimentar={podeBaixar}
-              entradaInicialInsumoId={entradaInicialInsumoId}
-              filtroInicial={filtroSaldo}
-            />
+            <ComLeituraDeRotulo>
+              <SaldoTable
+                rows={saldoRows}
+                podeMovimentar={podeBaixar}
+                entradaInicialInsumoId={entradaInicialInsumoId}
+                filtroInicial={filtroSaldo}
+              />
+            </ComLeituraDeRotulo>
           </div>
         )}
 
