@@ -37,7 +37,8 @@ import Link from "next/link";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/formatters";
 import { DownloadButton } from "@/components/common/DownloadButton";
 import { HelpLegend, HelpTip } from "@/components/common/HelpTip";
-import { ComLeituraDeRotulo } from "@/components/estoque/ComLeituraDeRotulo";
+import { LeituraDeRotulo } from "@/components/estoque/LerRotuloComIa";
+import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import { LotesTable, SaldoTable, type LoteRow, type SaldoRow } from "@/components/estoque/EstoqueTables";
 import { lerTudo } from "@/lib/supabase/ler-tudo";
 import type { Tables } from "@/lib/supabase/database.types";
@@ -175,6 +176,7 @@ export default async function EstoquePage({
     // o que espera a pessoa no Estoque: lotes em quarentena, códigos lidos sem cadastro e manutenção vencida
     carregarPendencias(),
   ]);
+  const podeLerRotulo = podeBaixar && (await funcaoIaDisponivel("ler_rotulo"));
   const pendencias = pendenciasDe(aguardando.pendencias, PENDENCIAS_DE_ESTOQUE);
 
   const hoje = hojeIso();
@@ -337,14 +339,14 @@ export default async function EstoquePage({
 
         {visao === "saldo" && (
           <div className="mt-4">
-            <ComLeituraDeRotulo>
+            <LeituraDeRotulo ligada={podeLerRotulo}>
               <SaldoTable
                 rows={saldoRows}
                 podeMovimentar={podeBaixar}
                 entradaInicialInsumoId={entradaInicialInsumoId}
                 filtroInicial={filtroSaldo}
               />
-            </ComLeituraDeRotulo>
+            </LeituraDeRotulo>
           </div>
         )}
 

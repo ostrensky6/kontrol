@@ -13,6 +13,7 @@ import { FormComMensagem } from "@/components/pedido/FormComMensagem";
 import { nomeEmbalagem } from "@/lib/estoque/tipo-embalagem";
 import { formatCurrency as brl, formatNumber as fmt } from "@/lib/formatters";
 import { funcaoIaDisponivel } from "@/lib/ia/servidor";
+import { LeituraDeRotulo } from "@/components/estoque/LerRotuloComIa";
 import {
   type PedidoInternoItem,
   catalogoComVinculoAtual,
@@ -92,6 +93,7 @@ export async function PedidoItens({
   const etapaDeItemNovo = STATUS_CADASTRA_ITEM_NOVO.includes(String(pedido.status));
   const podeLerComIa =
     podeCadastrarInsumo && etapaDeItemNovo && linhas.some(ehItemNovo) && (await funcaoIaDisponivel("cadastrar_insumo"));
+  const podeLerRotulo = chegadasCompra.size > 0 && (await funcaoIaDisponivel("ler_rotulo"));
   // 0188: na ordem nova, o cadastro vem antes da aprovação financeira
   const marcoItemNovo = pedidoDoFluxoNovo(pedido) ? "antes da aprovação financeira" : "antes de formalizar";
   return (
@@ -176,34 +178,36 @@ export async function PedidoItens({
                   {item.outros_fornecedores ? <span className="block text-xs">Outros: {item.outros_fornecedores}</span> : null}
                 </TableCell>
                 <TableCell>
-                  <ItemRecebimentoCell
-                    item={{
-                      id: item.id,
-                      pedidoId,
-                      especificacao: item.especificacao,
-                      quantidade: Number(item.quantidade),
-                      quantidadeRecebida: item.quantidade_recebida,
-                      compraFormalId: compraFormal?.id ?? null,
-                      unidade: item.unidade ?? item.insumos?.unidade ?? null,
-                    }}
-                    semCompra={aguardandoChegada && !compraFormal && podeRegistrarRecebimento}
-                    podeEstornar={podeEstornar}
-                    chegadaPelaCompra={chegadaDoItem(chegadasCompra, item.id, locais)}
-                    recebidoEm={item.recebido_em}
-                    recebidoPor={item.recebido_por}
-                    recebimentos={(item.pedidos_internos_item_recebimentos ?? [])
-                      .map((recebimento) => ({
-                        id: recebimento.id,
-                        loteId: recebimento.lote_id,
-                        quantidade: Number(recebimento.quantidade),
-                        codigoLote: recebimento.codigo_lote,
-                        fornecedor: recebimento.fornecedor,
-                        validade: recebimento.validade,
-                        responsavel: recebimento.responsavel,
-                        recebidoEm: recebimento.recebido_em,
-                      }))
-                      .sort((a, b) => Date.parse(b.recebidoEm) - Date.parse(a.recebidoEm))}
-                  />
+                  <LeituraDeRotulo ligada={podeLerRotulo}>
+                    <ItemRecebimentoCell
+                      item={{
+                        id: item.id,
+                        pedidoId,
+                        especificacao: item.especificacao,
+                        quantidade: Number(item.quantidade),
+                        quantidadeRecebida: item.quantidade_recebida,
+                        compraFormalId: compraFormal?.id ?? null,
+                        unidade: item.unidade ?? item.insumos?.unidade ?? null,
+                      }}
+                      semCompra={aguardandoChegada && !compraFormal && podeRegistrarRecebimento}
+                      podeEstornar={podeEstornar}
+                      chegadaPelaCompra={chegadaDoItem(chegadasCompra, item.id, locais)}
+                      recebidoEm={item.recebido_em}
+                      recebidoPor={item.recebido_por}
+                      recebimentos={(item.pedidos_internos_item_recebimentos ?? [])
+                        .map((recebimento) => ({
+                          id: recebimento.id,
+                          loteId: recebimento.lote_id,
+                          quantidade: Number(recebimento.quantidade),
+                          codigoLote: recebimento.codigo_lote,
+                          fornecedor: recebimento.fornecedor,
+                          validade: recebimento.validade,
+                          responsavel: recebimento.responsavel,
+                          recebidoEm: recebimento.recebido_em,
+                        }))
+                        .sort((a, b) => Date.parse(b.recebidoEm) - Date.parse(a.recebidoEm))}
+                    />
+                  </LeituraDeRotulo>
                   {item.lote_id && (
                     <Link href={`/estoque/lotes/${item.lote_id}`} className="mt-1 block text-xs text-primary hover:underline">
                       Lote #{item.lote_id}

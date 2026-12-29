@@ -43,7 +43,6 @@ import {
   type PedidoInternoStatus,
 } from "@/lib/pedido/status";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
-import { ComLeituraDeRotulo } from "@/components/estoque/ComLeituraDeRotulo";
 import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
 import {
   type FornecedorRaw,
@@ -550,35 +549,33 @@ export default async function PedidoInternoDetalhe({
           />
         )}
 
-        <ComLeituraDeRotulo>
-          <PedidoItens
-            total={total}
-            podeEditarItens={podeEditarItens}
-            linhas={linhas}
-            equivalentes={equivalentes}
-            pedidoId={pedidoId}
-            compraFormal={compraFormal}
-            chegadasCompra={chegadasCompra}
-            locais={((locais ?? []) as { id: number; nome: string | null }[]).map((local) => ({
-              id: Number(local.id),
-              nome: local.nome ?? `Local #${local.id}`,
-            }))}
-            catalogoItens={catalogoItens}
-            aguardandoChegada={aguardandoChegada}
-            podeRegistrarRecebimento={podeRegistrarRecebimento}
-            podeEstornar={podeEstornar}
-            fornecedoresPedido={fornecedoresPedido}
-            editavel={editavel}
-            pendencias={pendencias}
-            avisoReenvio={avisoReenvio}
-            pedido={pedido}
-            podeGerir={podeGerir}
-            podeCancelar={podeCancelar}
-            rascunhoCompleto={rascunhoCompleto}
-            travaEnvio={travaEnvio}
-            podeCadastrarInsumo={podeCadastrarInsumo}
-          />
-        </ComLeituraDeRotulo>
+        <PedidoItens
+          total={total}
+          podeEditarItens={podeEditarItens}
+          linhas={linhas}
+          equivalentes={equivalentes}
+          pedidoId={pedidoId}
+          compraFormal={compraFormal}
+          chegadasCompra={chegadasCompra}
+          locais={((locais ?? []) as { id: number; nome: string | null }[]).map((local) => ({
+            id: Number(local.id),
+            nome: local.nome ?? `Local #${local.id}`,
+          }))}
+          catalogoItens={catalogoItens}
+          aguardandoChegada={aguardandoChegada}
+          podeRegistrarRecebimento={podeRegistrarRecebimento}
+          podeEstornar={podeEstornar}
+          fornecedoresPedido={fornecedoresPedido}
+          editavel={editavel}
+          pendencias={pendencias}
+          avisoReenvio={avisoReenvio}
+          pedido={pedido}
+          podeGerir={podeGerir}
+          podeCancelar={podeCancelar}
+          rascunhoCompleto={rascunhoCompleto}
+          travaEnvio={travaEnvio}
+          podeCadastrarInsumo={podeCadastrarInsumo}
+        />
 
         <section className="mt-4 grid items-start gap-4 lg:grid-cols-2">
           <PedidoDocumentos
