@@ -405,7 +405,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
       {
         titulo: "Base patrimonial: planilha, importação e exportação",
         itens: [
-          "Em Estoque → Equipamentos → Unidades, 'Baixar modelo' traz a planilha padrão com 17 campos. Os marcados com * são obrigatórios: código patrimonial, bem, proprietário, projeto, local de uso, início do uso e evidência ou protocolo.",
+          "Em Estoque → Equipamentos → Unidades, 'Baixar modelo' traz a planilha padrão com 17 campos. Os marcados com * são obrigatórios: código patrimonial, bem, proprietário, projeto, local de uso, início do uso e evidência ou protocolo. Na importação, só o projeto pode ficar em branco: o bem entra com o projeto 'A definir', e o filtro 'Projeto a definir' mostra quais faltam.",
           "'Importar planilha' só confere ao escolher o arquivo: mostra quantos bens são novos, quais já estão no Kontrol, as linhas com erro e os possíveis repetidos. Nada é gravado antes do clique em Importar, e a linha com erro fica de fora.",
           "Bem que já está no Kontrol só muda se você marcar a opção de atualizar. Célula vazia mantém o que está cadastrado.",
           "O código patrimonial não se repete. Código parecido, mesma série ou mesmo bem na mesma nota aparecem como aviso, para a pessoa decidir.",

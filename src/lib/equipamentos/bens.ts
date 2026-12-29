@@ -410,15 +410,19 @@ const VALOR_MAXIMO = 9_999_999_999.99;
  * preenchidos. No que já estava incompleto (cadastrado antes da planilha
  * padrão) dá para completar aos poucos: só não se apaga um obrigatório que já
  * tinha valor. O que ainda falta volta em `faltam`.
+ *
+ * `semProjeto`: na importação, o bem novo pode entrar com o projeto a definir. A
+ * pessoa escolhe depois na lista de projetos, aqui ou no Prumo.
  */
 export function validarFicha(
   ficha: FichaBem,
-  { hoje, anterior = null }: { hoje: string; anterior?: FichaBem | null },
+  { hoje, anterior = null, semProjeto = false }: { hoje: string; anterior?: FichaBem | null; semProjeto?: boolean },
 ): { erros: ErroCampo[]; avisos: string[]; faltam: CampoBem[] } {
   const erros: ErroCampo[] = [];
   const avisos: string[] = [];
   const faltam = camposFaltantes(ficha);
   const jaFaltavam = new Set(anterior ? camposFaltantes(anterior).map((campo) => campo.chave) : []);
+  if (semProjeto && !anterior) jaFaltavam.add("projeto");
   for (const campo of faltam) {
     if (!jaFaltavam.has(campo.chave)) erros.push({ campo: campo.chave, mensagem: "campo obrigatório" });
   }

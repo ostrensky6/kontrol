@@ -136,6 +136,16 @@ describe("validação da ficha", () => {
     ]);
   });
 
+  it("só a importação aceita bem novo sem projeto", () => {
+    const ficha: FichaBem = { ...COMPLETA, projeto_id: null };
+    expect(campos(validarFicha(ficha, { hoje: HOJE }).erros)).toEqual(["projeto"]);
+    const importada = validarFicha(ficha, { hoje: HOJE, semProjeto: true });
+    expect(importada.erros).toEqual([]);
+    expect(importada.faltam.map((campo) => campo.chave)).toEqual(["projeto"]);
+    // quem já tinha projeto não o perde
+    expect(campos(validarFicha(ficha, { hoje: HOJE, anterior: COMPLETA, semProjeto: true }).erros)).toEqual(["projeto"]);
+  });
+
   it("bem antigo incompleto pode ser completado aos poucos, sem apagar o que já tinha", () => {
     const anterior: FichaBem = { ...FICHA_VAZIA, codigo_patrimonio: "PAT-1", bem: "Centrífuga" };
     const parcial = validarFicha({ ...anterior, patrimonio_de: "ATGC" }, { hoje: HOJE, anterior });
