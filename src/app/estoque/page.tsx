@@ -175,7 +175,7 @@ export default async function EstoquePage({
     // o que espera a pessoa no Estoque: lotes em quarentena, códigos lidos sem cadastro e manutenção vencida
     carregarPendencias(),
   ]);
-  const pendencias = pendenciasDe(aguardando, PENDENCIAS_DE_ESTOQUE);
+  const pendencias = pendenciasDe(aguardando.pendencias, PENDENCIAS_DE_ESTOQUE);
 
   const hoje = hojeIso();
   const origemEstornoComprovada = !vinculosCompraError && !vinculosInternosError;
@@ -299,7 +299,7 @@ export default async function EstoquePage({
           }
         />
 
-        <AguardandoVoceLinha pendencias={pendencias} className="mt-3" />
+        <AguardandoVoceLinha pendencias={pendencias} incompleto={aguardando.incompleto} className="mt-3" />
 
         {visao !== "consumo" && (
         <nav aria-label="O que mostrar do estoque" className="mt-2 flex flex-wrap gap-2 border-b border-border pb-3">

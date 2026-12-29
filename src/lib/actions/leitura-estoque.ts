@@ -15,6 +15,7 @@ import {
   mensagemConflitos,
   sincronizarCodigosInsumo,
 } from "@/lib/scanner/vinculos-codigo";
+import { garantirLeitura } from "@/lib/supabase/conferir-leitura";
 import { createClientUntyped } from "@/lib/supabase/server";
 
 /**
@@ -98,7 +99,8 @@ function primeiro<T>(valor: T | T[] | null | undefined): T | null {
 }
 
 async function insumoAtivo(supabase: Supabase, insumoId: number) {
-  const { data } = await supabase.from("insumos").select("ativo").eq("id", insumoId).maybeSingle();
+  const { data, error } = await supabase.from("insumos").select("ativo").eq("id", insumoId).maybeSingle();
+  garantirLeitura("o cadastro deste insumo", { error });
   return (data as { ativo?: boolean } | null)?.ativo === true;
 }
 
@@ -156,7 +158,8 @@ async function insumoDoCodigo(
   if (!tipo || !id) return { insumoId: null, outroCadastro: null };
   if (tipo === "insumo") return { insumoId: Number(id), outroCadastro: null };
   if (tipo === "lote") {
-    const { data } = await supabase.from("lotes_estoque").select("insumo_id").eq("id", id).maybeSingle();
+    const { data, error } = await supabase.from("lotes_estoque").select("insumo_id").eq("id", id).maybeSingle();
+    garantirLeitura("este lote", { error });
     const insumoId = Number((data as { insumo_id?: number } | null)?.insumo_id);
     return Number.isInteger(insumoId) && insumoId > 0
       ? { insumoId, outroCadastro: null }
@@ -171,7 +174,7 @@ async function insumoDoCodigo(
 }
 
 async function carregarInsumoLeitura(supabase: Supabase, insumoId: number): Promise<InsumoLeitura | null> {
-  const [{ data: saldo }, { data: lotesRaw, error: lotesError }, { data: reservasRaw, error: reservasError }, { data: itensRaw }] = await Promise.all([
+  const [saldoLido, lotesLidos, reservasLidas, itensLidos] = await Promise.all([
     supabase
       .from("v_estoque_saldo")
       .select("insumo_id, especificacao, unidade, em_maos, unidade_saldo, modelo_quantidade")
@@ -194,7 +197,12 @@ async function carregarInsumoLeitura(supabase: Supabase, insumoId: number): Prom
       .eq("insumo_id", insumoId)
       .in("pedidos_compra.status", ["aprovado", "enviado", "em_transito"]),
   ]);
-  const s = saldo as {
+  // lote, reserva ou compra não lidos não podem virar "sem lote", "nada reservado" ou "sem pedido aberto"
+  garantirLeitura("o saldo deste insumo", saldoLido, lotesLidos, reservasLidas, itensLidos);
+  const { data: lotesRaw } = lotesLidos;
+  const { data: reservasRaw } = reservasLidas;
+  const { data: itensRaw } = itensLidos;
+  const s = saldoLido.data as {
     insumo_id: number;
     especificacao: string | null;
     unidade: string | null;
@@ -203,10 +211,7 @@ async function carregarInsumoLeitura(supabase: Supabase, insumoId: number): Prom
     modelo_quantidade: string | null;
   } | null;
   if (!s?.insumo_id) return null;
-  // lote ou reserva não lidos não podem virar "sem lote" / "nada reservado"
-  if (lotesError || reservasError) {
-    throw new Error(`Não foi possível ler lotes e reservas do insumo: ${(lotesError ?? reservasError)!.message}`);
-  }
+
 
   const modelo = s.modelo_quantidade === "EMBALAGEM_FECHADA" ? "EMBALAGEM_FECHADA" : "LEGADO";
   const reservado = new Map<number, number>();

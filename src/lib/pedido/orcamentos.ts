@@ -82,6 +82,7 @@ export function normalizarOrcamentos(data: unknown): Orcamento[] {
 
 /** Lê os orçamentos do pedido; null quando não deu para ler (a tela não inventa "zero"). */
 export async function lerOrcamentos(supabase: Cliente, pedidoId: number): Promise<Orcamento[] | null> {
+  // leitura-sem-aviso: o erro é lido e devolvido como null (a guarda não enxerga por causa do "as")
   const { data, error } = await (supabase.from("pedidos_internos_cotacoes") as Tabela)
     .select(
       "id, fornecedor_id, fornecedor_nome, valor_total, prazo_entrega_dias, validade, condicoes, anexo_id, escolhida, escolhida_por, escolhida_em, justificativa_escolha, registrada_por, registrada_em",

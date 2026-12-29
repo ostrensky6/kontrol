@@ -22,6 +22,7 @@ import { exigirPapelOrcamento } from "@/lib/orcamento/governanca";
 import { recusaSemPermissao } from "@/lib/orcamento/permissao-acao";
 import { moduloBloqueadoParaEdicao } from "@/lib/orcamento/ciclo-vida-modulo";
 import { falha, mensagemDoBanco, sucesso, type EstadoAcao } from "@/lib/erros";
+import { avisoDeLeitura, garantirLeitura } from "@/lib/supabase/conferir-leitura";
 import { garantirEscrita } from "@/lib/supabase/escrita";
 import { hojeIso } from "@/lib/formatters";
 
@@ -53,12 +54,14 @@ function revalidarEtapaProjeto(demandaId: number | null | undefined) {
 }
 
 async function carregarProjeto(supabase: Supabase, orcamentoProjetoId: number) {
-  const { data } = await supabase
+  const resposta = await supabase
     .from("orcamento_projetos")
     .select("status, demanda_id, project_months")
     .eq("id", orcamentoProjetoId)
     .single();
-  return (data ?? null) as ProjetoCarregado | null;
+  // sem a situação não dá para saber se os custos já foram revisados ou enviados
+  garantirLeitura("a situação deste orçamento", resposta);
+  return (resposta.data ?? null) as ProjetoCarregado | null;
 }
 
 /** Demanda do projeto: a do banco prevalece; o campo do formulário é só reserva. */
@@ -151,12 +154,13 @@ function categoriaInstitucionalPorRubrica(rubrica: string) {
 async function carregarCliente(clienteId: number | null) {
   if (!clienteId) return null;
   const supabase = await createClient();
-  const { data } = await supabase
+  const cliente = await supabase
     .from("clientes")
     .select("nome, cnpj, contato, email, telefone")
     .eq("id", clienteId)
     .single();
-  return data;
+  garantirLeitura("os dados do cliente", cliente);
+  return cliente.data;
 }
 
 export async function criarOrcamentoProjeto(formData: FormData) {
@@ -172,12 +176,13 @@ export async function criarOrcamentoProjeto(formData: FormData) {
 
   let projeto: { nome: string; cliente_id: number | null } | null = null;
   if (projetoId) {
-    const { data } = await supabase
+    const vinculado = await supabase
       .from("projetos")
       .select("nome, cliente_id")
       .eq("id", projetoId)
       .single();
-    projeto = data;
+    garantirLeitura("o projeto escolhido", vinculado);
+    projeto = vinculado.data;
   }
 
   const clienteId = projeto?.cliente_id ?? null;
@@ -211,11 +216,13 @@ export async function salvarOrcamentoProjeto(formData: FormData) {
   const projetoId = formData.get("projeto_id") ? Number(formData.get("projeto_id")) : null;
   const clienteId = formData.get("cliente_id") ? Number(formData.get("cliente_id")) : null;
   const cliente = await carregarCliente(clienteId);
-  const { data: anterior } = await supabase
+  const respostaAnterior = await supabase
     .from("orcamento_projetos")
     .select("status, demanda_id")
     .eq("id", id)
     .single();
+  garantirLeitura("a situação deste orçamento", respostaAnterior);
+  const anterior = respostaAnterior.data;
 
   const novoStatus = texto(formData, "status") || "rascunho";
   const patch = {
@@ -373,13 +380,15 @@ async function atualizarCustoProjetoInterno(formData: FormData) {
 
   const supabase = await createClient();
   const projeto = await assegurarProjetoEditavel(supabase, id);
-  const { data: linha } = await supabase
+  const linha = await supabase
     .from("orcamento_projeto_custos")
     .select("rubrica, descricao, unidade, catalogo_item_id")
     .eq("id", itemId)
     .eq("orcamento_projeto_id", id)
     .single();
-  const atual = (linha ?? {}) as { rubrica?: string | null; descricao?: string; unidade?: string | null; catalogo_item_id?: string | null };
+  // sem a linha atual a rubrica pareceria trocada, e os meses marcados seriam apagados
+  garantirLeitura("este item de custo", linha);
+  const atual = (linha.data ?? {}) as { rubrica?: string | null; descricao?: string; unidade?: string | null; catalogo_item_id?: string | null };
   const trocaRubrica = Boolean(rubricaNova) && (atual.rubrica ?? "OU") !== rubricaNova;
   const trocaIdentidade =
     Boolean(atual.catalogo_item_id) && (!mesmoTexto(atual.descricao, descricao) || !mesmoTexto(atual.unidade, unidade));
@@ -500,12 +509,13 @@ async function concluirRevisaoCustosProjetoInterno(formData: FormData): Promise<
   if (!id) throw new Error("Orçamento de projeto não informado.");
 
   const supabase = await createClient();
-  const { data: projeto } = await supabase
+  const projeto = await supabase
     .from("orcamento_projetos")
     .select("status, demanda_id, projeto_sem_custo_justificativa, orcamento_projeto_custos(id), orcamento_projeto_analises(id)")
     .eq("id", id)
     .single();
-  const atual = projeto as (ProjetoCarregado & {
+  garantirLeitura("os custos deste orçamento", projeto);
+  const atual = projeto.data as (ProjetoCarregado & {
     projeto_sem_custo_justificativa?: string | null;
     orcamento_projeto_custos?: unknown[] | null;
     orcamento_projeto_analises?: unknown[] | null;
@@ -629,6 +639,14 @@ async function salvarViagensProjetoInterno(formData: FormData) {
 
   const supabase = await createClient();
   const projeto = await assegurarProjetoEditavel(supabase, id);
+  // lidas antes de gravar: sem elas os parâmetros mudariam e as quantidades ficariam as antigas
+  const linhasViagem = await supabase
+    .from("orcamento_projeto_custos")
+    .select("id, descricao, categoria, catalogo_item_id")
+    .eq("orcamento_projeto_id", id)
+    .eq("rubrica", "VD");
+  garantirLeitura("as despesas de viagem", linhasViagem);
+  const vdItens = linhasViagem.data;
   const { data: inputsGravados, error: inputsError } = await supabase
     .from("orcamento_projetos")
     .update({ travel_inputs: inputs as unknown as Json })
@@ -637,11 +655,6 @@ async function salvarViagensProjetoInterno(formData: FormData) {
   garantirEscrita(inputsError, inputsGravados, "Os parâmetros de viagem não foram salvos.");
 
   // Recalcula a quantidade das linhas VD automatizáveis a partir dos parâmetros.
-  const { data: vdItens } = await supabase
-    .from("orcamento_projeto_custos")
-    .select("id, descricao, categoria, catalogo_item_id")
-    .eq("orcamento_projeto_id", id)
-    .eq("rubrica", "VD");
   for (const item of vdItens ?? []) {
     const despesa = classificarDespesaViagem(item.descricao, item.categoria);
     const quantidade = calcularQuantidadeViagem(despesa, inputs);
@@ -870,7 +883,7 @@ export async function criarLinkPublico(_estado: EstadoLink, formData: FormData):
     return falha("Link de aprovação só existe para proposta emitida ou enviada, ainda não aprovada.");
   }
   // Módulo de projeto ativo, quando houver (o link também vale sem ele — 0126).
-  const { data: projeto } = await supabase
+  const { data: projeto, error: projetoError } = await supabase
     .from("orcamento_projetos")
     .select("id")
     .eq("demanda_id", versao.demanda_id)
@@ -878,6 +891,8 @@ export async function criarLinkPublico(_estado: EstadoLink, formData: FormData):
     .order("id", { ascending: false })
     .limit(1)
     .maybeSingle();
+  const semProjeto = avisoDeLeitura("os custos desta proposta", { error: projetoError });
+  if (semProjeto) return falha(semProjeto);
 
   const token = randomBytes(24).toString("base64url");
   const { error } = await supabase.from("orcamento_projeto_links").insert({
@@ -961,19 +976,24 @@ export async function salvarComoTemplate(formData: FormData): Promise<EstadoAcao
     if (!id || !nome) return falha("Dê um nome ao modelo.");
 
     const supabase = await createClient();
-    const { data: orc } = await supabase
+    const respostaOrc = await supabase
       .from("orcamento_projetos")
       .select(
         "demanda_id, project_months, impostos_legacy, incubacao, reserva, investimentos, lucro, margem_lucro, impostos, travel_inputs",
       )
       .eq("id", id)
       .single();
-    if (!orc) return falha("Orçamento de projeto não encontrado.");
+    const orc = respostaOrc.data;
+    if (!orc) return falha(avisoDeLeitura("este orçamento", respostaOrc) ?? "Orçamento de projeto não encontrado.");
 
-    const { data: custos } = await supabase
+    const respostaCustos = await supabase
       .from("orcamento_projeto_custos")
       .select("categoria, etapa, atividade, entrega, categoria_institucional, nomenclatura_origem, rubrica, descricao, quantidade, unidade, custo_unitario, preco_unitario, meses_selecionados, catalogo_item_id")
       .eq("orcamento_projeto_id", id);
+    // o modelo sairia sem itens
+    const semCustos = avisoDeLeitura("os custos deste orçamento", respostaCustos);
+    if (semCustos) return falha(semCustos);
+    const custos = respostaCustos.data;
 
     const parametros: ParametrosTemplate = {
       project_months: Number(orc.project_months ?? 12),
@@ -1010,11 +1030,12 @@ export async function excluirTemplate(formData: FormData) {
   if (!templateId) return;
   await exigirPapelOrcamento("gerir_modelos");
   const supabase = await createClient();
-  const { data: template } = await supabase
+  const { data: template, error: templateError } = await supabase
     .from("orcamento_projeto_templates")
     .select("nome, descricao")
     .eq("id", templateId)
     .single();
+  garantirLeitura("este modelo", { error: templateError });
   if (!template) return;
   const nome = template.nome.startsWith("[ARQUIVADO]")
     ? template.nome
@@ -1039,11 +1060,12 @@ export async function duplicarTemplateProjeto(formData: FormData) {
   if (!templateId) return;
   await exigirPapelOrcamento("gerir_modelos");
   const supabase = await createClient();
-  const { data: template } = await supabase
+  const { data: template, error: templateError } = await supabase
     .from("orcamento_projeto_templates")
     .select("nome, descricao, itens, parametros, origem")
     .eq("id", templateId)
     .single();
+  garantirLeitura("este modelo", { error: templateError });
   if (!template) return;
   const nomeBase = template.nome.replace(/^\[ARQUIVADO\]\s*/i, "");
   const { data: novo, error } = await supabase.from("orcamento_projeto_templates").insert({

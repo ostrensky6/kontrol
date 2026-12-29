@@ -25,12 +25,13 @@ export async function GET(
   }
 
   const supabase = await createClientUntyped();
-  const { data: anexo } = await supabase
+  const { data: anexo, error: anexoError } = await supabase
     .from("pedidos_internos_anexos")
     .select("storage_bucket, storage_path, arquivo_nome")
     .eq("id", anexoNumero)
     .eq("pedido_interno_id", pedidoId)
     .maybeSingle();
+  if (anexoError) return textoSimples("Não foi possível abrir o arquivo agora. Volte ao pedido e tente de novo.", 502);
   const linha = anexo as { storage_bucket: string | null; storage_path: string | null; arquivo_nome: string | null } | null;
   if (!linha?.storage_bucket || !linha.storage_path) {
     return textoSimples("Documento não encontrado, ou seu perfil não pode abri-lo.", 404);

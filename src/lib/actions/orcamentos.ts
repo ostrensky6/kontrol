@@ -18,6 +18,7 @@ import { exigirPapelOrcamento } from "@/lib/orcamento/governanca";
 import { recusaSemPermissao } from "@/lib/orcamento/permissao-acao";
 import { moduloBloqueadoParaEdicao } from "@/lib/orcamento/ciclo-vida-modulo";
 import { falha, mensagemDoBanco, sucesso, type EstadoAcao } from "@/lib/erros";
+import { avisoDeLeitura } from "@/lib/supabase/conferir-leitura";
 import { semLinhasAfetadas } from "@/lib/supabase/escrita";
 import { registrarEvento } from "./eventos";
 
@@ -99,16 +100,18 @@ async function atualizarOperacionalLaboratorio(
   id: number,
   statusDocumento?: string | null,
 ) {
-  const [{ data: orc }, { data: itens }] = await Promise.all([
+  const [orc, itens] = await Promise.all([
     supabase.from("orcamentos").select("status").eq("id", id).single(),
     supabase
       .from("orcamento_itens")
       .select("id")
       .eq("orcamento_id", id),
   ]);
+  const semLeitura = avisoDeLeitura("o andamento deste orçamento", orc, itens);
+  if (semLeitura) return { error: { message: semLeitura } };
   const status = statusOperacionalLaboratorio({
-    statusDocumento: statusDocumento ?? orc?.status,
-    quantidadeItens: itens?.length ?? 0,
+    statusDocumento: statusDocumento ?? orc.data?.status,
+    quantidadeItens: itens.data?.length ?? 0,
   });
   const { data: gravado, error } = await supabase.from("orcamentos").update({
     status_operacional: status,
@@ -142,11 +145,14 @@ export async function salvarCabecalho(_estado: EstadoAcao, formData: FormData): 
 
   // se vinculado a um cliente cadastrado, o documento reflete o cadastro
   if (cliente_id) {
-    const { data: c } = await supabase
+    const cliente = await supabase
       .from("clientes")
       .select("nome, cnpj, endereco, contato, email, telefone")
       .eq("id", cliente_id)
       .single();
+    const semCliente = avisoDeLeitura("os dados do cliente", cliente);
+    if (semCliente) return falha(semCliente);
+    const c = cliente.data;
     if (c) {
       cliente_nome = c.nome;
       cliente_cnpj = c.cnpj;
@@ -579,12 +585,12 @@ export async function cancelarOrcamento(_estado: EstadoAcao, formData: FormData)
   const recusa = await recusaSemPermissao("cancelar_documento");
   if (recusa) return recusa;
   const supabase = await createClient();
-  const { data: atual } = await supabase
+  const { data: atual, error: atualError } = await supabase
     .from("orcamentos")
     .select("status")
     .eq("id", id)
     .single();
-  if (!atual) return falha("Orçamento não encontrado.");
+  if (!atual) return falha(avisoDeLeitura("este orçamento", { error: atualError }) ?? "Orçamento não encontrado.");
 
   const jaCancelado = atual.status === "cancelado";
   if (!jaCancelado) {

@@ -60,7 +60,7 @@ export default async function ComprasVisaoGeralPage({
   ]);
   // leitura que falha não vira "nenhum pedido": a tela diz que não conseguiu ler
   if (pedidosResp.error) throw new Error(`Não foi possível ler os pedidos: ${pedidosResp.error.message}`);
-  const pendencias = pendenciasDe(aguardando, PENDENCIAS_DE_COMPRAS);
+  const pendencias = pendenciasDe(aguardando.pendencias, PENDENCIAS_DE_COMPRAS);
 
   const etapas = ((pedidosResp.data ?? []) as PedidoResumoDb[]).map((p) => etapaDoPedido(p));
   const porEtapa = Object.fromEntries(
@@ -108,6 +108,7 @@ export default async function ComprasVisaoGeralPage({
 
         <AguardandoVoce
           pendencias={pendencias}
+          incompleto={aguardando.incompleto}
           destaque
           vazio="Nada esperando a sua ação em Compras agora. Quando um pedido ou uma compra depender de você, aparece aqui."
           ajuda="O que depende de você em Compras: pedidos para aprovar, autorizar, cotar ou pagar e compras para aprovar ou receber."

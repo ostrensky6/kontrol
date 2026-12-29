@@ -6,6 +6,7 @@ import { z } from "zod";
 import { usuarioAtual } from "@/lib/auth/roles";
 import { createClientUntyped } from "@/lib/supabase/server";
 import { mensagemDoBanco } from "@/lib/erros";
+import { garantirLeitura } from "@/lib/supabase/conferir-leitura";
 import { semLinhasAfetadas } from "@/lib/supabase/escrita";
 import { normalizarCodigo } from "@/lib/scanner/identificadores";
 import {
@@ -80,12 +81,13 @@ async function carregarTriagemPendente(
   supabase: Awaited<ReturnType<typeof createClientUntyped>>,
   triagemId: number,
 ): Promise<TriagemPendente | null> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("cadastros_triagem")
     .select("id, codigo, codigo_normalizado, formato")
     .eq("id", triagemId)
     .in("status", ["pendente", "em_analise"])
     .maybeSingle();
+  garantirLeitura("este código da triagem", { error });
 
   return data as TriagemPendente | null;
 }
@@ -95,11 +97,12 @@ async function entidadeExiste(
   tipo: TipoResolucaoTriagem,
   id: number,
 ) {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from(TABELAS_RESOLUCAO[tipo])
     .select("id")
     .eq("id", id)
     .maybeSingle();
+  garantirLeitura("o item escolhido", { error });
 
   return Boolean(data);
 }
@@ -118,16 +121,19 @@ async function vincularCodigoTriagem(args: {
   const codigo = ehCodigoKontrol ? args.triagem.codigo : chaveCodigoBarras(args.triagem.codigo);
   const codigoNormalizado = ehCodigoKontrol ? normalizarCodigo(args.triagem.codigo) : codigo;
   let identificadorCriadoId: number | null = null;
-  const existente = ehCodigoKontrol
-    ? ((
-        await args.supabase
-          .from("identificadores")
-          .select("id, entidade_tipo, entidade_id")
-          .eq("codigo_normalizado", codigoNormalizado)
-          .eq("ativo", true)
-          .maybeSingle()
-      ).data as { entidade_tipo: string; entidade_id: number } | null)
-    : await buscarIdentificadorAtivo(args.supabase, args.triagem.codigo);
+  let existente: { entidade_tipo: string; entidade_id: number } | null;
+  if (ehCodigoKontrol) {
+    const { data, error } = await args.supabase
+      .from("identificadores")
+      .select("id, entidade_tipo, entidade_id")
+      .eq("codigo_normalizado", codigoNormalizado)
+      .eq("ativo", true)
+      .maybeSingle();
+    garantirLeitura("os códigos de barras", { error });
+    existente = data as { entidade_tipo: string; entidade_id: number } | null;
+  } else {
+    existente = await buscarIdentificadorAtivo(args.supabase, args.triagem.codigo);
+  }
 
   if (existente) {
     const mesmoDestino =
@@ -222,12 +228,14 @@ export async function criarTriagemCodigoDesconhecido(
   try {
     const usuario = await usuarioAtual();
     const supabase = await createClientUntyped();
-    const { data: existente } = await supabase
+    const { data: existente, error: existenteError } = await supabase
       .from("cadastros_triagem")
       .select("id")
       .eq("codigo_normalizado", triagem.codigoNormalizado)
       .in("status", ["pendente", "em_analise"])
       .maybeSingle();
+
+    garantirLeitura("a triagem de códigos", { error: existenteError });
 
     if (existente?.id) {
       destino = "existente";
@@ -280,21 +288,25 @@ export async function resolverTriagemComEntidadeExistente(
 
   const supabase = await createClientUntyped();
   const tipo = parsed.data.entidade_tipo;
-  const triagem = await carregarTriagemPendente(supabase, parsed.data.triagem_id);
-  if (!triagem) return { ok: false, message: "Triagem pendente não encontrada." };
-  if (!(await entidadeExiste(supabase, tipo, parsed.data.entidade_id))) {
-    return { ok: false, message: "O item selecionado não existe." };
-  }
+  try {
+    const triagem = await carregarTriagemPendente(supabase, parsed.data.triagem_id);
+    if (!triagem) return { ok: false, message: "Triagem pendente não encontrada." };
+    if (!(await entidadeExiste(supabase, tipo, parsed.data.entidade_id))) {
+      return { ok: false, message: "O item selecionado não existe." };
+    }
 
-  const usuario = await usuarioAtual();
-  const erro = await vincularCodigoTriagem({
-    supabase,
-    triagem,
-    tipo,
-    entidadeId: parsed.data.entidade_id,
-    criadoPor: usuario?.email ?? usuario?.id ?? null,
-  });
-  if (erro) return erro;
+    const usuario = await usuarioAtual();
+    const erro = await vincularCodigoTriagem({
+      supabase,
+      triagem,
+      tipo,
+      entidadeId: parsed.data.entidade_id,
+      criadoPor: usuario?.email ?? usuario?.id ?? null,
+    });
+    if (erro) return erro;
+  } catch (falhaDeLeitura) {
+    return { ok: false, message: mensagemDoBanco(falhaDeLeitura) };
+  }
 
   redirect("/scanner/triagem?status=resolvido");
 }

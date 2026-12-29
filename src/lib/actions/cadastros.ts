@@ -801,7 +801,12 @@ export async function salvarRegistro(
   }
   if (codigosBarras && codigosBarras.codigos.length > 0) {
     // um código ativo aponta para um só cadastro: recusa antes de salvar
-    const conflitos = await conflitosCodigos(supabase, id, codigosBarras.codigos);
+    let conflitos: Awaited<ReturnType<typeof conflitosCodigos>>;
+    try {
+      conflitos = await conflitosCodigos(supabase, id, codigosBarras.codigos);
+    } catch (erro) {
+      return { ok: false, message: mensagemDoBanco(erro) };
+    }
     if (conflitos.length > 0) {
       return {
         ok: false,
@@ -1149,7 +1154,16 @@ async function importarCadastro(
   let usuarioImportacao: Awaited<ReturnType<typeof usuarioAtual>> | undefined;
   const vincularCodigosDaLinha = async (insumoId: number, linha: { excelRow: number; codigosBarras: string[] | null }) => {
     if (cfg.slug !== "insumos" || !linha.codigosBarras?.length) return 0;
-    const conflitos = await conflitosCodigos(supabase, insumoId, linha.codigosBarras);
+    let conflitos: Awaited<ReturnType<typeof conflitosCodigos>>;
+    try {
+      conflitos = await conflitosCodigos(supabase, insumoId, linha.codigosBarras);
+    } catch {
+      // a linha já foi gravada: só os códigos ficam para a próxima importação
+      resumo.avisos.push(
+        `Linha ${linha.excelRow}: não consegui conferir os códigos de barras agora; eles não foram vinculados. Importe de novo para tentar.`,
+      );
+      return 0;
+    }
     for (const conflito of conflitos) {
       resumo.avisos.push(
         `Linha ${linha.excelRow}: código de barras ${conflito.codigo} já é de “${conflito.descricao}”; não foi vinculado.`,

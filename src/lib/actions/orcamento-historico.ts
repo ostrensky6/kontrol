@@ -9,6 +9,7 @@ import { falha, mensagemDoBanco, sucesso, type EstadoAcao } from "@/lib/erros";
 import { calcularPropostaEconomica, parametrosDeRates } from "@/lib/orcamento/engine-economica";
 import { gravarPercentuaisDaDemanda, lerPercentuais } from "@/lib/orcamento/gravar-percentuais";
 import { recusaSemPermissao } from "@/lib/orcamento/permissao-acao";
+import { avisoDeLeitura } from "@/lib/supabase/conferir-leitura";
 import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -141,8 +142,8 @@ export async function reemitirComPercentuais(formData: FormData) {
   if (!percentuais) return voltarComErro("Use percentuais positivos com soma menor que 100%.");
 
   const supabase = await createClient();
-  const { data: versao } = await supabase.from("orcamento_final_versoes").select("*").eq("id", id).single();
-  if (!versao) return voltarComErro("Proposta não encontrada.");
+  const { data: versao, error: versaoError } = await supabase.from("orcamento_final_versoes").select("*").eq("id", id).single();
+  if (!versao) return voltarComErro(avisoDeLeitura("esta proposta", { error: versaoError }) ?? "Proposta não encontrada.");
   if (["aprovado", "convertido_projeto"].includes(versao.status)) {
     voltarComErro("Proposta aprovada: os percentuais não podem mais mudar. Cancele a aprovação antes.");
   }

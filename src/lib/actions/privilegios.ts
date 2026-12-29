@@ -7,14 +7,17 @@ import { temPapel } from "@/lib/auth/roles";
 import { PAPEIS, PERMISSOES } from "@/lib/auth/permissions";
 import { buildPermissoesPorCategoria } from "@/lib/auth/permission-categories";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { avisoDeLeitura, garantirLeitura } from "@/lib/supabase/conferir-leitura";
 import { createClient } from "@/lib/supabase/server";
 
 export async function obterMatrizPrivilegios() {
   if (!(await temPapel("admin"))) return null;
 
   const supabase = await createClient();
-  const { data } = await supabase.from("permissoes_categorias").select("papel, permissoes");
-  return buildPermissoesPorCategoria(data ?? []);
+  const categorias = await supabase.from("permissoes_categorias").select("papel, permissoes");
+  // sem resposta, a tela mostraria o padrão de fábrica como se fosse o que vale hoje
+  garantirLeitura("os privilégios de cada função", categorias);
+  return buildPermissoesPorCategoria(categorias.data ?? []);
 }
 
 /**
@@ -33,8 +36,10 @@ export async function salvarMatrizPrivilegios(_prev: FormState, formData: FormDa
 
     const chavesValidas = new Set<string>(PERMISSOES.map((permissao) => permissao.key));
     const supabase = await createClient();
-    const { data: atuais } = await supabase.from("permissoes_categorias").select("papel, permissoes");
-    const matrizAtual = buildPermissoesPorCategoria(atuais ?? []);
+    const atuais = await supabase.from("permissoes_categorias").select("papel, permissoes");
+    const semLeitura = avisoDeLeitura("os privilégios de hoje", atuais);
+    if (semLeitura) return { ok: false, message: semLeitura };
+    const matrizAtual = buildPermissoesPorCategoria(atuais.data ?? []);
     const agora = new Date().toISOString();
     const linhas = PAPEIS.filter((papel) => papel.value !== "admin").flatMap((papel) => {
       const marcadas = new Set(

@@ -17,7 +17,7 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/auth/permissao-efetiva", () => ({ pode: async () => false }));
 vi.mock("@/lib/auth/roles", () => ({ usuarioAtual: async () => null }));
 // a linha "Sua vez" do Estoque tem testes próprios; aqui não há nada esperando a pessoa
-vi.mock("@/lib/pendencias/carregar", () => ({ carregarPendencias: async () => [] }));
+vi.mock("@/lib/pendencias/carregar", () => ({ carregarPendencias: async () => ({ pendencias: [], incompleto: false }) }));
 vi.mock("@/components/common/HelpTip", () => ({
   HelpTip: ({ children }: { children: React.ReactNode }) => children, HelpLegend: () => null, HelpExample: () => null,
 }));

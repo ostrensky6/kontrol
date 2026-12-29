@@ -167,7 +167,7 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
   // antes de "Fechamento de compra" o pedido ainda não mostra o quadro "Compra"
   const quadroNoPedido = pedidoCondutor != null && pedidoMostraPainelDaCompra(pedidoCondutor.status);
 
-  const eventos = await listarEventos("pedido_compra", pedidoId);
+  const eventos = await listarEventos("pedido_compra", pedidoId, leitura);
   const editavel = pedido.status === "solicitado" && podeSolicitar;
   const hoje = hojeIso();
   const atrasada =

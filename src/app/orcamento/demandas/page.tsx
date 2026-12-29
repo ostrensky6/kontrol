@@ -41,12 +41,12 @@ export default async function DemandasPage({
   const supabase = await createClient();
   const [{ data: demandas }, { data: projetos }, linhasFunil] =
     await Promise.all([
-      leitura.de("demandas", supabase
+      leitura.de("orçamentos", supabase
         .from("demandas_propostas")
         .select("id, titulo, cliente_id, cliente_nome, modalidade, status, prioridade, data_solicitacao, prazo_esperado, projeto_id, descricao, escopo_preliminar, matriz_amostra, quantidade_amostras_estimada, prazo_tecnico_dias, criado_em")
         .order("criado_em", { ascending: false })),
       leitura.de("projetos", supabase.from("projetos").select("id, nome").order("nome")),
-      carregarLinhasOrcamentos(),
+      carregarLinhasOrcamentos(leitura),
     ]);
   // Módulos e propostas de cada orçamento: dão a fase e o valor da linha.
   const linhasPorDemanda = new Map<number, OrcamentoFila[]>();

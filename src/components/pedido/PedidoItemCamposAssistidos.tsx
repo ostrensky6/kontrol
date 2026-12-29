@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 
+import { contemBusca } from "@/lib/busca";
 import { atendeFiltroCategoriaCurta, opcoesFiltroCategoriaCurta } from "@/lib/cadastros/categorias-curtas";
 import type { EstoqueParaPedido } from "@/lib/estoque/estoque-para-pedido";
 import { formatNumber } from "@/lib/formatters";
@@ -185,6 +186,13 @@ export function PedidoItemCamposAssistidos({
     () => catalogo.filter((item) => atendeFiltroCategoriaCurta(item.nomeItem, categoriaFiltro)),
     [catalogo, categoriaFiltro],
   );
+  // Com texto digitado e nada escolhido, a lista traz só o que casa com as palavras, em qualquer
+  // ordem: a sugestão do navegador só acha o texto seguido ("ponteira kasvi" não acharia).
+  const buscando = !selecionado && insumoBusca.trim() !== "";
+  const listaDeInsumos = useMemo(
+    () => (buscando ? catalogoFiltrado.filter((item) => contemBusca(rotuloInsumoNaBusca(item), insumoBusca)) : catalogoFiltrado),
+    [buscando, catalogoFiltrado, insumoBusca],
+  );
   const unidadeOptions = uniq([selecionado?.unidade, ...(selecionado?.unidades ?? []), unidade, ...unidadesPadrao]);
   const modeloOptions = uniq([...(selecionado?.modelos ?? []), modelo]);
   const volumeOptions = uniq([...(selecionado?.volumes ?? []), volume]);
@@ -296,8 +304,10 @@ export function PedidoItemCamposAssistidos({
             onChange={(event) => selecionarInsumo(event.target.value)}
             className="mt-1 w-full rounded-md border border-input bg-card px-2 py-1.5 text-xs text-muted-foreground"
           >
-            <option value="">Selecionar na lista filtrada</option>
-            {catalogoFiltrado.map((insumo) => (
+            <option value="">
+              {buscando ? `Selecionar na lista filtrada (${listaDeInsumos.length})` : "Selecionar na lista filtrada"}
+            </option>
+            {listaDeInsumos.map((insumo) => (
               <option key={insumo.id} value={insumo.id}>
                 {rotuloInsumoNaLista(insumo)}
               </option>

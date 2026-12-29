@@ -1,14 +1,26 @@
 "use client";
 
 import * as React from "react";
-import { Command as CommandPrimitive } from "cmdk";
+import { Command as CommandPrimitive, defaultFilter } from "cmdk";
 import { Search } from "lucide-react";
 
+import { contemBuscaEm } from "@/lib/busca";
 import { cn } from "@/lib/utils";
+
+/**
+ * A nota do cmdk aceita abreviação e ordena, mas não acha acento nem palavra
+ * fora de ordem: o que a busca do app acha entra logo depois do que ele acha.
+ */
+const filtroDaBusca: typeof defaultFilter = (valor, busca, palavrasChave) =>
+  Math.max(
+    defaultFilter(valor, busca, palavrasChave),
+    contemBuscaEm([valor, ...(palavrasChave ?? [])], busca) ? 0.01 : 0,
+  );
 
 function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
   return (
     <CommandPrimitive
+      filter={filtroDaBusca}
       className={cn(
         "flex h-full w-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground",
         className,
