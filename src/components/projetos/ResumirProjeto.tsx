@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { BotaoIa } from "@/components/ia/BotaoIa";
+import { IconeIa } from "@/components/ia/IconeIa";
 import { resumirProjetoComIa } from "@/lib/actions/ia-projeto";
 
 /** Parágrafo com os números do painel, escrito na hora. Não fica guardado. */
@@ -32,7 +33,10 @@ export function ResumirProjeto({ projetoId }: { projetoId: number }) {
         {resultado?.ok && (
           <div className="grid gap-1 rounded-md bg-muted/50 px-3 py-2">
             <p>{resultado.resumo}</p>
-            <p className="text-xs text-muted-foreground">Escrito por inteligência artificial. Confira com os números abaixo.</p>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <IconeIa className="size-3.5 shrink-0" />
+              Escrito por inteligência artificial. Confira com os números abaixo.
+            </p>
           </div>
         )}
       </div>

@@ -8,6 +8,7 @@ import { PAPEIS } from "@/lib/auth/permissions";
 import { gruposDePermissoes, type PermissoesPorCategoria } from "@/lib/auth/permission-categories";
 import { HelpExample, HelpTip } from "@/components/common/HelpTip";
 import { MensagemAcao } from "@/components/common/MensagemAcao";
+import { IconeIa } from "@/components/ia/IconeIa";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { enviarSemReset } from "@/lib/formulario-sem-perda";
@@ -101,7 +102,10 @@ export function PrivilegiosMatriz({ permissoesPorCategoria }: { permissoesPorCat
               {permissoes.map((permissao) => (
                 <TableRow key={permissao.key}>
                   <TableRowHead>
-                    <p className="font-medium text-foreground">{permissao.label}</p>
+                    <p className="flex items-center gap-1.5 font-medium text-foreground">
+                      {permissao.key === "ia.usar" && <IconeIa className="size-4 shrink-0" />}
+                      {permissao.label}
+                    </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">{permissao.descricao}</p>
                   </TableRowHead>
                   {PAPEIS.map((papel) => {

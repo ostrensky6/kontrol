@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { Campo } from "@/components/common/Campo";
 import { BotaoIa } from "@/components/ia/BotaoIa";
+import { IconeIa } from "@/components/ia/IconeIa";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHead } from "@/components/ui/table";
@@ -77,7 +78,8 @@ function Leitura({ arquivo, lido }: { arquivo: string; lido: LeituraParaConferir
   const id = useId();
   return (
     <section aria-labelledby={id} className="grid gap-3">
-      <h3 id={id} className="text-sm font-semibold">
+      <h3 id={id} className="flex items-center gap-1.5 text-sm font-semibold">
+        <IconeIa className="size-4 shrink-0" />
         O que a IA leu
       </h3>
       <p className="text-xs text-muted-foreground">{arquivo}</p>

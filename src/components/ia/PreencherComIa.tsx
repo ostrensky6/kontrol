@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { BotaoIa } from "@/components/ia/BotaoIa";
+import { IconeIa } from "@/components/ia/IconeIa";
 import { preencherCampos, type RespostaIa } from "@/lib/ia/preencher";
 
 const emLista = (nomes: string[]) => new Intl.ListFormat("pt-BR", { type: "conjunction" }).format(new Set(nomes));
@@ -97,7 +98,8 @@ export function PreencherComIa<T extends string>({
         {resultado && "erro" in resultado && <p className="font-medium text-danger-strong">{resultado.erro}</p>}
         {resultado && "avisos" in resultado && (
           <div className="grid gap-1 rounded-md bg-muted/50 px-3 py-2">
-            <p className="font-medium">
+            <p className="flex items-start gap-1.5 font-medium">
+              <IconeIa className="mt-px size-3.5 shrink-0" />
               {resultado.preenchidos.length
                 ? `Preenchi ${emLista(resultado.preenchidos)}. Confira antes de salvar.`
                 : resultado.vazios.length
