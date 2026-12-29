@@ -30,6 +30,7 @@ export function Combobox({
   emptyText = "Nada encontrado.",
   creatable = false,
   className,
+  onValueChange,
 }: {
   /** id do botão, para `<label htmlFor>`. */
   id?: string;
@@ -41,6 +42,8 @@ export function Combobox({
   emptyText?: string;
   creatable?: boolean;
   className?: string;
+  /** avisa a tela do valor escolhido (ex.: para mostrar o custo do item) */
+  onValueChange?: (valor: string) => void;
 }) {
   const [open, setOpen] = React.useState(false);
   const [value, setValue] = React.useState(defaultValue);
@@ -51,6 +54,7 @@ export function Combobox({
 
   function escolher(v: string) {
     setValue(v);
+    onValueChange?.(v);
     setOpen(false);
     setQuery("");
   }

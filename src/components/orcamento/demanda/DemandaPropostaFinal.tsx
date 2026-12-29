@@ -104,10 +104,12 @@ export function DemandaPropostaFinal({
   textosVivos,
   versoesFinais,
 }: Props) {
+  // na aba do documento, só a folha vai ao papel
+  const foraDoPapel = abaProposta === "documento" ? "print:hidden" : "";
   return (
     <section id="final" className={`mt-3 scroll-mt-20 space-y-4 ${classePasso}`}>
       {/* A — Cabeçalho da proposta + ações */}
-      <div className="rounded-lg border border-border bg-card p-3 shadow-sm">
+      <div className={`rounded-lg border border-border bg-card p-3 shadow-sm ${foraDoPapel}`}>
         {/* Total e emissão numa faixa só; título e cliente já estão no cabeçalho. */}
         <div className="flex flex-wrap items-end justify-between gap-4 rounded-md border border-brand-200 bg-brand-50 px-4 py-3 dark:border-brand-900 dark:bg-brand-950/30">
           <div>
@@ -183,7 +185,7 @@ export function DemandaPropostaFinal({
     
       {/* F — Pendências e bloqueios */}
       {(orcamentoFinal.pendencias.length > 0 || temCustoZeroSemJustificativa || custoIncompleto || !composicaoFinal.reconciliaOk || !completudeDemanda.completa) && (
-        <div id="bloqueios-emissao" className="scroll-mt-24 rounded-lg border border-warning-strong/30 bg-warning-soft p-4">
+        <div id="bloqueios-emissao" className={`scroll-mt-24 rounded-lg border border-warning-strong/30 bg-warning-soft p-4 ${foraDoPapel}`}>
           <h3 className="text-sm font-semibold text-warning-strong">Pendências e bloqueios</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-warning-strong">
             {!completudeDemanda.completa && (
@@ -266,7 +268,7 @@ export function DemandaPropostaFinal({
         ) : (
           <>
             {documentoPrevia.avisos.length > 0 && (
-              <ul className="space-y-1 text-xs text-warning-strong">
+              <ul className="no-print space-y-1 text-xs text-warning-strong">
                 {documentoPrevia.avisos.map((a) => (
                   <li key={a}>{a}</li>
                 ))}
@@ -291,7 +293,7 @@ export function DemandaPropostaFinal({
       </div>
     
       {/* G — Histórico resumido */}
-      <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
+      <div className={`rounded-lg border border-border bg-card p-4 shadow-sm ${foraDoPapel}`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1">
             <h3 className="text-sm font-semibold">Histórico de versões</h3>

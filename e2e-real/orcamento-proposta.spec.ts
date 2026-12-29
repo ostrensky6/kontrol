@@ -96,6 +96,10 @@ test("orçamento de projeto vira proposta emitida, com o documento do cliente", 
   await expect(folha.getByRole("heading", { name: "Proposta comercial" })).toBeVisible();
   await expect(folha).toContainText(versao.numero);
   await expect(folha).toContainText(cliente);
+  // por serviço: o cliente vê a execução do projeto numa linha só, sem a composição
+  await expect(folha).toContainText("Execução do projeto");
+  await expect(folha).not.toContainText("Transporte das amostras");
+  await folha.getByRole("button", { name: "Item a item" }).click();
   await expect(folha).toContainText("Transporte das amostras");
   await expect(folha).toContainText("R$ 4.285,71");
   // o documento é do cliente: custo, gross-up e lucro não aparecem

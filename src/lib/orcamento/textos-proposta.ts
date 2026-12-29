@@ -8,7 +8,13 @@ import { docDeTextoPlano, normalizarTexto, textoVazio, type DocTexto } from "./t
  * escopo preliminar com a seção de condições que o documento usava antes.
  */
 export type SecaoTexto = { chave: string; titulo: string; texto: DocTexto | null };
-export type TextosProposta = { descricao: DocTexto | null; secoes: SecaoTexto[] };
+/**
+ * Como a tabela de valores sai no documento: "servico" = uma linha por análise
+ * e uma só para o projeto; "itens" = pessoal, material e diárias linha a linha.
+ * Fica junto dos textos porque é escolha do documento, congelada com ele.
+ */
+export type DetalhamentoServicos = "servico" | "itens";
+export type TextosProposta = { descricao: DocTexto | null; secoes: SecaoTexto[]; detalhamento?: DetalhamentoServicos };
 export type SecaoPadrao = { chave: string; titulo: string; texto: unknown; ordem: number; ativo: boolean };
 
 export const CHAVE_SECAO_REGEX = /^[a-z0-9_]{2,40}$/;
@@ -51,7 +57,8 @@ export function normalizarTextosProposta(valor: unknown): TextosProposta | null 
     chaves.add(bruta.chave);
     secoes.push({ chave: bruta.chave, titulo, texto: normalizarTexto(bruta.texto) });
   }
-  return { descricao: normalizarTexto(valor.descricao), secoes };
+  const detalhamento = valor.detalhamento === "servico" || valor.detalhamento === "itens" ? valor.detalhamento : undefined;
+  return { descricao: normalizarTexto(valor.descricao), secoes, ...(detalhamento && { detalhamento }) };
 }
 
 /**
@@ -94,6 +101,7 @@ export function resolverTextosDemanda(args: {
   return {
     descricao: salvo ? salvo.descricao : docDeTextoPlano(args.escopoLegado),
     secoes,
+    detalhamento: salvo?.detalhamento ?? "servico",
   };
 }
 

@@ -88,6 +88,35 @@ describe("montarDocumentoProposta", () => {
     expect(Math.round(soma * 100) / 100).toBe(8750);
   });
 
+  it("por serviço: uma linha por análise e uma só para o projeto, sem abrir pessoal nem material", () => {
+    const doc = montar({ textos: { ...textos, detalhamento: "servico" } });
+    expect(doc.servicos.detalhamento).toBe("servico");
+    expect(doc.servicos.grupos).toHaveLength(1);
+    expect(doc.servicos.grupos[0].itens).toEqual([
+      { descricao: "Extração de DNA", quantidade: "12 amostras", valorUnitario: 56.25, valorTotal: 675 },
+      { descricao: "qPCR 16S", quantidade: "12 amostras", valorUnitario: 75, valorTotal: 900 },
+      { descricao: "Execução do projeto", quantidade: "1", valorUnitario: 7175, valorTotal: 7175 },
+    ]);
+    expect(JSON.stringify(doc.servicos)).not.toMatch(/Pessoal|Técnico|Kit|Ponteiras/);
+  });
+
+  it("versão sem a escolha gravada continua item a item, como foi enviada", () => {
+    expect(montar().servicos.detalhamento).toBe("itens");
+  });
+
+  it("avisa quando o valor unitário foi arredondado", () => {
+    expect(montar().servicos.unitarioArredondado).toBe(false);
+    const quebrada = {
+      ...visao,
+      grupos: visao.grupos.map((g) => ({ ...g, itens: g.itens.map((i) => (i.codigo === "ExtDNA" ? { ...i, naProposta: 675.01 } : i)) })),
+    };
+    expect(montar({ visao: quebrada }).servicos.unitarioArredondado).toBe(true);
+  });
+
+  it("traz o total por extenso", () => {
+    expect(montar().resumo.totalPorExtenso).toBe("oito mil setecentos e cinquenta reais");
+  });
+
   it("numera as seções depois de objeto, escopo e serviços, sem as vazias", () => {
     const doc = montar();
     expect(doc.numeracao).toEqual({ objeto: 1, escopo: 2, servicos: 3, aceite: 6 });
@@ -107,7 +136,7 @@ describe("montarDocumentoProposta", () => {
     expect(doc.escopo).toEqual({
       matriz: "Ar interno",
       amostras: 12,
-      analises: ["Extração de DNA (ExtDNA)", "qPCR 16S (qPCR16S)"],
+      analises: ["Extração de DNA", "qPCR 16S"],
       prazoDias: 30,
     });
   });
@@ -133,6 +162,14 @@ describe("montarDocumentoProposta", () => {
     });
     expect(doc.empresa.nomeLegal).toBe("ATGC Genética Ambiental Ltda.");
     expect(doc.avisos.join(" ")).toMatch(/Documento da proposta/);
+  });
+
+  it("avisa quando o texto cita o prazo técnico e ele está em branco", () => {
+    const comPrazo = { ...textos, secoes: [{ chave: "prazos", titulo: "Prazos", texto: docDeTextoPlano("Relatório no prazo técnico informado.") }] };
+    const semPrazo = { ...demanda, prazo_tecnico_dias: null };
+    expect(montar({ textos: comPrazo, demanda: semPrazo }).avisos.join(" ")).toMatch(/prazo técnico em branco/i);
+    expect(montar({ textos: comPrazo }).avisos.join(" ")).not.toMatch(/prazo técnico em branco/i);
+    expect(montar({ demanda: semPrazo }).avisos.join(" ")).not.toMatch(/prazo técnico em branco/i);
   });
 
   it("prévia da elaboração não tem número", () => {

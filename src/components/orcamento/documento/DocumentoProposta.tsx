@@ -1,9 +1,13 @@
 import type { ReactNode } from "react";
 
 import { formatCurrency as brl, formatDate } from "@/lib/formatters";
-import type { ModeloDocumentoProposta } from "@/lib/orcamento/documento-proposta";
+import { NOTA_UNITARIO_ARREDONDADO, type ModeloDocumentoProposta } from "@/lib/orcamento/documento-proposta";
 import { EditarSecaoTexto, type DestinoTextos } from "../texto/EditarSecaoTexto";
 import { TextoRico } from "../texto/TextoRico";
+import { EscolherDetalhamento } from "./EscolherDetalhamento";
+
+/** Coluna que some no celular (o valor vai para baixo do nome); no papel aparece sempre. */
+const SO_LARGO = "hidden sm:table-cell print:table-cell";
 
 /**
  * Documento do cliente (A4 retrato). Folha clara nos dois temas
@@ -81,6 +85,7 @@ export function DocumentoProposta({
         <div className="rounded-md border px-4 py-3" style={{ borderColor: cor }}>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Valor total</p>
           <p className="text-2xl font-semibold tabular-nums" style={{ color: cor }}>{brl(modelo.resumo.total)}</p>
+          {modelo.resumo.totalPorExtenso && <p className="text-xs">{modelo.resumo.totalPorExtenso}</p>}
           <p className="text-xs text-muted-foreground">impostos inclusos</p>
           <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
             {modelo.resumo.prazoDias && <Dado rotulo="Prazo" valor={`${modelo.resumo.prazoDias} dias`} />}
@@ -117,27 +122,34 @@ export function DocumentoProposta({
       )}
 
       <Secao numero={modelo.numeracao.servicos} titulo="Serviços e valores" cor={cor} permiteQuebra>
+        {edicao && <EscolherDetalhamento atual={modelo.servicos.detalhamento} destino={edicao} />}
         {/* tabela-fora-do-padrao: documento impresso da proposta, com desenho de papel (cores e medidas do modelo). */}
         <table className="w-full text-left text-[13px]">
           <thead>
             <tr className="border-b-2 text-xs uppercase tracking-wide text-muted-foreground" style={{ borderBottomColor: cor }}>
               <th scope="col" className="py-1.5 pr-3 font-semibold">Item</th>
               <th scope="col" className="w-[16%] py-1.5 pr-3 text-right font-semibold">Qtd.</th>
-              <th scope="col" className="w-[18%] py-1.5 pr-3 text-right font-semibold">Valor unit.</th>
+              <th scope="col" className={`w-[18%] py-1.5 pr-3 text-right font-semibold ${SO_LARGO}`}>Valor unit.</th>
               <th scope="col" className="w-[18%] py-1.5 text-right font-semibold">Valor total</th>
             </tr>
           </thead>
           {modelo.servicos.grupos.map((grupo) => (
             <tbody key={grupo.id} className="divide-y divide-border">
-              <tr className="bg-muted/60">
-                <td colSpan={3} className="px-1 py-1 font-semibold">{grupo.titulo}</td>
-                <td className="px-0 py-1 text-right font-semibold tabular-nums">{brl(grupo.subtotal)}</td>
-              </tr>
+              {modelo.servicos.detalhamento === "itens" && (
+                <tr className="bg-muted/60">
+                  <td colSpan={2} className="px-1 py-1 font-semibold">{grupo.titulo}</td>
+                  <td className={SO_LARGO} />
+                  <td className="px-0 py-1 text-right font-semibold tabular-nums">{brl(grupo.subtotal)}</td>
+                </tr>
+              )}
               {grupo.itens.map((item, i) => (
                 <tr key={`${grupo.id}-${i}`}>
-                  <td className="py-1.5 pl-3 pr-3 align-top">{item.descricao}</td>
+                  <td className={`py-1.5 pr-3 align-top ${modelo.servicos.detalhamento === "itens" ? "pl-3" : "pl-1"}`}>
+                    <span>{item.descricao}</span>
+                    <span className="block text-xs text-muted-foreground sm:hidden print:hidden">{brl(item.valorUnitario)} cada</span>
+                  </td>
                   <td className="whitespace-nowrap py-1.5 pr-3 text-right align-top tabular-nums">{item.quantidade}</td>
-                  <td className="whitespace-nowrap py-1.5 pr-3 text-right align-top tabular-nums">{brl(item.valorUnitario)}</td>
+                  <td className={`whitespace-nowrap py-1.5 pr-3 text-right align-top tabular-nums ${SO_LARGO}`}>{brl(item.valorUnitario)}</td>
                   <td className="whitespace-nowrap py-1.5 text-right align-top tabular-nums">{brl(item.valorTotal)}</td>
                 </tr>
               ))}
@@ -145,11 +157,15 @@ export function DocumentoProposta({
           ))}
           <tbody>
             <tr className="border-t-2 border-foreground/70">
-              <th scope="row" colSpan={3} className="py-2 pr-3 text-right font-semibold">Total (impostos inclusos)</th>
+              <td className={SO_LARGO} />
+              <th scope="row" colSpan={2} className="py-2 pr-3 text-right font-semibold">Total (impostos inclusos)</th>
               <td className="whitespace-nowrap py-2 text-right text-base font-semibold tabular-nums">{brl(modelo.servicos.total)}</td>
             </tr>
           </tbody>
         </table>
+        {modelo.servicos.unitarioArredondado && (
+          <p className="mt-1 text-xs text-muted-foreground">{NOTA_UNITARIO_ARREDONDADO}</p>
+        )}
         {modelo.servicos.grupos.length === 0 && (
           <p className="py-3 text-center text-sm text-muted-foreground">Nenhum item nesta proposta.</p>
         )}

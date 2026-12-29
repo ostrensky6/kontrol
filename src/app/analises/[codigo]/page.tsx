@@ -398,8 +398,8 @@ export default async function AnaliseDetalhe({
               {semVinculo.length > 0 && (
                 <li>
                   Sem ligação com o cadastro: {nomesResumidos(semVinculo)}.{" "}
-                  <Link href={`/analises/${encodeURIComponent(codigo)}?view=materiais-insumos`} className="font-medium underline">
-                    Ligar em Materiais e insumos
+                  <Link href="/analises/ligar-insumos" className="font-medium underline">
+                    Ligar ao cadastro
                   </Link>
                 </li>
               )}

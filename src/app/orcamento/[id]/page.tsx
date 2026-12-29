@@ -300,8 +300,11 @@ export default async function OrcamentoDetalhe({
               {insumosPendentes.map((p) => (
                 <li key={p.codigo}>
                   {textoPendenciaInsumo(p)}{" "}
-                  <Link href={`/analises/${encodeURIComponent(p.codigo)}?view=materiais-insumos`} className="font-medium underline">
-                    Abrir a receita
+                  <Link
+                    href={p.semVinculo.length > 0 ? "/analises/ligar-insumos" : `/analises/${encodeURIComponent(p.codigo)}?view=materiais-insumos`}
+                    className="font-medium underline"
+                  >
+                    {p.semVinculo.length > 0 ? "Ligar ao cadastro" : "Abrir a receita"}
                   </Link>
                 </li>
               ))}

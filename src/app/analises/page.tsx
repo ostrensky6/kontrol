@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { gargalo, horasBancadaPorAmostra, type Etapa } from "@/lib/costing/engine";
 import { calcularTodas } from "@/lib/costing/loader";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
+import { agruparSemLigacao, type LinhaReceita } from "@/lib/analises/ligacao-insumos";
 import { podeEditarAnalises } from "@/lib/auth/permissao-efetiva";
 import { HelpExample, HelpLegend, HelpTip } from "@/components/common/HelpTip";
 import {
@@ -88,7 +89,7 @@ export default async function AnalisesPage() {
       supabase.from("etapas").select("*"),
       supabase
         .from("insumo_analise")
-        .select("codigo_analise, insumo_id, quantidade_por_amostra, especificacao_insumo"),
+        .select("id, codigo_analise, insumo_id, quantidade_por_amostra, especificacao_insumo, unidade"),
       supabase
         .from("equipamento_analise")
         .select("codigo_analise, equipamento_id, peso_alocacao")
@@ -161,6 +162,7 @@ export default async function AnalisesPage() {
   const ativasNaoOfertaveis = diagnosticos.filter((item) => grupoDaAnalise(item.analise) === "ativas_nao_ofertaveis");
   const inativas = diagnosticos.filter((item) => grupoDaAnalise(item.analise) === "inativas");
   const podeEditar = await podeEditarAnalises();
+  const semLigacao = agruparSemLigacao((insumosAnalise ?? []) as LinhaReceita[]).filter((grupo) => grupo.emUso).length;
   const opcoes: AnaliseOpcao[] = diagnosticos.map((item) => ({
     codigo: item.analise.codigo,
     rotulo: rotuloPrincipal(item.analise),
@@ -186,6 +188,14 @@ export default async function AnalisesPage() {
         </div>
 
         {consultaIssues.length > 0 && <ConsultaAlert issues={consultaIssues} />}
+
+        {semLigacao > 0 && (
+          <p role="status" className="mt-3 rounded-md bg-warning-soft px-3 py-1.5 text-sm text-warning-strong">
+            {semLigacao === 1 ? "1 insumo das receitas ainda não está ligado" : `${semLigacao} insumos das receitas ainda não estão ligados`} ao
+            cadastro e entra a R$ 0,00 no custo.{" "}
+            <Link href="/analises/ligar-insumos" className="font-medium underline">Ligar ao cadastro</Link>
+          </p>
+        )}
 
         {erroCusteio && (
           <div className="mt-4 rounded-lg border border-warning-strong/30 bg-warning-soft p-4 text-sm text-warning-strong">
