@@ -374,7 +374,9 @@ export default async function DemandaDetalhe({
         />
 
         {/* Cabeçalho compacto (28/09): os dados completos ficam no formulário da etapa 1. */}
-        <DemandaCabecalho demanda={demanda} modalidadeCanonica={modalidadeCanonica} completudeDemanda={completudeDemanda} />
+        <div className={abaProposta === "documento" ? "print:hidden" : undefined}>
+          <DemandaCabecalho demanda={demanda} modalidadeCanonica={modalidadeCanonica} completudeDemanda={completudeDemanda} />
+        </div>
 
         <DemandaAbasEtapas etapas={etapas} etapaAtiva={etapaAtiva} />
 

@@ -31,6 +31,8 @@ describe("normalizarTextosProposta", () => {
 
   it("objeto vazio vira textos vazios", () => {
     expect(normalizarTextosProposta({})).toEqual({ descricao: null, secoes: [] });
+    expect(normalizarTextosProposta({ detalhamento: "itens" })?.detalhamento).toBe("itens");
+    expect(normalizarTextosProposta({ detalhamento: "tudo" })).not.toHaveProperty("detalhamento");
   });
 
   it("normaliza a descrição e o texto das seções (string legada vira doc)", () => {
@@ -175,7 +177,12 @@ describe("resolverTextosDemanda", () => {
   });
 
   it("sem nada, descrição null e sem seções", () => {
-    expect(resolverTextosDemanda({ salvos: undefined, padroes: [], escopoLegado: null })).toEqual({ descricao: null, secoes: [] });
+    expect(resolverTextosDemanda({ salvos: { detalhamento: "itens" }, padroes: [], escopoLegado: null }).detalhamento).toBe("itens");
+    expect(resolverTextosDemanda({ salvos: undefined, padroes: [], escopoLegado: null })).toEqual({
+      descricao: null,
+      secoes: [],
+      detalhamento: "servico",
+    });
   });
 });
 

@@ -19,7 +19,7 @@ import {
 import { saveAs } from "file-saver";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { rotuloModalidade } from "./orcamento-economico";
-import type { ModeloDocumentoProposta } from "./documento-proposta";
+import { NOTA_UNITARIO_ARREDONDADO, type ModeloDocumentoProposta } from "./documento-proposta";
 import type { PropostaFinalExport } from "./proposta-final-export";
 import type { DocTexto, NoInline, NoParagrafo } from "./texto-rico";
 
@@ -168,7 +168,7 @@ export async function exportOrcamentoFinalDocx(modelo: ModeloDocumentoProposta) 
     .filter(Boolean)
     .join(" · ");
   const servicos = modelo.servicos.grupos.flatMap((grupo) => [
-    tableRow([grupo.titulo, "", "", formatCurrency(grupo.subtotal)], "grupo"),
+    ...(modelo.servicos.detalhamento === "itens" ? [tableRow([grupo.titulo, "", "", formatCurrency(grupo.subtotal)], "grupo")] : []),
     ...grupo.itens.map((item) =>
       tableRow([item.descricao, item.quantidade, formatCurrency(item.valorUnitario), formatCurrency(item.valorTotal)]),
     ),
@@ -229,6 +229,7 @@ export async function exportOrcamentoFinalDocx(modelo: ModeloDocumentoProposta) 
               tableRow([formatCurrency(modelo.resumo.total), formatDate(modelo.emitidoEm), formatDate(modelo.validoAte)]),
             ],
           }),
+          ...(modelo.resumo.totalPorExtenso ? [docParagraph(`Valor por extenso: ${modelo.resumo.totalPorExtenso}.`)] : []),
 
           secao(null, "Cliente"),
           docParagraph(cliente.nome, { bold: true }),
@@ -268,6 +269,7 @@ export async function exportOrcamentoFinalDocx(modelo: ModeloDocumentoProposta) 
               tableRow(["Total (impostos inclusos)", "", "", formatCurrency(modelo.servicos.total)], "cabecalho"),
             ],
           }),
+          ...(modelo.servicos.unitarioArredondado ? [docParagraph(NOTA_UNITARIO_ARREDONDADO, { size: 18, color: cinza })] : []),
 
           ...modelo.secoes.flatMap((s) => [
             secao(s.numero, s.titulo),

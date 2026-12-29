@@ -120,6 +120,16 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         ],
       },
       {
+        titulo: "Ligar receitas ao cadastro",
+        itens: [
+          "O custo de cada reagente vem do cadastro de insumos. Insumo da receita sem ligação entra a R$ 0,00 na análise e no orçamento.",
+          "Em Análises, o aviso amarelo mostra quantos faltam; clique em 'Ligar ao cadastro'. Cada linha é um insumo, e a escolha vale para todas as análises que o usam.",
+          "Já vem marcado só o que tem o mesmo nome, a mesma unidade e preço no cadastro. Confira o restante antes de marcar.",
+          "Se a tela avisar que a unidade é diferente, acerte a conversão no cadastro do insumo, senão o custo sai errado.",
+          "Se o item ainda não existe, cadastre-o com o mesmo nome da receita: ao voltar, ele já aparece escolhido.",
+        ],
+      },
+      {
         titulo: "Reagentes alternativos",
         itens: [
           "Insumos com o mesmo 'Grupo' na aba Insumos são alternativas: o orçamento usa só uma, a mais cara entre as que servem (padrão de segurança).",
@@ -740,6 +750,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "O custo é o da quantidade pedida: uma corrida incompleta custa o mesmo que a cheia. A tela mostra quantas corridas são e quantas amostras ainda cabem.",
           "Se aparecer 'Custo incompleto', abra a receita indicada e ligue os insumos ao cadastro, ou cadastre o preço; depois use 'Recalcular preços'.",
           "Revise os parâmetros econômicos (margens, impostos) antes de emitir. Com imposto ou lucro em 0%, a emissão pede confirmação.",
+          "Na aba 'Documento do cliente', escolha como a tabela sai: 'Por serviço' mostra uma linha por análise e uma só para a execução do projeto; 'Item a item' abre pessoal, material e viagens. O total é o mesmo.",
           "Emita a proposta. Depois da aprovação, o Coordenador recebe um aviso e cria o planejamento pelo botão 'Gerar planejamento desta proposta'; nada é criado sozinho.",
         ],
       },
