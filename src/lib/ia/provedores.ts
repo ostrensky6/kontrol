@@ -242,7 +242,7 @@ const CONSULTA = { deepseek: perguntarDeepSeek, openai: perguntarOpenAI, anthrop
 export async function perguntar(p: Pergunta): Promise<Resposta> {
   if (simulado()) {
     const { respostaSimulada } = await import("@/lib/testing/ia-simulada");
-    return { texto: respostaSimulada(p.esquema?.nome, p.arquivo?.nome), tokens: { entrada: 30, cache: 0, saida: 2 } };
+    return { texto: respostaSimulada(p.esquema?.nome, p.arquivo?.nome, p.mensagem), tokens: { entrada: 30, cache: 0, saida: 2 } };
   }
   try {
     const resposta = await CONSULTA[p.provedor](p, AbortSignal.timeout(p.timeoutMs ?? PRAZO_MS));

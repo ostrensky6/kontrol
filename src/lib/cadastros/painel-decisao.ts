@@ -19,6 +19,8 @@ type Numerico = number | string | null | undefined;
 
 export type PrevisaoPainelDb = {
   insumo_id: Numerico;
+  /** maior entre o mínimo e o consumo no prazo mais a segurança (0132) */
+  ponto_reposicao_sugerido?: Numerico;
   qtd_sugerida_compra?: Numerico;
   qtd_pedida_aberta?: Numerico;
   /** parte do pedido aberto que ainda espera aprovação (0132) */
@@ -55,6 +57,8 @@ export const META_MOTIVO: Record<Motivo, { rotulo: string; ordem: number; tom: "
 
 export type InsumoDecisao = InsumoPainel & {
   sugestaoCompra: number;
+  /** quanto é preciso ter para não faltar até a compra chegar; null = previsão não lida */
+  necessidade: number | null;
   /** null = a previsão não comprovou a quantidade em aberto. */
   pedidoAberto: number | null;
   /** Parte do pedido aberto que ainda espera aprovação: não é compra feita. */
@@ -168,6 +172,7 @@ export function montarDecisao(
     const base = {
       ...item,
       sugestaoCompra: item.estadoSaldo === "saldo_sistema" ? numero(p?.qtd_sugerida_compra) : 0,
+      necessidade: numeroOuNulo(p?.ponto_reposicao_sugerido),
       pedidoAberto: pedidoValido,
       pedidoAguardandoAprovacao:
         pedidoValido === null ? 0 : Math.min(Math.max(numero(p?.qtd_pedida_pendente), 0), pedidoValido),

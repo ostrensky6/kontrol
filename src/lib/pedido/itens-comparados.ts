@@ -1,5 +1,5 @@
 import { rotuloQuantidadeItem } from "@/lib/estoque/quantidade-compra";
-import type { ItemComparado } from "@/lib/pedido/comparar-orcamentos";
+import type { ItemComparado } from "@/lib/pedido/linhas-do-documento";
 
 type ItemDoPedido = {
   id: number;

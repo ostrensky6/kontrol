@@ -5,7 +5,8 @@ import { registrarTresOrcamentos } from "../e2e/ajudas/novo-pedido";
 /**
  * Roteiro inteiro de Suprimentos contra o Postgres de verdade (auditoria de
  * 16/11, item 11): o pedido nasce na tela, passa por cada aprovação, vira
- * compra, a compra chega e a chegada vira lote no estoque.
+ * compra, a compra chega e a chegada vira lote no estoque. No fim, apagar o
+ * histórico de compras tira o pedido e a compra, e o lote fica como estava.
  *
  * Cada passo é o botão da própria tela; o banco é consultado só para saber que
  * a etapa gravou antes de seguir (gatilhos, RPCs e RLS de verdade).
@@ -371,4 +372,60 @@ test("pedido vira compra, a compra chega e a chegada vira lote no estoque", asyn
   await page.goto("/estoque");
   await page.getByPlaceholder("Buscar insumo...").fill(insumoNome);
   await expect(page.getByText(insumoNome).first()).toBeVisible();
+
+  // ---- 7. apagar o histórico de compras (0201): sai o processo inteiro e o que entrou no estoque fica igual
+  const retratoDoEstoque = async () => {
+    const [lotes, movimentos, saldo] = await Promise.all([
+      cliente.from("lotes_estoque").select("*").eq("id", lote.id),
+      cliente.from("estoque_movimentacoes").select("*").eq("lote_id", lote.id).order("id"),
+      cliente.from("v_estoque_saldo").select("*").eq("insumo_id", insumo!.id),
+    ]);
+    expect([lotes.error, movimentos.error, saldo.error]).toEqual([null, null, null]);
+    return { lotes: lotes.data, movimentos: movimentos.data, saldo: saldo.data };
+  };
+  const antes = await retratoDoEstoque();
+  expect(antes.lotes).toHaveLength(1);
+  expect(antes.movimentos!.length).toBeGreaterThan(0);
+
+  await page.goto("/compras");
+  await page.getByRole("link", { name: "Apagar histórico de compras" }).click();
+  await expect(page.getByRole("heading", { name: "Apagar histórico de compras" })).toBeVisible();
+  await semLeituraFalha(page);
+  // falta o pagamento: para o Kontrol este pedido ainda está em andamento
+  await expect(page.getByRole("row").filter({ hasText: titulo })).toHaveCount(0);
+  await page.getByRole("radio", { name: "Um período" }).check();
+  await page.getByLabel("Abertos de").fill(antesDeFechar);
+  await page.getByRole("checkbox", { name: /^Incluir o que está em andamento/ }).check();
+  const processo = page.getByRole("row").filter({ hasText: titulo });
+  await expect(processo).toContainText(`Compra #${compraId}`);
+  await expect(processo).toContainText("1 lote fica");
+  // só este processo: os outros roteiros usam o mesmo banco
+  await page.getByRole("checkbox", { name: "Marcar todos da lista" }).uncheck();
+  await processo.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Apagar…" }).click();
+  const confirmacao = page.getByRole("dialog", { name: "Apagar 1 pedido e 1 compra?" });
+  await expect(confirmacao).toContainText("1 lote que veio dessas compras continua no estoque.");
+  await confirmacao.getByLabel("Motivo (opcional)").fill(`Roteiro ${sufixo}`);
+  await confirmacao.getByLabel("Digite APAGAR para confirmar").fill("APAGAR");
+  await confirmacao.getByRole("button", { name: "Apagar 1 pedido e 1 compra" }).click();
+  await expect(page.getByText("Histórico apagado: 1 pedido e 1 compra.")).toBeVisible();
+
+  for (const [tabela, id] of [["pedidos_internos", pedidoId], ["pedidos_compra", compraId]] as const) {
+    const { data, error } = await cliente.from(tabela).select("id").eq("id", id);
+    expect(error).toBeNull();
+    expect(data, `${tabela} ${id} saiu`).toEqual([]);
+  }
+  expect(await retratoDoEstoque()).toEqual(antes);
+  await page.goto(`/estoque/lotes/${lote.id}`);
+  await semLeituraFalha(page);
+  await expect(page.getByText(codigoLote).first()).toBeVisible();
+
+  // a cópia ficou guardada, com o lote que permaneceu, e baixa em planilha
+  await page.goto("/compras/apagar-historico");
+  const limpeza = page.getByRole("row").filter({ hasText: `Roteiro ${sufixo}` });
+  await limpeza.getByText("1 lote", { exact: true }).click();
+  await expect(limpeza.getByRole("link", { name: new RegExp(codigoLote) })).toHaveAttribute("href", `/estoque/lotes/${lote.id}`);
+  const baixa = page.waitForEvent("download");
+  await limpeza.getByRole("button", { name: /^Baixar a cópia/ }).click();
+  expect((await baixa).suggestedFilename()).toMatch(/^historico-de-compras-\d+\.xlsx$/);
 });

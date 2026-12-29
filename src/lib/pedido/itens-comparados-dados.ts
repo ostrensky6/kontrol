@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { ItemComparado } from "@/lib/pedido/comparar-orcamentos";
+import type { ItemComparado } from "@/lib/pedido/linhas-do-documento";
 import { itensParaComparar } from "@/lib/pedido/itens-comparados";
 
 export async function lerItensDoPedido(supabase: SupabaseClient, pedidoId: number): Promise<{ data: ItemComparado[]; error: { message: string } | null }> {

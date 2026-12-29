@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/server";
 import { ComprasTable, type CompraRow } from "@/components/compras/ComprasTable";
+import { BotaoApagarHistorico } from "@/components/compras/BotaoApagarHistorico";
 import { PrazoReposicao } from "@/components/compras/PrazoReposicao";
 import { PageHeader } from "@/components/app/PageHeader";
 import { HelpExample, HelpLegend, HelpTip } from "@/components/common/HelpTip";
@@ -178,10 +179,13 @@ export default async function ComprasPage({
             </HelpTip>
           }
           actions={
-            <Link href="/pedido?novo=1" className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Novo pedido
-            </Link>
+            <>
+              <BotaoApagarHistorico />
+              <Link href="/pedido?novo=1" className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Novo pedido
+              </Link>
+            </>
           }
         />
 

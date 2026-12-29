@@ -12,6 +12,7 @@ import { AguardandoVoce } from "@/components/dashboard/AguardandoVoce";
 import { PENDENCIAS_DE_PEDIDOS, pendenciasDe } from "@/components/dashboard/aguardando";
 import { carregarPendencias } from "@/lib/pendencias/carregar";
 import type { PedidoItemView } from "@/components/pedido/PedidoItensQuickView";
+import { BotaoApagarHistorico } from "@/components/compras/BotaoApagarHistorico";
 import { NovoPedidoDialog } from "@/components/pedido/NovoPedidoDialog";
 import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import { pedidoDoFluxoNovo, pedidoInternoNumero, pedidoInternoSituacao } from "@/lib/pedido/status";
@@ -292,12 +293,15 @@ export default async function PedidoPage({
               </HelpTip>
             </div>
           </div>
-          <NovoPedidoDialog
-            projetos={((projetos ?? []) as ProjetoOption[])}
-            areas={areas}
-            abrirAoCarregar={abrirNovo}
-            podePedirPorTexto={podePedirPorTexto}
-          />
+          <div className="flex items-center gap-2">
+            <BotaoApagarHistorico />
+            <NovoPedidoDialog
+              projetos={((projetos ?? []) as ProjetoOption[])}
+              areas={areas}
+              abrirAoCarregar={abrirNovo}
+              podePedirPorTexto={podePedirPorTexto}
+            />
+          </div>
         </div>
 
         {/* o quadro inteiro voltou na organização de 11/11/2026: o que espera a pessoa fica onde a ação acontece */}

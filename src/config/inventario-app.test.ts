@@ -92,6 +92,8 @@ const INVENTARIO: ItemDoInventario[] = [
   { area: "Compras", item: "Compra sem pedido: Definir fornecedor", onde: [tela("app/compras/[id]/page.tsx", "action={definirFornecedorCompra}")] },
   { area: "Compras", item: "Cancelar compra (na tela da compra, com ou sem pedido)", onde: [tela("components/compras/PedidoAcoes.tsx", "<BotaoCancelarCompra pedidoId={pedidoId} />"), tela("components/compras/PedidoAcoes.tsx", 'label="Cancelar compra"')] },
   { area: "Compras", item: "Compra: Imprimir / PDF e Registrar chegada na tela da compra", onde: [tela("app/compras/[id]/page.tsx", "/imprimir`"), tela("app/compras/[id]/page.tsx", "<ScannerRecebimentoCompra")] },
+  // apagar o histórico de compras, tudo ou um período (Antonio, 29/12/2026); só o administrador
+  { area: "Compras", item: "Apagar histórico de compras (lixeira em Pedidos e em Compras com fornecedor)", onde: [tela("app/pedido/page.tsx", "<BotaoApagarHistorico />"), tela("app/compras/page.tsx", "<BotaoApagarHistorico />"), tela("app/compras/apagar-historico/page.tsx", "<ApagarHistorico")] },
   { area: "Compras", item: "Recebimento", onde: [barra("compras", "/recebimento", "Recebimento")] },
   { area: "Compras", item: "Prazos de compra", onde: [barra("compras", "/suprimentos/prazos", "Prazos de compra")] },
   // ── Estoque ──

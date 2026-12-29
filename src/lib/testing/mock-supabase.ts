@@ -729,6 +729,10 @@ const baseStore = (): Store => {
       ponto_reposicao: 0,
     },
   ],
+  // a mesma reposição do alerta abaixo, como a previsão de compra a mostra
+  v_previsao_suprimentos: [
+    { insumo_id: 1, ponto_reposicao_sugerido: 10, qtd_sugerida_compra: 10, qtd_pedida_aberta: 0, qtd_pedida_pendente: 0, qtd_compra_atrasada: 0, compra_atrasada_desde: null, consumo_medio_diario: 0, dias_cobertura: null, lead_time_dias: 15 },
+  ],
   v_alertas_estoque: [
     {
       tipo: "reposicao",
@@ -746,6 +750,7 @@ const baseStore = (): Store => {
     { id: 9402, status: "aprovado", projeto: "Projeto E2E", projeto_id: 1, solicitante: "e2e@example.com", aprovador: "admin@example.com", data_solicitacao: "2026-11-08", data_aprovacao: "2026-11-09", data_prevista_entrega: null, criado_em: "2026-11-08T13:00:00.000Z", fornecedor_id: 72, compra_origem_id: 9400, fornecedores: { nome: "Fornecedor da pendência E2E" } },
     { id: 9403, status: "aprovado", projeto: "Projeto E2E", projeto_id: 1, solicitante: "e2e@example.com", aprovador: "admin@example.com", data_solicitacao: "2026-11-06", data_aprovacao: "2026-11-12", data_prevista_entrega: null, criado_em: "2026-11-06T13:00:00.000Z", fornecedor_id: null, compra_origem_id: null, fornecedores: null },
   ],
+  compras_limpezas: [],
   planejamento: [],
   planejamento_itens: [],
   demandas: [],
@@ -3026,6 +3031,64 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
         store.pedidos_internos_itens = (store.pedidos_internos_itens ?? []).filter(doPedido);
         store.pedidos_internos_aprovacoes = (store.pedidos_internos_aprovacoes ?? []).filter(doPedido);
         return { data: { pedido_id: id, pedido_compra_id: pedido.pedido_compra_id ?? null, status_origem: pedido.status, arquivos: [] }, error: null };
+      }
+      // 0201: apagar o histórico de compras. Versão curta (pedido, compra ligada e compra de
+      // pendência); as regras completas e o estoque intacto estão no teste SQL da 0201.
+      if (fn === "previa_historico_compras" || fn === "apagar_historico_compras") {
+        const perfil = (store.perfis ?? []).find((item) => item.id === MOCK_USER_ID);
+        if ((sessao.papel ?? perfil?.papel) !== "admin") {
+          return { data: null, error: { message: "Só o administrador apaga o histórico de compras.", code: "42501" } };
+        }
+        const pedidos = (store.pedidos_internos ?? []) as Row[];
+        const compras = (store.pedidos_compra ?? []) as Row[];
+        const encerrado = (row: Row) => ["compra_concluida", "cancelado", "recebido"].includes(String(row.status));
+        if (fn === "previa_historico_compras") {
+          const daCompra = (id: unknown): Row[] =>
+            compras.filter((c) => Number(c.id) === Number(id)).concat(compras.filter((c) => c.compra_origem_id != null && Number(c.compra_origem_id) === Number(id)));
+          const ligadas = new Set<number>();
+          const dia = (valor: unknown) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(String(valor)));
+          const compraNaTela = (c: Row) => ({ id: c.id, status: c.status, fornecedor: (c.fornecedores as Row | null)?.nome ?? null });
+          const nomeProjeto = (id: unknown) => (store.projetos ?? []).find((p) => Number(p.id) === Number(id))?.nome ?? null;
+          const dosPedidos = pedidos.map((p) => {
+            const suas = p.pedido_compra_id == null ? [] : daCompra(p.pedido_compra_id);
+            for (const c of suas) ligadas.add(Number(c.id));
+            return {
+              chave: `pedido-${p.id}`, data: dia(p.criado_em), encerrado: encerrado(p) && suas.every(encerrado),
+              pedidos: [{ id: p.id, titulo: p.titulo, status: p.status }], compras: suas.map(compraNaTela),
+              solicitante: p.solicitante ?? null, projeto: nomeProjeto(p.projeto_id), documentos: 0, lotes: 0,
+            };
+          });
+          const soCompra = compras.filter((c) => !ligadas.has(Number(c.id))).map((c) => ({
+            chave: `compra-${c.id}`, data: c.data_solicitacao, encerrado: encerrado(c), pedidos: [], compras: [compraNaTela(c)],
+            solicitante: c.solicitante ?? null, projeto: nomeProjeto(c.projeto_id), documentos: 0, lotes: 0,
+          }));
+          return { data: [...dosPedidos, ...soCompra].sort((a, b) => String(b.data).localeCompare(String(a.data))), error: null };
+        }
+        const idsPedidos = new Set(((args.p_pedidos ?? []) as number[]).map(Number));
+        const idsCompras = new Set(((args.p_compras ?? []) as number[]).map(Number));
+        const saem = pedidos.filter((p) => idsPedidos.has(Number(p.id)));
+        const comprasQueSaem = compras.filter((c) => idsCompras.has(Number(c.id)));
+        if (saem.length !== idsPedidos.size || comprasQueSaem.length !== idsCompras.size) {
+          return { data: null, error: { message: "Algum pedido da lista já foi apagado. Atualize a página e confira de novo.", code: "22023" } };
+        }
+        const andamento = [...saem, ...comprasQueSaem].filter((row) => !encerrado(row)).length;
+        if (andamento > 0 && args.p_incluir_andamento !== true) {
+          return { data: null, error: { message: 'Há pedido ou compra em andamento na lista. Para apagar também esses, marque "Incluir o que está em andamento".', code: "22023" } };
+        }
+        const resumo = { pedidos: saem.length, compras: comprasQueSaem.length, em_andamento: andamento, documentos: 0, lotes: [] };
+        const itens = ((store.pedidos_internos_itens ?? []) as Row[]).filter((i) => idsPedidos.has(Number(i.pedido_interno_id)));
+        const limpeza = {
+          id: nextId("compras_limpezas"), criado_em: new Date().toISOString(), usuario: "admin@example.com", motivo: args.p_motivo ?? null,
+          periodo_de: args.p_de ?? null, periodo_ate: args.p_ate ?? null, incluiu_andamento: andamento > 0, resumo,
+          copia: { pedidos_internos: saem, pedidos_internos_itens: itens, pedidos_compra: comprasQueSaem, nomes: {} },
+        };
+        store.compras_limpezas = [...(store.compras_limpezas ?? []), limpeza];
+        store.pedidos_internos = pedidos.filter((p) => !idsPedidos.has(Number(p.id)));
+        store.pedidos_compra = compras.filter((c) => !idsCompras.has(Number(c.id)));
+        for (const filha of ["pedidos_internos_itens", "pedidos_internos_aprovacoes"]) {
+          store[filha] = ((store[filha] ?? []) as Row[]).filter((row) => !idsPedidos.has(Number(row.pedido_interno_id)));
+        }
+        return { data: { ...resumo, limpeza_id: limpeza.id }, error: null };
       }
       // 0183: a urgência é definida só por quem tem a permissão (mesmas regras do banco)
       if (fn === "definir_urgencia_pedido_interno") {

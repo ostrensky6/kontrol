@@ -27,6 +27,16 @@ export const MOEDAS = ["BRL", "USD", "EUR", "outra"] as const;
 export const FRETES = ["incluso", "a_parte", "nao_informado"] as const;
 const PRAZOS = ["imediato", "dias_corridos", "dias_uteis", "semanas", "meses", "nao_informado"] as const;
 
+/** Uma linha do orçamento ou da nota, ligada ao item do pedido. */
+export const LINHA_DO_DOCUMENTO = objeto({
+  descricao: texto("descrição do item"),
+  quantidade: numero("quantidade escrita na linha"),
+  unidade: texto("unidade ou embalagem"),
+  valor_total: numero("valor total do item"),
+  item_do_pedido: numero("número do item correspondente na lista do pedido, ou null"),
+  diferenca: texto("o que muda em relação ao item do pedido (produto, marca, embalagem); null se for o mesmo"),
+});
+
 export const ESQUEMA_ORCAMENTO: EsquemaIa = {
   nome: "orcamento_fornecedor",
   schema: objeto({
@@ -45,17 +55,7 @@ export const ESQUEMA_ORCAMENTO: EsquemaIa = {
     validade_data: texto("data final da validade, AAAA-MM-DD, só se a data estiver escrita"),
     validade_dias: numero("validade em dias, só se estiver em dias"),
     condicoes: texto("pagamento, frete e garantia, em uma frase curta"),
-    itens: lista(
-      objeto({
-        descricao: texto("descrição do item"),
-        quantidade: numero("quantidade orçada"),
-        unidade: texto("unidade ou embalagem"),
-        valor_total: numero("valor total do item"),
-        item_do_pedido: numero("número do item correspondente na lista do pedido, ou null"),
-        diferenca: texto("o que muda em relação ao item do pedido (produto, marca, embalagem); null se for o mesmo"),
-      }),
-      "todos os itens do orçamento",
-    ),
+    itens: lista(LINHA_DO_DOCUMENTO, "todos os itens do orçamento"),
   }),
 };
 
@@ -73,8 +73,11 @@ export type ItemPedidoParaLeitura = ItemComQuantidade & {
 
 /** Só nome e quantidade dos itens saem do Kontrol, para o motor apontar o que falta. */
 export function mensagemOrcamento(itens: ItemPedidoParaLeitura[]): string {
-  const linhas = itens.map((item, i) => `${i + 1}. ${item.nome} | ${item.rotulo}`);
-  return `Leia o orçamento em anexo.\n\nItens do pedido:\n${linhas.join("\n") || "(sem itens)"}`;
+  return `Leia o orçamento em anexo.\n\n${itensNaMensagem(itens)}`;
+}
+
+export function itensNaMensagem(itens: ItemPedidoParaLeitura[]): string {
+  return `Itens do pedido:\n${itens.map((item, i) => `${i + 1}. ${item.nome} | ${item.rotulo}`).join("\n") || "(sem itens)"}`;
 }
 
 export type CampoOrcamento = "fornecedor_id" | "fornecedor_nome" | "valor_total" | "prazo_entrega_dias" | "validade" | "condicoes";
@@ -87,7 +90,7 @@ type Contexto = {
   hoje: string;
 };
 
-const soCnpj = (valor: string | null) => (valor ?? "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+export const soCnpj = (valor: string | null) => (valor ?? "").toUpperCase().replace(/[^0-9A-Z]/g, "");
 
 /** Nome sem acento, pontuação nem tipo de empresa: "Síntese Biotec. LTDA - ME" = "sintese biotec". */
 export function nomeDeEmpresa(nome: string | null): string {

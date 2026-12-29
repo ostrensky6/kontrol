@@ -12,6 +12,7 @@ import { montarDocumentoProposta } from "@/lib/orcamento/documento-proposta";
 import { resolverTextosDemanda } from "@/lib/orcamento/textos-proposta";
 import { montarVisaoInterna } from "@/lib/orcamento/visao-interna";
 import { temPermissao } from "@/lib/auth/permissao-efetiva";
+import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import { podeOrcamento } from "@/lib/orcamento/governanca";
 import {
   avisoPercentuaisZerados,
@@ -331,7 +332,7 @@ export default async function DemandaDetalhe({
 
   // --- Etapa Proposta (28/09): as mesmas abas da proposta emitida, com valores vivos ---
   const abaProposta = abaParam === "documento" ? "documento" : "interno";
-  const autorizadoTextos = await podeOrcamento("criar_demanda");
+  const [autorizadoTextos, podeRascunhar] = await Promise.all([podeOrcamento("criar_demanda"), funcaoIaDisponivel("texto_proposta")]);
   const complementosProposta = etapaAtiva === "final"
     ? await carregarComplementosDocumento(supabase, leitura, {
         identidade: resolverIdentidadeComAviso(demanda.instituicao).identidade,
@@ -482,6 +483,7 @@ export default async function DemandaDetalhe({
           parametrosProposta={parametrosProposta}
           documentoPrevia={documentoPrevia}
           autorizadoTextos={autorizadoTextos}
+          podeRascunhar={podeRascunhar}
           textosVivos={textosVivos}
           versoesFinais={versoesFinais}
         />
