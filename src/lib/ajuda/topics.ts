@@ -910,6 +910,16 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         ],
       },
       {
+        titulo: "Insumos que parecem repetidos",
+        itens: [
+          "Em Cadastros → Qualidade dos cadastros, o quadro 'Insumos que parecem repetidos' lista os pares com o mesmo código do fabricante ou o mesmo nome. Eles contam nas pendências.",
+          "'Procurar parecidos' usa a inteligência artificial para achar o que só parece igual para quem lê: português e inglês, sigla, marca escrita de outro jeito. Aparece para quem edita insumos.",
+          "Se for o mesmo produto, escolha um cadastro para ficar e, na ficha do outro, desmarque 'Ativo'. O histórico dos dois continua guardado.",
+          "Se não for, use o sinal de diferente: o par sai da lista para todos. Em 'pares conferidos como diferentes', a seta traz de volta.",
+          "Nada é juntado nem apagado sozinho. Para o provedor vão nome, marca, código e embalagem, sem preço nem saldo.",
+        ],
+      },
+      {
         titulo: "Número do patrimônio do equipamento",
         itens: [
           "Ao criar ou editar um equipamento, 'Número do patrimônio' abre um campo para cada unidade, seguindo a Quantidade: com quantidade 3, são três números no mesmo cadastro.",
@@ -1195,6 +1205,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Conferir a nota fiscal com o pedido: na etapa Pagamento e em 'Documentos' do pedido, depois de anexar a nota, botão 'Conferir com o pedido'.",
           "Ler o rótulo na chegada do material: em 'Registrar chegada' (Recebimento, pedido, compra e Saldo e lotes), botão 'Ler rótulo'.",
           "Cadastrar insumo por foto ou descrição: em Cadastros → Insumos, 'Novo insumo', e em 'Cadastrar insumo', no item novo do pedido.",
+          "Procurar insumos repetidos no cadastro: em Cadastros → Qualidade dos cadastros, botão 'Procurar parecidos'.",
           "Redigir textos do termo de referência: na ficha do insumo, botão 'Redigir textos'.",
           "Pedir em texto livre: em 'Novo pedido', botão 'Montar itens'.",
           "Resumir o projeto: no alto da página do projeto. Começa desligada; ligue na tabela de funções.",

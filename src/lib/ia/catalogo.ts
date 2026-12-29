@@ -89,6 +89,7 @@ export const FUNCOES_IA = [
   { id: "ler_rotulo", rotulo: "Ler o rótulo na chegada do material" },
   { id: "ler_nota_fiscal", rotulo: "Conferir a nota fiscal com o pedido" },
   { id: "cadastrar_insumo", rotulo: "Cadastrar insumo por foto ou descrição" },
+  { id: "insumos_duplicados", rotulo: "Procurar insumos repetidos no cadastro" },
   { id: "textos_termo", rotulo: "Redigir textos do termo de referência" },
   { id: "pedido_texto_livre", rotulo: "Pedir em texto livre" },
   { id: "resumir_projeto", rotulo: "Resumir o projeto" },

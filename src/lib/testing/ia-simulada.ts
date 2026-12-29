@@ -43,6 +43,12 @@ const RESPOSTAS: Record<string, unknown> = {
     valor_total: 170,
     itens: [{ descricao: "Kit de extração", quantidade: 1, unidade: "kit", valor_total: 170, item_do_pedido: 1, diferenca: null }],
   },
+  insumos_duplicados: {
+    pares: [
+      { a: 2, b: 1, motivo: "nome escrito de outro jeito" },
+      { a: 1, b: 9999, motivo: "insumo que não existe" },
+    ],
+  },
   resumo_projeto: {
     resumo: "O projeto está no começo do prazo. O que já foi pedido ainda cabe no custo previsto, e não há pedido parado.",
   },
