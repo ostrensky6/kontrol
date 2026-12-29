@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
-import { FileSearch, KeyRound, LoaderCircle, PlugZap, Trash2 } from "lucide-react";
+import { KeyRound, LoaderCircle, PlugZap, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Campo } from "@/components/common/Campo";
@@ -10,6 +10,7 @@ import { HelpTip } from "@/components/common/HelpTip";
 import { CLASSE_BOTAO_ICONE, CLASSE_BOTAO_ICONE_PERIGO, IconeAcao } from "@/components/common/IconeAcao";
 import { MensagemAcao } from "@/components/common/MensagemAcao";
 import { TesteOrcamentoIa } from "@/components/governanca/TesteOrcamentoIa";
+import { IconeIa } from "@/components/ia/IconeIa";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -107,6 +108,7 @@ export function ConfiguracaoIa({ configuracao }: { configuracao: ConfiguracaoNaT
       <form id={formId} onSubmit={enviarSemReset(salvar)} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
+          <IconeIa className="size-4 shrink-0" />
           <h2 id={`${formId}-titulo`} className="text-sm font-semibold">
             Inteligência artificial
           </h2>
@@ -341,7 +343,7 @@ export function ConfiguracaoIa({ configuracao }: { configuracao: ConfiguracaoNaT
               </Table>
             </div>
             <Button type="button" size="sm" variant="outline" onClick={() => setTestandoOrcamento(true)}>
-              <FileSearch aria-hidden="true" />
+              <IconeIa />
               Testar com um orçamento
             </Button>
           </div>
