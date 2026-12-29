@@ -7,9 +7,10 @@ import { conferirNotaComIa } from "@/lib/actions/leitura-nota";
 import { formatDate } from "@/lib/formatters";
 import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import { leituraGuardada } from "@/lib/pedido/comparar-orcamentos";
-import type { PedidoInternoAnexo } from "@/lib/pedido/detalhe";
+import type { PedidoInternoAnexo, PedidoInternoItem } from "@/lib/pedido/detalhe";
+import { itensParaComparar } from "@/lib/pedido/itens-comparados";
 import { lerLeituras } from "@/lib/pedido/leituras-dados";
-import { precisaLer, type ItemComparado } from "@/lib/pedido/linhas-do-documento";
+import { precisaLer } from "@/lib/pedido/linhas-do-documento";
 import { conferirNotas, notaGuardada } from "@/lib/pedido/nota-fiscal";
 import type { Orcamento } from "@/lib/pedido/orcamentos";
 import { quantos } from "@/lib/plural";
@@ -22,15 +23,16 @@ import { createClientUntyped } from "@/lib/supabase/server";
 export async function ConferenciaNotaFiscal({
   pedidoId,
   anexos,
-  itens,
+  linhas,
   orcamentos,
 }: {
   pedidoId: number;
   anexos: PedidoInternoAnexo[];
-  itens: ItemComparado[];
+  linhas: PedidoInternoItem[];
   /** null quando os orçamentos não puderam ser lidos */
   orcamentos: Orcamento[] | null;
 }) {
+  const itens = itensParaComparar(linhas);
   const notas = anexos.filter((anexo) => anexo.tipo === "nota_fiscal" && anexo.storage_path);
   if (!notas.length || !itens.length) return null;
   const escolhido = orcamentos?.find((orcamento) => orcamento.escolhida) ?? null;

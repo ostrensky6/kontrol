@@ -4,6 +4,12 @@ import { pedidoNaCotacao, registrarTresOrcamentos } from "./ajudas/novo-pedido";
 
 test("Nota fiscal: confere com o orçamento escolhido e com os itens do pedido", async ({ page }) => {
   await ligarIa(page);
+  // nota fiscal só vai ao provedor depois que o administrador liga a função
+  const ligada = page.getByLabel("Conferir a nota fiscal com o pedido: ligada");
+  await expect(ligada).not.toBeChecked();
+  await ligada.check();
+  await expect(ligada).toBeEnabled();
+  await expect(ligada).toBeChecked();
   await pedidoNaCotacao(page, `Nota fiscal com IA ${Date.now()}`);
   await registrarTresOrcamentos(page);
   const beta = page.getByTestId("orcamentos-pedido").getByRole("listitem").filter({ hasText: "Loja Beta E2E" });

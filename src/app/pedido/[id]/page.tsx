@@ -44,8 +44,7 @@ import {
 } from "@/lib/pedido/status";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { ConferenciaNotaFiscal } from "@/components/pedido/ConferenciaNotaFiscal";
-import { itensParaComparar } from "@/lib/pedido/itens-comparados";
-import { ComLeituraDeRotulo } from "@/components/estoque/ComLeituraDeRotulo";
+import { avisoDoNovoPedido } from "@/lib/pedido/aviso-novo-pedido";
 import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
 import {
   type FornecedorRaw,
@@ -71,7 +70,7 @@ import {
 } from "@/lib/pedido/compra-do-pedido";
 import { PedidoCabecalho } from "@/components/pedido/detalhe/PedidoCabecalho";
 import { PedidoCompraPainel } from "@/components/pedido/detalhe/PedidoCompraPainel";
-import { PedidoPainelAgora } from "@/components/pedido/detalhe/PedidoPainelAgora";
+import { PedidoPainelAgora, mostraNotaNoPainel } from "@/components/pedido/detalhe/PedidoPainelAgora";
 import { PedidoResumo } from "@/components/pedido/detalhe/PedidoResumo";
 import { PedidoItens } from "@/components/pedido/detalhe/PedidoItens";
 import { PedidoDocumentos } from "@/components/pedido/detalhe/PedidoDocumentos";
@@ -352,21 +351,8 @@ export default async function PedidoInternoDetalhe({
     },
   ];
   const rascunhoCompleto = pendencias.every((item) => item.ok);
-  // "Novo pedido" grava e envia de uma vez; se uma parte não saiu, o pedido fica como rascunho e diz por quê
-  const avisoNovoPedido =
-    pedido.status !== "rascunho"
-      ? null
-      : aviso === "itens"
-        ? "O pedido foi guardado como rascunho, mas os itens não foram gravados. Inclua os itens abaixo e envie para aprovação."
-        : aviso === "documentos"
-          ? "O pedido foi guardado como rascunho, mas um documento não foi gravado. Registre-o em “Documentos”, abaixo, e envie para aprovação."
-          : aviso === "envio"
-            ? `O pedido foi guardado como rascunho, mas não seguiu para aprovação. ${travaEnvio ?? "Confira o que falta em “Conferir e enviar”, abaixo, e envie de novo."}`
-            : null;
+  const avisoNovoPedido = avisoDoNovoPedido(pedido.status, aviso, travaEnvio);
   const temDocumentoCotacao = anexoRows.some((anexo) => ["orcamento_previo", "proposta", "print", "email"].includes(anexo.tipo));
-  // na etapa Pagamento a conferência fica junto do envio da nota; nas outras, em Documentos
-  const notaNoPainel = pedido.status === "aguardando_pagamento_nf" && podeFechar;
-  const conferenciaNota = <ConferenciaNotaFiscal pedidoId={pedidoId} anexos={anexoRowsBase} itens={itensParaComparar(linhas)} orcamentos={comOrcamentos ? orcamentos : []} />;
   const temDocumentoFiscal = anexoRows.some((anexo) => TIPOS_DOCUMENTO_FISCAL.includes(anexo.tipo));
   const itensFisicos = linhas.filter((item) => ["material", "equipamento"].includes(item.tipo));
   const itensRecebidos = itensFisicos.filter((item) => item.recebido_em).length;
@@ -524,7 +510,6 @@ export default async function PedidoInternoDetalhe({
             anexoRowsBase={anexoRowsBase}
             aguardandoChegada={aguardandoChegada}
             linhas={linhas}
-            conferenciaNota={conferenciaNota}
           />
 
           <PedidoResumo
@@ -556,35 +541,33 @@ export default async function PedidoInternoDetalhe({
           />
         )}
 
-        <ComLeituraDeRotulo>
-          <PedidoItens
-            total={total}
-            podeEditarItens={podeEditarItens}
-            linhas={linhas}
-            equivalentes={equivalentes}
-            pedidoId={pedidoId}
-            compraFormal={compraFormal}
-            chegadasCompra={chegadasCompra}
-            locais={((locais ?? []) as { id: number; nome: string | null }[]).map((local) => ({
-              id: Number(local.id),
-              nome: local.nome ?? `Local #${local.id}`,
-            }))}
-            catalogoItens={catalogoItens}
-            aguardandoChegada={aguardandoChegada}
-            podeRegistrarRecebimento={podeRegistrarRecebimento}
-            podeEstornar={podeEstornar}
-            fornecedoresPedido={fornecedoresPedido}
-            editavel={editavel}
-            pendencias={pendencias}
-            avisoReenvio={avisoReenvio}
-            pedido={pedido}
-            podeGerir={podeGerir}
-            podeCancelar={podeCancelar}
-            rascunhoCompleto={rascunhoCompleto}
-            travaEnvio={travaEnvio}
-            podeCadastrarInsumo={podeCadastrarInsumo}
-          />
-        </ComLeituraDeRotulo>
+        <PedidoItens
+          total={total}
+          podeEditarItens={podeEditarItens}
+          linhas={linhas}
+          equivalentes={equivalentes}
+          pedidoId={pedidoId}
+          compraFormal={compraFormal}
+          chegadasCompra={chegadasCompra}
+          locais={((locais ?? []) as { id: number; nome: string | null }[]).map((local) => ({
+            id: Number(local.id),
+            nome: local.nome ?? `Local #${local.id}`,
+          }))}
+          catalogoItens={catalogoItens}
+          aguardandoChegada={aguardandoChegada}
+          podeRegistrarRecebimento={podeRegistrarRecebimento}
+          podeEstornar={podeEstornar}
+          fornecedoresPedido={fornecedoresPedido}
+          editavel={editavel}
+          pendencias={pendencias}
+          avisoReenvio={avisoReenvio}
+          pedido={pedido}
+          podeGerir={podeGerir}
+          podeCancelar={podeCancelar}
+          rascunhoCompleto={rascunhoCompleto}
+          travaEnvio={travaEnvio}
+          podeCadastrarInsumo={podeCadastrarInsumo}
+        />
 
         <section className="mt-4 grid items-start gap-4 lg:grid-cols-2">
           <PedidoDocumentos
@@ -594,7 +577,7 @@ export default async function PedidoInternoDetalhe({
             pedidoId={pedidoId}
             status={pedido.status}
             fonte={pedido.fonte_recurso}
-            conferenciaNota={notaNoPainel ? null : conferenciaNota}
+            conferenciaNota={mostraNotaNoPainel(pedido.status, podeFechar) ? null : <ConferenciaNotaFiscal pedidoId={pedidoId} anexos={anexoRowsBase} linhas={linhas} orcamentos={comOrcamentos ? orcamentos : []} />}
           />
 
           <PedidoComunicacoes comunicacaoRows={comunicacaoRows} pedidoId={pedidoId} />

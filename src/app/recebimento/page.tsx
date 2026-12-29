@@ -21,7 +21,8 @@ import {
 } from "@/lib/pedido/chegada-pela-compra";
 import { statusInfo } from "@/components/app/status";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
-import { ComLeituraDeRotulo } from "@/components/estoque/ComLeituraDeRotulo";
+import { LeituraDeRotulo } from "@/components/estoque/LerRotuloComIa";
+import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import { novaLeitura } from "@/lib/supabase/leitura";
 
 export const dynamic = "force-dynamic";
@@ -81,7 +82,7 @@ type CompraFormalItemRaw = {
 export default async function RecebimentoPage() {
   const leitura = novaLeitura("/recebimento");
   const supabase = await createClientUntyped();
-  const [{ data: itensData, error: erroItens }, { data: insumos }, { data: comprasData, error: erroCompras }, podeReceberCompra, podeRegistrarRecebimento, podeEstornar, { data: locaisData }, { data: comprasDosPedidos }] = await Promise.all([
+  const [{ data: itensData, error: erroItens }, { data: insumos }, { data: comprasData, error: erroCompras }, podeReceberCompra, podeRegistrarRecebimento, podeEstornar, podeLerRotulo, { data: locaisData }, { data: comprasDosPedidos }] = await Promise.all([
     supabase
       .from("pedidos_internos_itens")
       .select(
@@ -98,6 +99,7 @@ export default async function RecebimentoPage() {
     pode("compras.receber"),
     pode("recebimento.registrar"),
     pode("estoque.lote.gerir"),
+    funcaoIaDisponivel("ler_rotulo"),
     leitura.de("locais", supabase.from("locais").select("id, nome").order("nome")),
     // chegada única: item de pedido que virou compra é recebido aqui, pelo item da compra
     leitura.de("compras dos pedidos", supabase
@@ -269,9 +271,9 @@ export default async function RecebimentoPage() {
               Pedidos: sem dado. A leitura da fila de pedidos não respondeu; recarregue a página antes de concluir que não há nada para receber.
             </p>
           ) : (
-            <ComLeituraDeRotulo>
+            <LeituraDeRotulo ligada={podeLerRotulo}>
               <RecebimentoItensTable rows={rows} insumos={insumos ?? []} locais={locais} podeEstornar={podeEstornar} />
-            </ComLeituraDeRotulo>
+            </LeituraDeRotulo>
           )}
         </div>
       </main>

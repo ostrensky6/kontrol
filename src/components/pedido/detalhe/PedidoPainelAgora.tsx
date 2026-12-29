@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import {
   motivoCotacaoIncompleta,
   motivoSemAprovacaoFinal,
@@ -8,6 +7,7 @@ import {
   type ResumoOrcamentos,
 } from "@/lib/pedido/orcamentos";
 import { ComparacaoOrcamentos } from "@/components/pedido/ComparacaoOrcamentos";
+import { ConferenciaNotaFiscal } from "@/components/pedido/ConferenciaNotaFiscal";
 import { PedidoOrcamentos } from "@/components/pedido/PedidoOrcamentos";
 import { QuemAprova } from "@/components/pedido/QuemAprova";
 import { cn } from "@/lib/utils";
@@ -67,7 +67,6 @@ type Props = {
   anexoRowsBase: PedidoInternoAnexo[];
   aguardandoChegada: boolean;
   linhas: PedidoInternoItem[];
-  conferenciaNota: ReactNode;
   /** 0188: ordem nova das aprovações */
   fluxoNovo?: boolean;
   podeDecidirVez?: boolean;
@@ -78,6 +77,9 @@ type Props = {
   /** 0194: projetos que o financeiro pode indicar como projeto da verba */
   projetosVerba?: { id: number; nome: string }[];
 };
+
+/** Na etapa Pagamento, a nota e a conferência dela ficam aqui; nas outras etapas, a conferência fica em Documentos. */
+export const mostraNotaNoPainel = (status: string, podeFechar: boolean) => status === "aguardando_pagamento_nf" && podeFechar;
 
 /** Quadro "O que falta agora": de quem é a vez, a próxima ação e as decisões da etapa. */
 export async function PedidoPainelAgora({
@@ -111,7 +113,6 @@ export async function PedidoPainelAgora({
   anexoRowsBase,
   aguardandoChegada,
   linhas,
-  conferenciaNota,
   fluxoNovo = false,
   podeDecidirVez = false,
   podeCotar = false,
@@ -178,8 +179,12 @@ export async function PedidoPainelAgora({
       </div>
       {vez.texto && <p className="mt-2 max-w-2xl text-sm text-foreground">{vez.texto}</p>}
       <div className="mt-3">
-        {pedido.status === "aguardando_pagamento_nf" && podeFechar && (
-          <PedidoNotaFiscal pedidoId={pedidoId} anexos={anexoRowsBase} conferencia={conferenciaNota} />
+        {mostraNotaNoPainel(pedido.status, podeFechar) && (
+          <PedidoNotaFiscal
+            pedidoId={pedidoId}
+            anexos={anexoRowsBase}
+            conferencia={<ConferenciaNotaFiscal pedidoId={pedidoId} anexos={anexoRowsBase} linhas={linhas} orcamentos={comOrcamentos ? orcamentos : []} />}
+          />
         )}
         {statusMeta && !editavel && (
           <PedidoInternoAcoes
