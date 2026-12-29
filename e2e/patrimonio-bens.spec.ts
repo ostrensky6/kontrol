@@ -94,9 +94,11 @@ test("modelo preenchido passa pela conferência, entra em lote e volta na export
   [
     linha(`LOTE-A-${VEZ}`, `Notebook ${VEZ}`, "atgc", "Projeto E2E", `Escritório ${VEZ}`, `Pessoa A ${VEZ}`),
     linha(`LOTE-B-${VEZ}`, `Freezer ${VEZ}`, "ufpr", "Projeto com coordenação E2E", `Campo ${VEZ}`, `Pessoa B ${VEZ}`),
-    linha(`LOTE-C-${VEZ}`, `Sem projeto ${VEZ}`, "UFPR", null, "Campo", "Pessoa B"),
+    linha(`LOTE-C-${VEZ}`, `Projeto errado ${VEZ}`, "UFPR", "Projeto que não existe", "Campo", "Pessoa B"),
     // o bem do teste anterior já está no Kontrol: aparece como repetido, com o que muda
     linha(`man-${VEZ}`, "Barco de alumínio", `Instituto ${VEZ}`, "Projeto E2E", "Marina", "Guarda E2E"),
+    // sem projeto, o bem entra e o projeto é escolhido depois
+    linha(`LOTE-D-${VEZ}`, `Sem projeto ${VEZ}`, "UFPR", null, "Depósito", "Pessoa D"),
   ].forEach((valores, indice) => valores.forEach((valor, coluna) => { if (valor != null) aba.getCell(indice + 2, coluna + 1).value = valor; }));
 
   await page.getByRole("button", { name: "Importar planilha" }).click();
@@ -106,15 +108,19 @@ test("modelo preenchido passa pela conferência, entra em lote e volta na export
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer: Buffer.from(await workbook.xlsx.writeBuffer()),
   });
-  await expect(janela.getByText(/4 linhas na planilha: 2 bens novos, 1 já no Kontrol \(1 com mudança\), 1 com erro/)).toBeVisible();
+  await expect(janela.getByText(/5 linhas na planilha: 3 bens novos, 1 já no Kontrol \(1 com mudança\), 1 com erro/)).toBeVisible();
   await expect(janela.getByText(/Linha 4.*Projeto/)).toBeVisible();
-  await expect(janela.getByRole("button", { name: "Importar 2 bens" })).toBeEnabled();
+  await expect(janela.getByText(/Linha 6: sem projeto, entra com o projeto a definir/)).toBeVisible();
+  await expect(janela.getByRole("button", { name: "Importar 3 bens" })).toBeEnabled();
   await janela.getByRole("checkbox", { name: /Atualizar o bem que mudou/ }).check();
-  await janela.getByRole("button", { name: "Importar 3 bens" }).click();
-  await expect(janela.getByText("2 bens cadastrados; 1 bem atualizado; 1 linha com erro ficou de fora.")).toBeVisible();
+  await janela.getByRole("button", { name: "Importar 4 bens" }).click();
+  await expect(janela.getByText("3 bens cadastrados; 1 bem atualizado; 1 linha com erro ficou de fora.")).toBeVisible();
   await janela.getByRole("button", { name: "Fechar" }).first().click();
   await expect(page.getByRole("row", { name: new RegExp(`MAN-${VEZ}`, "i") })).toContainText("Marina");
   await expect(page.getByRole("row", { name: new RegExp(`LOTE-C-${VEZ}`) })).toHaveCount(0);
+  await expect(page.getByRole("row", { name: new RegExp(`LOTE-D-${VEZ}`) })).toContainText("A definir");
+
+  await expect(page.getByRole("link", { name: "Conexão com o Prumo" })).toHaveAttribute("href", /#financeiro\/patrimonio\/atualizar$/);
 
   // filtros por proprietário, projeto, local e responsável pela guarda
   const busca = page.getByRole("search", { name: "Filtrar os bens" });

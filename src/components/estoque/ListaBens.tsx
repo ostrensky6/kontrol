@@ -86,7 +86,7 @@ export function FiltrosDosBens({ bens, filtros }: { bens: readonly BemPatrimonia
           { valor: FILTRO_VAZIO, rotulo: "Sem proprietário" },
         ]}
       />
-      <Seletor nome="projeto" rotulo="Projeto" todos="Todos os projetos" valor={filtros.projeto} opcoes={[...projetos, { valor: FILTRO_VAZIO, rotulo: "Sem projeto" }]} />
+      <Seletor nome="projeto" rotulo="Projeto" todos="Todos os projetos" valor={filtros.projeto} opcoes={[...projetos, { valor: FILTRO_VAZIO, rotulo: "Projeto a definir" }]} />
       <Seletor nome="local" rotulo="Local de uso" todos="Todos os locais" valor={filtros.local} opcoes={comoOpcoes(valoresEmUso(bens.map((bem) => bem.local_uso)), "Sem local")} />
       <Seletor nome="guarda" rotulo="Responsável pela guarda" todos="Todos os responsáveis" valor={filtros.guarda} largura="sm:w-52" opcoes={comoOpcoes(valoresEmUso(bens.map((bem) => bem.responsavel_guarda)), "Sem responsável")} />
       <Seletor
@@ -174,7 +174,7 @@ export function TabelaDeBens({ bens, podeEditar, filtrada }: { bens: readonly Be
                   {bem.proprietario ?? "—"}
                   {bem.regime_uso && <span className="block text-xs text-muted-foreground">{rotuloRegime(bem.regime_uso)}</span>}
                 </TableCell>
-                <TableCell className="text-muted-foreground">{bem.projeto ?? "—"}</TableCell>
+                <TableCell className="text-muted-foreground">{bem.projeto ?? "A definir"}</TableCell>
                 <TableCell className="text-muted-foreground">{bem.local_uso ?? "—"}</TableCell>
                 <TableCell className="text-muted-foreground">{bem.responsavel_guarda ?? "—"}</TableCell>
                 <TableCell>
