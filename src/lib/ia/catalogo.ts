@@ -1,5 +1,5 @@
 /**
- * Motores, modelos, preços e funções da inteligência artificial (0197).
+ * Motores, modelos, preços e funções da inteligência artificial (0197, 0199).
  * Sem segredo nenhum: este arquivo também vai para o navegador.
  *
  * Preços em US$ por milhão de tokens, consultados em 26/12/2026 nas páginas dos
@@ -82,9 +82,10 @@ export const MODELOS: Record<Provedor, readonly Modelo[]> = {
   ],
 };
 
-/** As funções do plano. */
+/** As funções dos planos de 26/12 (0197) e de 29/12/2026 (0199). */
 export const FUNCOES_IA = [
   { id: "ler_orcamento", rotulo: "Ler orçamento do fornecedor" },
+  { id: "comparar_orcamentos", rotulo: "Comparar os orçamentos item por item" },
   { id: "cadastrar_insumo", rotulo: "Cadastrar insumo por foto ou descrição" },
   { id: "textos_termo", rotulo: "Redigir textos do termo de referência" },
   { id: "pedido_texto_livre", rotulo: "Pedir em texto livre" },

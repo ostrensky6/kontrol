@@ -6,6 +6,7 @@ import {
   type Orcamento,
   type ResumoOrcamentos,
 } from "@/lib/pedido/orcamentos";
+import { ComparacaoOrcamentos } from "@/components/pedido/ComparacaoOrcamentos";
 import { PedidoOrcamentos } from "@/components/pedido/PedidoOrcamentos";
 import { QuemAprova } from "@/components/pedido/QuemAprova";
 import { cn } from "@/lib/utils";
@@ -21,9 +22,11 @@ import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import {
   type FornecedorRaw,
   type PedidoInternoAnexo,
+  type PedidoInternoItem,
   CLASSE_CAMPO_PEDIDO,
   type PedidoDetalhe,
 } from "@/lib/pedido/detalhe";
+import { itensParaComparar } from "@/lib/pedido/itens-comparados";
 import type { ProximoPasso } from "@/lib/pedido/proximo-passo";
 import type { AprovadoresPedido, EtapaAprovacao } from "@/lib/pedido/aprovadores";
 import type { pedidoInternoSituacao } from "@/lib/pedido/status";
@@ -62,6 +65,7 @@ type Props = {
   fornecedores: FornecedorRaw[] | null;
   anexoRowsBase: PedidoInternoAnexo[];
   aguardandoChegada: boolean;
+  linhas: PedidoInternoItem[];
   /** 0188: ordem nova das aprovações */
   fluxoNovo?: boolean;
   podeDecidirVez?: boolean;
@@ -104,6 +108,7 @@ export async function PedidoPainelAgora({
   fornecedores,
   anexoRowsBase,
   aguardandoChegada,
+  linhas,
   fluxoNovo = false,
   podeDecidirVez = false,
   podeCotar = false,
@@ -274,6 +279,7 @@ export async function PedidoPainelAgora({
           podeGerir={fluxoNovo ? podeCotar || editavel : podeGerir}
           fluxoNovo={fluxoNovo}
           podeLerComIa={podeLerComIa}
+          comparacao={orcamentos && <ComparacaoOrcamentos pedidoId={pedidoId} itens={itensParaComparar(linhas)} orcamentos={orcamentos} />}
           // 0190: o financeiro, na conferência, pode trocar o escolhido, com justificativa
           podeEscolherNaAprovacao={fluxoNovo && podeGerir && podeDecidirVez && pedido.status === "aguardando_conferencia"}
           fornecedores={((fornecedores ?? []) as unknown as FornecedorRaw[])

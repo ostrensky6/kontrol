@@ -1,13 +1,17 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
 import { pode, semPermissao } from "@/lib/auth/permissao-efetiva";
-import { temPapel } from "@/lib/auth/roles";
-import { rotuloQuantidadeItem } from "@/lib/estoque/quantidade-compra";
+import { temPapel, usuarioAtual } from "@/lib/auth/roles";
 import { hojeIso } from "@/lib/formatters";
 import { SO_PDF_OU_FOTO, arquivoParaIa, type ArquivoIa } from "@/lib/ia/arquivo";
 import type { RespostaIa } from "@/lib/ia/preencher";
 import { consultarIaEmCampos } from "@/lib/ia/servidor";
 import { motivoArquivosRecusados } from "@/lib/pedido/anexos";
+import { leituraDoMotor, leituraGuardada, precisaLer } from "@/lib/pedido/comparar-orcamentos";
+import { abrirDocumentoDoPedido } from "@/lib/pedido/documento-guardado";
+import { lerItensDoPedido } from "@/lib/pedido/itens-comparados-dados";
 import {
   ESQUEMA_ORCAMENTO,
   INSTRUCOES_ORCAMENTO,
@@ -18,20 +22,14 @@ import {
   type ItemPedidoParaLeitura,
   type LeituraParaConferir,
 } from "@/lib/pedido/leitura-orcamento";
+import { guardarLeitura, lerLeituras } from "@/lib/pedido/leituras-dados";
+import { lerOrcamentos } from "@/lib/pedido/orcamentos";
+import { quantos } from "@/lib/plural";
 import { createClientUntyped } from "@/lib/supabase/server";
 
-type ItemLido = {
-  especificacao: string | null;
-  quantidade: number | string | null;
-  quantidade_em: string | null;
-  conteudo_embalagem: number | string | null;
-  unidade: string | null;
-  insumos: { especificacao: string | null; unidade: string | null; tipo_embalagem: string | null } | null;
-};
-
-/** A mesma pergunta na cotação e no teste: o que vale em um vale no outro. */
-function perguntarOrcamento(arquivo: ArquivoIa, itens: ItemPedidoParaLeitura[]) {
-  return consultarIaEmCampos("ler_orcamento", {
+/** A mesma pergunta na cotação, na comparação e no teste: o que vale em um vale nos outros. */
+function perguntarOrcamento(funcao: "ler_orcamento" | "comparar_orcamentos", arquivo: ArquivoIa, itens: ItemPedidoParaLeitura[]) {
+  return consultarIaEmCampos(funcao, {
     instrucoes: INSTRUCOES_ORCAMENTO,
     mensagem: mensagemOrcamento(itens),
     maxTokens: 8_000,
@@ -59,44 +57,24 @@ export async function lerOrcamentoComIa(formData: FormData): Promise<RespostaIa<
   } else {
     const anexoId = Number(formData.get("anexo_id"));
     if (!anexoId) return { ok: false, message: "Escolha primeiro o documento do orçamento." };
-    const { data: anexo } = await supabase
-      .from("pedidos_internos_anexos")
-      .select("titulo, storage_bucket, storage_path")
-      .eq("id", anexoId)
-      .eq("pedido_interno_id", pedidoId)
-      .maybeSingle();
-    const guardado = anexo as { titulo: string | null; storage_bucket: string | null; storage_path: string | null } | null;
-    if (!guardado) return { ok: false, message: "O documento não está mais neste pedido. Recarregue a página." };
-    if (!guardado.storage_bucket || !guardado.storage_path) {
-      return { ok: false, message: "Este documento é só um link, sem arquivo para ler." };
-    }
-    const { data: conteudo, error } = await supabase.storage.from(guardado.storage_bucket).download(guardado.storage_path);
-    if (error || !conteudo) return { ok: false, message: "Não foi possível abrir o documento guardado. Escolha o arquivo de novo." };
-    documento = { conteudo, nome: guardado.titulo ?? "documento" };
+    const guardado = await abrirDocumentoDoPedido(supabase, pedidoId, anexoId);
+    if (!guardado.ok) return guardado;
+    documento = guardado;
   }
   const arquivo = await arquivoParaIa(documento.conteudo, documento.nome);
   if (!arquivo) return { ok: false, message: SO_PDF_OU_FOTO };
 
   const [itens, fornecedores, cotacoes] = await Promise.all([
-    supabase
-      .from("pedidos_internos_itens")
-      .select("especificacao, quantidade, quantidade_em, conteudo_embalagem, unidade, insumos(especificacao, unidade, tipo_embalagem)")
-      .eq("pedido_interno_id", pedidoId)
-      .order("id"),
+    lerItensDoPedido(supabase, pedidoId),
     supabase.from("fornecedores").select("id, nome, cnpj").eq("ativo", true),
     supabase.from("pedidos_internos_cotacoes").select("fornecedor_nome").eq("pedido_interno_id", pedidoId),
   ]);
   if (itens.error || fornecedores.error || cotacoes.error) {
     return { ok: false, message: "Não foi possível ler os itens do pedido para comparar. Tente de novo." };
   }
-  const itensDoPedido = ((itens.data ?? []) as unknown as ItemLido[]).map((item) => ({
-    nome: (item.insumos?.especificacao ?? item.especificacao ?? "").trim(),
-    quantidade: Number(item.quantidade ?? 0),
-    conteudo: item.quantidade_em === "embalagem" ? Number(item.conteudo_embalagem) || null : null,
-    rotulo: rotuloQuantidadeItem(item, item.insumos ?? item.unidade),
-  }));
+  const itensDoPedido = itens.data;
 
-  const resposta = await perguntarOrcamento(arquivo, itensDoPedido);
+  const resposta = await perguntarOrcamento("ler_orcamento", arquivo, itensDoPedido);
   if (!resposta.ok) return resposta;
   return {
     ok: true,
@@ -107,6 +85,50 @@ export async function lerOrcamentoComIa(formData: FormData): Promise<RespostaIa<
       hoje: hojeIso(),
     }),
   };
+}
+
+/** Além disso, a espera passaria do limite da página. */
+const MAXIMO_DE_LEITURAS = 6;
+
+/**
+ * Lê os documentos dos orçamentos do pedido que ainda não foram lidos e guarda
+ * a leitura, para a tela comparar item por item. Não muda orçamento nem escolha.
+ * `deNovo` lê todos outra vez.
+ */
+export async function compararOrcamentosComIa(pedidoId: number, { deNovo = false }: { deNovo?: boolean } = {}): Promise<{ ok: boolean; message: string }> {
+  const supabase = await createClientUntyped();
+  // a RLS decide: quem não vê o pedido não acha orçamento nem documento
+  const [itens, orcamentos, usuario] = await Promise.all([lerItensDoPedido(supabase, pedidoId), lerOrcamentos(supabase, pedidoId), usuarioAtual()]);
+  if (itens.error || !orcamentos) return { ok: false, message: "Não foi possível ler os orçamentos do pedido. Tente de novo." };
+  const comDocumento = orcamentos.filter((orcamento): orcamento is typeof orcamento & { anexo_id: number } => orcamento.anexo_id !== null);
+  if (!itens.data.length || comDocumento.length < 2) {
+    return { ok: false, message: "A comparação precisa de pelo menos dois orçamentos com o documento." };
+  }
+  const guardadas = await lerLeituras(supabase, "orcamento", comDocumento.map((orcamento) => orcamento.anexo_id));
+  if (!guardadas) return { ok: false, message: "Não foi possível ver o que já foi lido. Tente de novo." };
+  const lidas = new Map(guardadas.map((leitura) => [leitura.anexoId, leituraGuardada(leitura.dados)]));
+  const falta = comDocumento.filter((orcamento) => deNovo || precisaLer(lidas.get(orcamento.anexo_id), itens.data)).slice(0, MAXIMO_DE_LEITURAS);
+
+  const falhas = (
+    await Promise.all(
+      falta.map(async ({ anexo_id, fornecedor_nome }) => {
+        const falha = (motivo: string) => `${fornecedor_nome}: ${motivo}`;
+        const documento = await abrirDocumentoDoPedido(supabase, pedidoId, anexo_id);
+        if (!documento.ok) return falha(documento.message);
+        const arquivo = await arquivoParaIa(documento.conteudo, documento.nome);
+        if (!arquivo) return falha("a leitura aceita PDF ou foto (JPG, PNG ou WebP).");
+        const resposta = await perguntarOrcamento("comparar_orcamentos", arquivo, itens.data);
+        if (!resposta.ok) return falha(resposta.message);
+        const leitura = leituraDoMotor(resposta.dados, itens.data);
+        if (!leitura.linhas.length) return falha("não consegui ler os itens deste documento.");
+        return (await guardarLeitura("orcamento", anexo_id, leitura, usuario?.id ?? null)) ? null : falha("a leitura não foi guardada. Tente de novo.");
+      }),
+    )
+  ).filter((falha) => falha !== null);
+
+  revalidatePath(`/pedido/${pedidoId}`);
+  if (falhas.length) return { ok: false, message: falhas.join(" ") };
+  return { ok: true, message: falta.length ? `Li ${quantos(falta.length, "orçamento")}.` : "Os orçamentos já estavam lidos." };
 }
 
 /**
@@ -125,7 +147,7 @@ export async function testarLeituraOrcamento(formData: FormData): Promise<({ ok:
   const supabase = await createClientUntyped();
   const fornecedores = await supabase.from("fornecedores").select("id, nome, cnpj").eq("ativo", true);
   if (fornecedores.error) return { ok: false, message: "Não foi possível ler os fornecedores para comparar. Tente de novo." };
-  const resposta = await perguntarOrcamento(arquivo, []);
+  const resposta = await perguntarOrcamento("ler_orcamento", arquivo, []);
   if (!resposta.ok) return resposta;
   return { ok: true, ...conferirLeitura(resposta.dados, { fornecedores: fornecedores.data ?? [], hoje: hojeIso() }) };
 }

@@ -1,10 +1,9 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { semPermissao, temPermissao } from "@/lib/auth/permissao-efetiva";
 import { usuarioAtual } from "@/lib/auth/roles";
 import { registrarErro } from "@/lib/monitoramento/erros";
-import { createAdminClientUntyped } from "@/lib/supabase/admin";
+import { clienteServico } from "@/lib/supabase/servico";
 import {
   ROTULO_PROVEDOR,
   custoEmDolar,
@@ -18,15 +17,6 @@ import {
 } from "./catalogo";
 import { lerJson } from "./esquema";
 import { FalhaIa, perguntar, type Pergunta, type Resposta } from "./provedores";
-
-/** Cliente de serviço; no mock E2E, o mesmo armazém das telas. */
-async function clienteServico(): Promise<SupabaseClient> {
-  if (process.env.PLAYWRIGHT_MOCK_SUPABASE === "1") {
-    const { createMockAdminClient } = await import("@/lib/testing/mock-supabase");
-    return createMockAdminClient() as unknown as SupabaseClient;
-  }
-  return createAdminClientUntyped();
-}
 
 /** Lê a chave do cofre. Nunca devolva este valor a uma tela nem o grave em registro. */
 export async function lerChave(provedor: Provedor): Promise<string | null> {

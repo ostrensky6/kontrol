@@ -43,8 +43,19 @@ const RESPOSTAS: Record<string, unknown> = {
   },
 };
 
+/** Orçamentos dos três fornecedores dos testes: completo, com frete à parte e sem o item do pedido. */
+const itemOrcado = (campos: object) => ({ descricao: "Kit de extração", quantidade: 2, unidade: "kit", valor_total: null, item_do_pedido: 1, diferenca: null, ...campos });
+const POR_FORNECEDOR: [string, object][] = [
+  ["Loja Alfa", { valor_total: 120, frete: "nao_informado", valor_frete: null, itens: [itemOrcado({ descricao: "Pipeta", valor_total: 120, item_do_pedido: null })] }],
+  ["Loja Beta", { valor_total: 150, frete: "a_parte", valor_frete: 45, itens: [itemOrcado({ valor_total: 150, diferenca: "marca diferente" })] }],
+  ["Loja Gama", { valor_total: 180, frete: "incluso", valor_frete: null, itens: [itemOrcado({ valor_total: 180 })] }],
+];
+
 /** Arquivo com "ilegivel" no nome volta sem nenhum dado. */
 export function respostaSimulada(esquema?: string, arquivo?: string): string {
   if (!esquema) return "ok";
-  return JSON.stringify(arquivo?.includes("ilegivel") ? {} : (RESPOSTAS[esquema] ?? {}));
+  if (arquivo?.includes("ilegivel")) return "{}";
+  const resposta = RESPOSTAS[esquema] ?? {};
+  const doFornecedor = esquema === "orcamento_fornecedor" && POR_FORNECEDOR.find(([nome]) => arquivo?.includes(nome));
+  return JSON.stringify(doFornecedor ? { ...resposta, ...doFornecedor[1] } : resposta);
 }

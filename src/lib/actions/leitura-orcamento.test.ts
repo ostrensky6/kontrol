@@ -9,7 +9,7 @@ const consultar = vi.fn();
 vi.mock("@/lib/ia/servidor", () => ({ consultarIaEmCampos: (...a: unknown[]) => consultar(...a) }));
 
 import { getMockSupabaseStore, resetMockSupabaseStore } from "@/lib/testing/mock-supabase";
-import { lerOrcamentoComIa, testarLeituraOrcamento } from "./leitura-orcamento";
+import { compararOrcamentosComIa, lerOrcamentoComIa, testarLeituraOrcamento } from "./leitura-orcamento";
 
 const PEDIDO = 98765;
 function formulario(campos: Record<string, string | File>) {
@@ -72,6 +72,63 @@ describe("lerOrcamentoComIa", () => {
   it("falha da IA chega à tela como veio", async () => {
     consultar.mockResolvedValueOnce({ ok: false, message: "DeepSeek: sem saldo" });
     expect(await lerOrcamentoComIa(formulario({ arquivo: pdf() }))).toEqual({ ok: false, message: "DeepSeek: sem saldo" });
+  });
+});
+
+describe("compararOrcamentosComIa", () => {
+  const COM_ITENS = { moeda: "BRL", valor_total: 50, itens: [{ descricao: "Luva", quantidade: 2, unidade: "cx", valor_total: 50, item_do_pedido: 1, diferenca: null }] };
+  const leituras = () => getMockSupabaseStore().pedidos_internos_leituras;
+  beforeEach(() => {
+    const store = getMockSupabaseStore();
+    store.pedidos_internos_anexos.push({ id: 987655, pedido_interno_id: PEDIDO, titulo: "Orçamento: Beta", storage_bucket: "pedidos-internos-anexos", storage_path: "x/guardado.pdf" });
+    (store.pedidos_internos_cotacoes ??= []).push(
+      { id: 9871, pedido_interno_id: PEDIDO, fornecedor_nome: "Alfa", valor_total: 50, anexo_id: 987652, escolhida: true },
+      { id: 9872, pedido_interno_id: PEDIDO, fornecedor_nome: "Beta", valor_total: 60, anexo_id: 987655, escolhida: false },
+      { id: 9873, pedido_interno_id: PEDIDO, fornecedor_nome: "Sem documento", valor_total: 70, anexo_id: null, escolhida: false },
+    );
+    consultar.mockResolvedValue({ ok: true, dados: COM_ITENS });
+  });
+
+  it("lê só os documentos, guarda por item do pedido e não muda os orçamentos", async () => {
+    const antes = structuredClone(getMockSupabaseStore().pedidos_internos_cotacoes);
+    expect(await compararOrcamentosComIa(PEDIDO)).toEqual({ ok: true, message: "Li 2 orçamentos." });
+    expect(consultar.mock.calls.map(([funcao]) => funcao)).toEqual(["comparar_orcamentos", "comparar_orcamentos"]);
+    expect(leituras().map((l) => l.anexo_id).sort()).toEqual([987652, 987655]);
+    expect(leituras()[0]).toMatchObject({ tipo: "orcamento", dados: { itens: [987651], linhas: [{ itemId: 987651, valor: 50 }] } });
+    expect(getMockSupabaseStore().pedidos_internos_cotacoes).toEqual(antes);
+  });
+
+  it("não paga de novo pelo que já leu; item novo no pedido ou 'ler de novo' leem outra vez", async () => {
+    await compararOrcamentosComIa(PEDIDO);
+    consultar.mockClear();
+    expect(await compararOrcamentosComIa(PEDIDO)).toEqual({ ok: true, message: "Os orçamentos já estavam lidos." });
+    expect(consultar).not.toHaveBeenCalled();
+    await compararOrcamentosComIa(PEDIDO, { deNovo: true });
+    expect(consultar).toHaveBeenCalledTimes(2);
+    getMockSupabaseStore().pedidos_internos_itens.push({ id: 987659, pedido_interno_id: PEDIDO, especificacao: "Touca", quantidade: 1, unidade: "caixa" });
+    await compararOrcamentosComIa(PEDIDO);
+    expect(consultar).toHaveBeenCalledTimes(4);
+    expect(leituras()).toHaveLength(2);
+  });
+
+  it("a falha de um não perde a leitura do outro e diz de quem é", async () => {
+    consultar.mockResolvedValueOnce({ ok: true, dados: COM_ITENS }).mockResolvedValueOnce({ ok: false, message: "O motor demorou." });
+    const resposta = await compararOrcamentosComIa(PEDIDO);
+    expect(resposta).toMatchObject({ ok: false, message: expect.stringMatching(/^(Alfa|Beta): O motor demorou\.$/) });
+    expect(leituras()).toHaveLength(1);
+  });
+
+  it("documento sem itens legíveis não vira comparação vazia", async () => {
+    consultar.mockResolvedValue({ ok: true, dados: {} });
+    expect(await compararOrcamentosComIa(PEDIDO)).toMatchObject({ ok: false, message: expect.stringMatching(/não consegui ler os itens/) });
+    expect(leituras()).toHaveLength(0);
+  });
+
+  it("com um documento só não consulta a IA", async () => {
+    const store = getMockSupabaseStore();
+    store.pedidos_internos_cotacoes = store.pedidos_internos_cotacoes.filter((c) => c.id !== 9872);
+    expect(await compararOrcamentosComIa(PEDIDO)).toMatchObject({ ok: false, message: expect.stringMatching(/pelo menos dois/) });
+    expect(consultar).not.toHaveBeenCalled();
   });
 });
 

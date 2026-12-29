@@ -32,7 +32,6 @@ const FALTAM: Record<string, number> = {
   // nome de quem coordena o laboratório
   "lib/pedido/areas.ts": 1,
   // leitura por IA
-  "lib/actions/leitura-orcamento.ts": 1,
   "lib/ia/servidor.ts": 1,
 };
 

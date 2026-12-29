@@ -847,8 +847,18 @@ const baseStore = (): Store => {
     { funcao: "textos_termo", ligada: true, provedor: null },
     { funcao: "pedido_texto_livre", ligada: true, provedor: null },
     { funcao: "resumir_projeto", ligada: false, provedor: null },
+    // 0199
+    { funcao: "comparar_orcamentos", ligada: true, provedor: null },
+    { funcao: "ler_rotulo", ligada: true, provedor: null },
+    { funcao: "ler_nota_fiscal", ligada: false, provedor: null },
+    { funcao: "insumos_duplicados", ligada: true, provedor: null },
+    { funcao: "perguntas", ligada: true, provedor: null },
+    { funcao: "texto_proposta", ligada: false, provedor: null },
+    { funcao: "prioridade_reposicao", ligada: true, provedor: null },
   ],
   ia_uso: [],
+  pedidos_internos_leituras: [],
+  insumos_pares_distintos: [],
   notificacoes: [
     {
       id: 1,
@@ -1741,8 +1751,9 @@ class MockQuery {
     if (this.mutation?.type === "upsert") {
       const rows = Array.isArray(this.mutation.payload) ? this.mutation.payload : [this.mutation.payload];
       for (const row of rows.filter(Boolean) as Row[]) {
-        const key = "chave" in row ? "chave" : "papel" in row ? "papel" : "id";
-        const index = (store[this.table] ?? []).findIndex((current) => current[key] === row[key]);
+        const chaves =
+          this.table === "pedidos_internos_leituras" ? ["anexo_id", "tipo"] : ["chave" in row ? "chave" : "papel" in row ? "papel" : "id"];
+        const index = (store[this.table] ?? []).findIndex((current) => chaves.every((chave) => current[chave] === row[chave]));
         if (index >= 0) store[this.table][index] = { ...store[this.table][index], ...row };
         else store[this.table] = [...(store[this.table] ?? []), { id: row.id ?? nextId(this.table), ...row }];
       }

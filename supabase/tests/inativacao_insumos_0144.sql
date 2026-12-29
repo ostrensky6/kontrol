@@ -95,7 +95,10 @@ begin
   where fk.contype = 'f' and fk.confrelid = 'public.insumos'::regclass;
   if v_familias is distinct from array[
     'consumo_manual_insumos',
-    'estoque_movimentacoes','insumo_analise','inventario_contagens','lotes_estoque',
+    'estoque_movimentacoes','insumo_analise',
+    -- 0199: par de insumos parecidos que alguém conferiu (CASCADE; some junto com o insumo)
+    'insumos_pares_distintos',
+    'inventario_contagens','lotes_estoque',
     -- 0179: item do catálogo de custos ligado ao insumo (SET NULL; o item fica livre com o último valor)
     'orcamento_projeto_catalogo',
     'pedidos_compra_item_recebimentos','pedidos_compra_itens','pedidos_internos_item_recebimentos',
