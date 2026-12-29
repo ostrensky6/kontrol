@@ -93,6 +93,9 @@ export const FUNCOES_IA = [
   { id: "textos_termo", rotulo: "Redigir textos do termo de referência" },
   { id: "pedido_texto_livre", rotulo: "Pedir em texto livre" },
   { id: "resumir_projeto", rotulo: "Resumir o projeto" },
+  { id: "perguntas", rotulo: "Responder perguntas na busca do topo" },
+  { id: "texto_proposta", rotulo: "Rascunhar a descrição da proposta" },
+  { id: "prioridade_reposicao", rotulo: "Resumir o que pedir primeiro" },
 ] as const;
 export type FuncaoIa = (typeof FUNCOES_IA)[number]["id"];
 

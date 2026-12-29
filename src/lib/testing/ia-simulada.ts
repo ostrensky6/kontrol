@@ -49,6 +49,14 @@ const RESPOSTAS: Record<string, unknown> = {
       { a: 1, b: 9999, motivo: "insumo que não existe" },
     ],
   },
+  rascunho_proposta: {
+    apresentacao: "Serão analisadas as amostras para identificar os grupos de bactérias presentes, a partir do DNA extraído de cada uma.",
+    etapas: ["Recebimento e conferência das amostras.", "Extração do DNA.", "Sequenciamento e identificação dos grupos."],
+    entrega: "Ao final, é entregue o relatório técnico com os resultados.",
+  },
+  prioridade_reposicao: {
+    resumo: "Comece pelo primeiro item da lista, que tem o prazo mais curto. O que está perto de vencer deve sair antes dos outros lotes.",
+  },
   resumo_projeto: {
     resumo: "O projeto está no começo do prazo. O que já foi pedido ainda cabe no custo previsto, e não há pedido parado.",
   },
@@ -77,8 +85,21 @@ const POR_FORNECEDOR: [string, object][] = [
   ["Loja Gama", { valor_total: 180, frete: "incluso", valor_frete: null, itens: [itemOrcado({ valor_total: 180 })] }],
 ];
 
+/** Perguntas dos testes da busca do topo. O resto volta como assunto desconhecido. */
+const POR_PERGUNTA: [RegExp, object][] = [
+  [/vence/i, { assunto: "validade", ate: "2099-12-31" }],
+  [/acabando/i, { assunto: "repor" }],
+  [/quanto temos de/i, { assunto: "saldo", termo: "kits extração" }],
+  [/pedido/i, { assunto: "pedidos", situacao: "todos" }],
+  [/^pergunta: como/im, { assunto: "ajuda", secao_ajuda: "estoque.1" }],
+];
+
 /** Arquivo com "ilegivel" no nome volta sem nenhum dado. */
-export function respostaSimulada(esquema?: string, arquivo?: string): string {
+export function respostaSimulada(esquema?: string, arquivo?: string, mensagem = ""): string {
+  if (esquema === "pergunta") {
+    const pergunta = mensagem.slice(mensagem.lastIndexOf("Pergunta: "));
+    return JSON.stringify(POR_PERGUNTA.find(([padrao]) => padrao.test(pergunta))?.[1] ?? { assunto: "outro" });
+  }
   if (!esquema) return "ok";
   if (arquivo?.includes("ilegivel")) return "{}";
   const resposta = RESPOSTAS[esquema] ?? {};

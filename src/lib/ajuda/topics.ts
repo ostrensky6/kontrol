@@ -71,6 +71,16 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         ],
       },
       {
+        titulo: "Perguntas ao Kontrol",
+        itens: [
+          "Abra a busca do topo (a lupa ou Ctrl K), escreva a pergunta como falaria e aperte Enter. Com '?' no fim, a busca entende que é pergunta; sem o '?', use 'Perguntar ao Kontrol', no rodapé da busca.",
+          "Ele responde sobre saldo ('quanto temos de etanol?'), validade ('o que vence este mês?'), reposição ('o que está acabando?'), compras a caminho, preço e fornecedor das compras anteriores, pedidos, gasto dos projetos e como usar as telas ('como dar baixa em um lote?').",
+          "O título da resposta diz o que o Kontrol entendeu. Se não era isso, escreva de outro jeito. Cada linha abre a tela de onde o número saiu.",
+          "Só a pergunta vai para o provedor de inteligência artificial. Os números saem do Kontrol, com a sua permissão: quem não vê Compras também não recebe resposta sobre compras.",
+          "Aparece para quem pode usar a inteligência artificial, com a função ligada em Governança → Configurações.",
+        ],
+      },
+      {
         titulo: "Listas e formulários",
         itens: [
           "As listas abrem primeiro; para criar, use o botão 'Novo…' no canto direito do cabeçalho. O formulário abre logo abaixo, com o cursor no primeiro campo.",
@@ -88,7 +98,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         ],
       },
     ],
-    termos: ["atalho", "command palette", "busca", "tema", "navegação", "menu", "ctrl k", "ajuda"],
+    termos: ["atalho", "command palette", "busca", "pergunta", "tema", "navegação", "menu", "ctrl k", "ajuda"],
   },
   // ──────────────────────── Análises e custeio ────────────────────────
   {
@@ -304,6 +314,8 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Sem estoque é o insumo que já foi recebido e está com o disponível zerado, com ou sem mínimo definido (a linha avisa quando falta o mínimo). Sem mínimo definido lista só o que tem saldo e ainda não tem mínimo. Saldo não conferido significa que não há dado de saldo nesta leitura; Saldo indisponível indica falha de leitura.",
           "Nunca recebido é o insumo cadastrado que ainda não teve nenhuma chegada, como o item novo cadastrado pelo pedido. Ele não conta como Sem estoque, não entra em 'Precisa de atenção' e fica fora da Saúde do estoque. Aparece no quadro cinza 'Nunca recebidos' e no filtro 'Nunca recebido' da lista por insumo e de Saldo e lotes. Se tiver mínimo definido, aparece em Repor. Com a primeira chegada, passa a seguir as regras de todo insumo.",
           "Repor é uma sugestão para análise: considera consumo (saída desfeita por leitura não conta), pedidos abertos e prazo cadastrado. 'Gerar pedidos de reposição', no topo do painel, cria um pedido em rascunho com esses insumos; o botão existe só nessa tela.",
+          "'O que pedir primeiro', abaixo dos quadros, põe na ordem de pedir o que está acabando e o que vai vencer. A data de pedir é o dia em que o estoque acaba, no consumo médio, menos o prazo de entrega. 'Sobra no vencimento' é o que ainda resta no lote quando ele vence, usando sempre o que vence antes; o que vence antes de uma compra chegar não conta como estoque, então a quantidade pode ser maior que a do quadro Repor.",
+          "'Resumir a lista' pede um parágrafo à inteligência artificial com os nomes, as quantidades e as datas dessa lista. O texto não fica guardado e é descartado se trouxer um número que não está nela.",
           "O quadro 'A caminho', no fim do painel, lista as compras feitas e não recebidas, para conferir antes de pedir de novo. Ele aparece para quem tem acesso a Compras.",
           "Filtre os alertas por Natureza/Rubrica, a categoria do insumo (Consumíveis, Reagente molecular, Plástico, EPI…). O gráfico de movimentos conta registros dos últimos 12 meses e fica indisponível se a leitura estiver incompleta.",
         ],
@@ -691,6 +703,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Registre o que o cliente solicitou e o contexto.",
           "Complemente com escopo e prazo para calcular o orçamento.",
           "Criar o orçamento não emite a proposta. Revise os custos e, quando a etapa se aplicar, confira os Parâmetros econômicos antes de seguir para Proposta final.",
+          "Na Proposta final, 'Editar' ao lado da descrição abre o texto que o cliente lê. Com a função ligada em Configurações, 'Rascunhar a descrição' escreve uma primeira versão a partir das análises e do número de amostras. Leia, ajuste e salve: antes disso nada muda, e 'Voltar ao texto anterior' desfaz.",
           "A emissão é uma ação separada na etapa Proposta final. Para consultar uma versão já emitida, use o Histórico de orçamentos.",
         ],
       },
@@ -1209,6 +1222,9 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Redigir textos do termo de referência: na ficha do insumo, botão 'Redigir textos'.",
           "Pedir em texto livre: em 'Novo pedido', botão 'Montar itens'.",
           "Resumir o projeto: no alto da página do projeto. Começa desligada; ligue na tabela de funções.",
+          "Responder perguntas: na busca do topo (lupa ou Ctrl+K), escreva a pergunta e termine com '?'.",
+          "Rascunhar a descrição da proposta: na prévia do documento, em Editar a descrição. Só os nomes das análises e o número de amostras são enviados. Começa desligada; ligue na tabela de funções.",
+          "Resumir o que pedir primeiro: em Estoque → Situação.",
           "Cada botão só aparece com a função ligada, a chave guardada e o privilégio 'Usar inteligência artificial'.",
         ],
       },

@@ -710,6 +710,10 @@ const baseStore = (): Store => {
       ponto_reposicao: 0,
     },
   ],
+  // a mesma reposição do alerta abaixo, como a previsão de compra a mostra
+  v_previsao_suprimentos: [
+    { insumo_id: 1, ponto_reposicao_sugerido: 10, qtd_sugerida_compra: 10, qtd_pedida_aberta: 0, qtd_pedida_pendente: 0, qtd_compra_atrasada: 0, compra_atrasada_desde: null, consumo_medio_diario: 0, dias_cobertura: null, lead_time_dias: 15 },
+  ],
   v_alertas_estoque: [
     {
       tipo: "reposicao",
