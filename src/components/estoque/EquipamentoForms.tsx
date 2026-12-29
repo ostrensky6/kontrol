@@ -2,7 +2,6 @@
 
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import {
-  cadastrarUnidadeEquipamento,
   definirPlanoEquipamento,
   encaminharAvisoEquipamento,
   registrarManutencaoEquipamento,
@@ -42,34 +41,6 @@ function SeletorTipo({ padrao = "calibracao" }: { padrao?: TipoManutencao }) {
         {TIPOS_MANUTENCAO.map((t) => <option key={t} value={t}>{ROTULO_TIPO[t]}</option>)}
       </select>
     </label>
-  );
-}
-
-/** Titulares de patrimônio usados hoje (Antonio, 09/11); o campo aceita outro nome. */
-const TITULARES_PATRIMONIO = ["ATGC", "Antonio", "Biratã", "Márcio"];
-
-export function NovaUnidadeForm({ equipamentos }: { equipamentos: { id: number; nome: string }[] }) {
-  return (
-    <Formulario acao={cadastrarUnidadeEquipamento} titulo="Cadastrar unidade física" botao="Cadastrar unidade">
-      <label className={`${labelClass} sm:col-span-2`}>
-        Equipamento
-        <select name="equipamento_id" defaultValue="" className={selectClass} required>
-          <option value="" disabled>Escolha do catálogo de equipamentos</option>
-          {equipamentos.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
-        </select>
-      </label>
-      <label className={labelClass}>Patrimônio<Input name="codigo_patrimonio" maxLength={80} className="mt-1" /></label>
-      <label className={labelClass}>Número de série<Input name="numero_serie" maxLength={80} className="mt-1" /></label>
-      <label className={labelClass}>
-        Patrimônio de
-        <Input name="patrimonio_de" list="titulares-patrimonio" maxLength={120} placeholder="Quem é o titular do patrimônio" className="mt-1" />
-        <datalist id="titulares-patrimonio">
-          {TITULARES_PATRIMONIO.map((t) => <option key={t} value={t} />)}
-        </datalist>
-      </label>
-      <label className={labelClass}>Fabricante<Input name="fabricante" maxLength={120} className="mt-1" /></label>
-      <label className={labelClass}>Modelo<Input name="modelo" maxLength={120} className="mt-1" /></label>
-    </Formulario>
   );
 }
 

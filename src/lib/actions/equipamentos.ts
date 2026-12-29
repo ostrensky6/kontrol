@@ -36,31 +36,6 @@ function atualizar() {
   revalidatePath("/");
 }
 
-/** Cadastra uma unidade física (patrimônio) de um equipamento do catálogo. */
-export async function cadastrarUnidadeEquipamento(_prev: EstadoAcao, form: FormData): Promise<EstadoAcao> {
-  const equipamentoId = inteiro(form, "equipamento_id", 1, Number.MAX_SAFE_INTEGER);
-  const patrimonio = opcional(form, "codigo_patrimonio", 80);
-  const serie = opcional(form, "numero_serie", 80);
-  if (!equipamentoId) return { ok: false, message: "Escolha o equipamento." };
-  if (!patrimonio && !serie) return { ok: false, message: "Informe o patrimônio ou o número de série." };
-  if (!(await pode("cadastros.editar"))) return SEM_PERMISSAO;
-  const supabase = await createClientUntyped();
-  const { data: linhas, error } = await supabase.from("equipamento_unidades").insert({
-    equipamento_id: equipamentoId,
-    codigo_patrimonio: patrimonio,
-    numero_serie: serie,
-    patrimonio_de: opcional(form, "patrimonio_de", 120),
-    fabricante: opcional(form, "fabricante", 120),
-    modelo: opcional(form, "modelo", 120),
-    observacoes: opcional(form, "observacoes", 1000),
-  }).select("id");
-  if (error) return { ok: false, message: mensagemDoBanco(error) };
-  const escrita = conferirEscrita(error, linhas, "A unidade não foi cadastrada.");
-  if (!escrita.ok) return { ok: false, message: escrita.message };
-  atualizar();
-  return { ok: true, message: "Unidade cadastrada." };
-}
-
 /** Registra uma manutenção/calibração feita ou agendada. */
 export async function registrarManutencaoEquipamento(_prev: EstadoAcao, form: FormData): Promise<EstadoAcao> {
   const unidadeId = inteiro(form, "equipamento_unidade_id", 1, Number.MAX_SAFE_INTEGER);

@@ -29,16 +29,17 @@ export async function conflitoPatrimonio(supabase: SupabaseClient, linhas: reado
   if (comNumero.length === 0) return null;
   const { data, error } = await supabase
     .from("equipamento_unidades")
-    .select("id, codigo_patrimonio, equipamentos(nome)")
+    .select("id, codigo_patrimonio, descricao, equipamentos(nome)")
     .in("codigo_patrimonio", comNumero.map((linha) => linha.codigo));
   if (error) return mensagemDoBanco(error);
-  type Achado = { id: number; codigo_patrimonio: string | null; equipamentos: { nome: string | null } | { nome: string | null }[] | null };
+  type Achado = { id: number; codigo_patrimonio: string | null; descricao?: string | null; equipamentos: { nome: string | null } | { nome: string | null }[] | null };
   for (const achado of (data ?? []) as unknown as Achado[]) {
     const dona = comNumero.find((linha) => linha.codigo === achado.codigo_patrimonio);
     // a própria unidade, que já tinha esse número, não é conflito
     if (!dona || dona.unidadeId === Number(achado.id)) continue;
     const equipamento = Array.isArray(achado.equipamentos) ? achado.equipamentos[0] : achado.equipamentos;
-    return `O número ${achado.codigo_patrimonio} já está em outra unidade${equipamento?.nome ? ` (${equipamento.nome})` : ""}.`;
+    const nome = achado.descricao || equipamento?.nome;
+    return `O número ${achado.codigo_patrimonio} já está em outra unidade${nome ? ` (${nome})` : ""}.`;
   }
   return null;
 }

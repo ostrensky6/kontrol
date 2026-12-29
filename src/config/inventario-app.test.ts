@@ -131,6 +131,11 @@ const INVENTARIO: ItemDoInventario[] = [
   { area: "Estoque", item: "Equipamentos", onde: [barra("estoque", "/estoque/equipamentos", "Equipamentos")] },
   // Equipamentos é uma tela só, em Estoque, com três abas (decisão de Antonio, 11/11/2026 17:26 UTC)
   { area: "Estoque", item: "Equipamentos: aba Unidades", onde: [tela("components/estoque/AbasEquipamentos.tsx", 'href: "/estoque/equipamentos"')] },
+  { area: "Estoque", item: "Equipamentos: cadastrar e editar um bem", onde: [tela("app/estoque/equipamentos/page.tsx", "<CadastrarBemBotao"), tela("components/estoque/ListaBens.tsx", "<EditarBemBotao")] },
+  { area: "Estoque", item: "Equipamentos: modelo, importação e exportação dos bens", onde: [tela("app/estoque/equipamentos/page.tsx", "<BotoesPlanilhaBens")] },
+  { area: "Estoque", item: "Equipamentos: filtros da base patrimonial", onde: [tela("app/estoque/equipamentos/page.tsx", "<FiltrosDosBens")] },
+  { area: "Estoque", item: "Equipamentos: manutenção, plano e histórico de uma unidade", onde: [tela("app/estoque/equipamentos/page.tsx", "<OperacaoUnidade"), tela("components/estoque/OperacaoUnidade.tsx", "Registrar manutenção ou calibração")] },
+  { area: "Projetos", item: "Bens em uso no projeto", onde: [tela("app/projetos/[id]/page.tsx", 'id="projeto-bens"')] },
   { area: "Estoque", item: "Equipamentos: aba Tipos e custo (cadastro de equipamentos)", onde: [tela("components/estoque/AbasEquipamentos.tsx", 'href: "/estoque/equipamentos/tipos"')] },
   { area: "Estoque", item: "Equipamentos: aba Previsão de compra", onde: [tela("components/estoque/AbasEquipamentos.tsx", 'href: "/estoque/equipamentos/previsao"')] },
   {

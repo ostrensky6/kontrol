@@ -842,7 +842,7 @@ export type Database = {
           custo_aquisicao: number | null
           data_aquisicao: string | null
           data_prevista_substituicao: string | null
-          equipamento_id: number
+          equipamento_id: number | null
           fabricante: string | null
           id: number
           local_id: number | null
@@ -852,6 +852,19 @@ export type Database = {
           status_operacional: string
           updated_at: string
           vida_util_anos: number | null
+          descricao: string | null
+          tipo_bem: string | null
+          regime_uso: string | null
+          responsavel_guarda: string | null
+          origem_recursos: string | null
+          nota_fiscal_aquisicao: string | null
+          projeto_id: number | null
+          local_uso: string | null
+          inicio_uso: string | null
+          garantia_ate: string | null
+          vida_util_meses: number | null
+          valor_residual: number | null
+          evidencia: string | null
         }
         Insert: {
           patrimonio_de?: string | null
@@ -861,7 +874,7 @@ export type Database = {
           custo_aquisicao?: number | null
           data_aquisicao?: string | null
           data_prevista_substituicao?: string | null
-          equipamento_id: number
+          equipamento_id?: number | null
           fabricante?: string | null
           id?: never
           local_id?: number | null
@@ -871,6 +884,19 @@ export type Database = {
           status_operacional?: string
           updated_at?: string
           vida_util_anos?: number | null
+          descricao?: string | null
+          tipo_bem?: string | null
+          regime_uso?: string | null
+          responsavel_guarda?: string | null
+          origem_recursos?: string | null
+          nota_fiscal_aquisicao?: string | null
+          projeto_id?: number | null
+          local_uso?: string | null
+          inicio_uso?: string | null
+          garantia_ate?: string | null
+          vida_util_meses?: number | null
+          valor_residual?: number | null
+          evidencia?: string | null
         }
         Update: {
           patrimonio_de?: string | null
@@ -880,7 +906,7 @@ export type Database = {
           custo_aquisicao?: number | null
           data_aquisicao?: string | null
           data_prevista_substituicao?: string | null
-          equipamento_id?: number
+          equipamento_id?: number | null
           fabricante?: string | null
           id?: never
           local_id?: number | null
@@ -890,6 +916,19 @@ export type Database = {
           status_operacional?: string
           updated_at?: string
           vida_util_anos?: number | null
+          descricao?: string | null
+          tipo_bem?: string | null
+          regime_uso?: string | null
+          responsavel_guarda?: string | null
+          origem_recursos?: string | null
+          nota_fiscal_aquisicao?: string | null
+          projeto_id?: number | null
+          local_uso?: string | null
+          inicio_uso?: string | null
+          garantia_ate?: string | null
+          vida_util_meses?: number | null
+          valor_residual?: number | null
+          evidencia?: string | null
         }
         Relationships: [
           {
@@ -904,6 +943,13 @@ export type Database = {
             columns: ["local_id"]
             isOneToOne: false
             referencedRelation: "locais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipamento_unidades_projeto_id_fkey"
+            columns: ["projeto_id"]
+            isOneToOne: false
+            referencedRelation: "projetos"
             referencedColumns: ["id"]
           },
         ]
