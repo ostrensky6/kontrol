@@ -44,7 +44,8 @@ export type OrcamentoAnalisesResumo = {
   id: number;
   status: string;
   data_orcamento: string | null;
-  orcamento_itens?: { id: number; codigo_analise: string | null; n_amostras: number; custo_unitario: number; preco_unitario: number }[] | null;
+  custo_snapshot?: unknown;
+  orcamento_itens?: { id: number; codigo_analise: string; n_amostras: number; custo_unitario: number; preco_unitario: number; valor_snapshot?: unknown }[] | null;
 };
 
 export type OrcamentoProjetoResumo = {
