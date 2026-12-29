@@ -327,7 +327,7 @@ export function planejarImportacao(
 
     const anterior = atual ? fichaDoBem(atual) : null;
     const ficha: FichaBem = { ...(anterior ?? FICHA_VAZIA), ...valores };
-    const conferida = validarFicha(ficha, { hoje, anterior });
+    const conferida = validarFicha(ficha, { hoje, anterior, semProjeto: true });
     for (const erro of conferida.erros) {
       // a coluna que nem deu para ler já tem a mensagem dela
       if (!comErro.has(erro.campo)) falhar(erro.campo, erro.mensagem);
@@ -339,6 +339,7 @@ export function planejarImportacao(
     if (atual && conferida.faltam.length > 0 && erros.length === 0) {
       avisosLinha.push(`continua incompleto, falta ${conferida.faltam.map((campo) => campo.rotulo).join(", ")}`);
     }
+    if (!atual && erros.length === 0 && ficha.projeto_id == null) avisosLinha.push("sem projeto, entra com o projeto a definir");
     avisosLinha.push(...duplicidadesPossiveis(ficha, indice, atual ? Number(atual.id) : null));
     const serie = textoLimpo(valores.numero_serie).toLowerCase();
     if (serie.length >= 4) {

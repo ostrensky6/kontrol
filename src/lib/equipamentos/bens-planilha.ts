@@ -117,7 +117,7 @@ function adicionarInstrucoes(workbook: ExcelJS.Workbook, base: boolean) {
   sheet.columns = [{ width: 30 }, { width: 14 }, { width: 74 }, { width: 34 }];
   const textos = [
     "Cadastro patrimonial dos bens",
-    `Preencha a aba “${ABA_BENS}”, um bem por linha. As colunas azuis, com *, são obrigatórias. Não mude a linha de títulos.`,
+    `Preencha a aba “${ABA_BENS}”, um bem por linha. As colunas azuis, com *, são obrigatórias; só o projeto pode ficar em branco, para definir depois. Não mude a linha de títulos.`,
     `Projeto, proprietário, local, tipo e responsável têm lista para escolher (aba “${ABA_LISTAS}”). O projeto precisa ser um dos cadastrados no Kontrol.`,
     "Proprietário: escreva ATGC, UFPR ou o nome da outra instituição, sempre do mesmo jeito.",
     "O código patrimonial não se repete. Bem que já está no Kontrol só é atualizado se você marcar isso na importação; célula vazia mantém o que já está lá.",

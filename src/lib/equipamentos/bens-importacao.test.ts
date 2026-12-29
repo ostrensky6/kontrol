@@ -117,12 +117,24 @@ describe("conferência da importação", () => {
       { origem_recursos: "x" },
       { ...LINHA, codigo_patrimonio: "PAT-11", projeto: "Outro", inicio_uso: "abril", custo_aquisicao: "mil", regime_uso: "Alugado", vida_util_meses: "10,5" },
     ]);
-    expect(vazia.erros).toHaveLength(7);
+    // o projeto é o único que pode ficar para depois
+    expect(vazia.erros).toHaveLength(6);
+    expect(vazia.erros.some((erro) => erro.includes("Projeto"))).toBe(false);
     expect(vazia.erros[0]).toBe("Linha 2, Código patrimonial: campo obrigatório");
     expect(errada.situacao).toBe("erro");
     expect(errada.erros.map((erro) => erro.split(":")[0])).toEqual([
       "Linha 3, Regime de uso", "Linha 3, Projeto", "Linha 3, Início do uso", "Linha 3, Valor de referência (R$)", "Linha 3, Vida útil em meses",
     ]);
+  });
+
+  it("bem novo sem projeto entra com o projeto a definir; projeto que não existe continua erro", async () => {
+    const [semProjeto, desconhecido] = await conferir([
+      { ...LINHA, projeto: undefined },
+      { ...LINHA, codigo_patrimonio: "PAT-13", projeto: "Projeto que não existe" },
+    ]);
+    expect(semProjeto).toMatchObject({ situacao: "novo", erros: [], gravar: { projeto_id: null } });
+    expect(semProjeto.avisos).toEqual(["Linha 2: sem projeto, entra com o projeto a definir."]);
+    expect(desconhecido.situacao).toBe("erro");
   });
 
   it("código repetido na planilha é erro; já cadastrado não vira bem novo", async () => {

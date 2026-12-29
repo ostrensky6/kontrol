@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { HelpTip } from "@/components/common/HelpTip";
@@ -15,9 +15,10 @@ import {
   type StatusLogEquipamento,
 } from "@/components/estoque/OperacaoUnidade";
 import { BotoesPlanilhaBens } from "@/components/estoque/PlanilhaBens";
+import { buttonVariants } from "@/components/ui/button";
 import { pode } from "@/lib/auth/permissao-efetiva";
 import { ordenarAvisos, type AvisoEquipamento } from "@/lib/equipamentos/avisos";
-import { filtrarBens, lerFiltrosBens, valoresEmUso } from "@/lib/equipamentos/bens";
+import { PRUMO_PATRIMONIO, filtrarBens, lerFiltrosBens, valoresEmUso } from "@/lib/equipamentos/bens";
 import { lerContextoBens } from "@/lib/equipamentos/bens-banco";
 import { hojeIso } from "@/lib/formatters";
 import { origemPublicaKontrol } from "@/lib/scanner/origem";
@@ -131,6 +132,10 @@ export default async function EquipamentosPage({ searchParams }: { searchParams:
                   exportada pode voltar pela importação.
                 </p>
                 <p>
+                  Os bens daqui aparecem no Patrimônio do Prumo, atualizados todo dia. <b>Conexão com o Prumo</b> abre
+                  o Patrimônio e atualiza na hora.
+                </p>
+                <p>
                   Os avisos mostram calibrações e manutenções vencidas ou perto de vencer. Nada é bloqueado sozinho:
                   quem decide é a pessoa responsável.
                 </p>
@@ -140,6 +145,12 @@ export default async function EquipamentosPage({ searchParams }: { searchParams:
               <div className="flex flex-wrap items-center gap-2">
                 {podeEditar && <CadastrarBemBotao />}
                 <BotoesPlanilhaBens podeEditar={podeEditar} hrefExportar={hrefBens(filtros, {}, "/estoque/equipamentos/exportar")} />
+                {podeEditar && (
+                  <a href={PRUMO_PATRIMONIO} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline" })}>
+                    <ExternalLink aria-hidden="true" />
+                    Conexão com o Prumo
+                  </a>
+                )}
               </div>
             )}
           </div>
