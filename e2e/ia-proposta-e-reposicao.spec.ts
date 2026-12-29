@@ -40,10 +40,9 @@ test("Situação do estoque: o que pedir primeiro, com resumo", async ({ page })
   await ligarIa(page);
   await page.goto("/estoque/situacao");
   const quadro = page.getByTestId("pedir-primeiro");
-  const primeiro = quadro.getByRole("listitem").first();
-  await expect(primeiro).toContainText("sem estoque");
-  await expect(primeiro).toContainText(/Pedir 10 .*agora/);
-  await expect(primeiro.getByRole("link")).toHaveAttribute("href", "/estoque/insumos/1");
+  // outro roteiro pode ter dado entrada neste insumo: "sem estoque" e "agora" ficam com o teste de unidade
+  const linha = quadro.getByRole("listitem").filter({ has: page.locator('a[href="/estoque/insumos/1"]') });
+  await expect(linha).toContainText(/Pedir 10 uL/);
   await quadro.getByRole("button", { name: "Resumir a lista" }).click();
   await expect(quadro.getByTestId("ia-pedir-primeiro")).toContainText("Comece pelo primeiro item da lista");
 });
