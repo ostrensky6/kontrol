@@ -168,7 +168,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         titulo: "Grupo e cobrança",
         itens: [
           "Linhas com o mesmo 'Grupo' são alternativas: o custo usa só uma, a mais cara entre as que servem (padrão de segurança). Para tirar uma da conta, marque 'Não serve' em Alternativas, na ficha da análise.",
-          "'Por amostra' multiplica o consumo pelo número de amostras. 'Por execução' cobra o item uma vez por corrida e divide entre as amostras do lote. Exemplo: controle de R$ 60 por execução e lote de 12 dá R$ 5 por amostra.",
+          "'Por amostra' multiplica o consumo pelo número de amostras. 'Por execução' cobra o item uma vez por corrida e divide entre as amostras do lote. Exemplo: controle de R$ 60 por execução e lote de 12 dá R$ 5 por amostra com o lote cheio; no orçamento de 3 amostras, R$ 20.",
           "Insumo sem preço não conta como zero: a análise e o orçamento avisam até o preço ser cadastrado.",
         ],
       },
@@ -723,7 +723,9 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         titulo: "Passo a passo",
         itens: [
           "Inclua as análises e as quantidades desejadas na proposta.",
-          "Revise os parâmetros econômicos (margens, impostos) antes de emitir.",
+          "O custo é o da quantidade pedida: uma corrida incompleta custa o mesmo que a cheia. A tela mostra quantas corridas são e quantas amostras ainda cabem.",
+          "Se aparecer 'Custo incompleto', abra a receita indicada e ligue os insumos ao cadastro, ou cadastre o preço; depois use 'Recalcular preços'.",
+          "Revise os parâmetros econômicos (margens, impostos) antes de emitir. Com imposto ou lucro em 0%, a emissão pede confirmação.",
           "Emita a proposta. Depois da aprovação, o Coordenador recebe um aviso e cria o planejamento pelo botão 'Gerar planejamento desta proposta'; nada é criado sozinho.",
         ],
       },

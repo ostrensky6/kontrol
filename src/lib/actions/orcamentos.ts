@@ -5,9 +5,9 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
-import { calcularTodas, type FonteCustoInsumos } from "@/lib/costing/loader";
-import type { Breakdown } from "@/lib/costing/engine";
-import { insumosSemCustoDosItens } from "@/lib/orcamento/insumos-sem-custo";
+import { calcularTodas, type CusteioAnalises, type FonteCustoInsumos } from "@/lib/costing/loader";
+import { mensagemInsumosPendentes, pendenciasDeInsumo } from "@/lib/orcamento/insumos-sem-custo";
+import { itemDoCusteio } from "@/lib/orcamento/item-custeio";
 import { registrarVersaoParametrosEconomicos } from "@/lib/orcamento/parametros-versionamento";
 import {
   montarSnapshotLaboratorio,
@@ -87,9 +87,9 @@ function idValido(valor: FormDataEntryValue | null): number | null {
 /** Custeio para as ações: fonte indisponível vira mensagem, não tela de erro. */
 async function custeioParaAcao(
   fonteCustoInsumos: FonteCustoInsumos,
-): Promise<{ breakdowns: Awaited<ReturnType<typeof calcularTodas>>["breakdowns"] } | { erro: string }> {
+): Promise<Pick<CusteioAnalises, "breakdowns" | "paraAmostras"> | { erro: string }> {
   try {
-    return { breakdowns: (await calcularTodas({}, fonteCustoInsumos)).breakdowns };
+    return await calcularTodas({}, fonteCustoInsumos);
   } catch (e) {
     return { erro: e instanceof Error ? e.message : "Não foi possível calcular o custo agora." };
   }
@@ -207,7 +207,7 @@ export async function revisarOrcamentoLaboratorio(_estado: EstadoAcao, formData:
       .single(),
     supabase
       .from("orcamento_itens")
-      .select("id, valor_snapshot")
+      .select("id, codigo_analise, valor_snapshot")
       .eq("orcamento_id", id),
   ]);
   if (anteriorError || !anterior) {
@@ -218,10 +218,10 @@ export async function revisarOrcamentoLaboratorio(_estado: EstadoAcao, formData:
     return falha("Adicione ao menos uma análise antes de revisar os custos laboratoriais.");
   }
   // Plano de evolução: preço ausente não vira custo zero na proposta.
-  const semPreco = insumosSemCustoDosItens(itens ?? []);
-  if (semPreco.length > 0) {
+  const insumosPendentes = pendenciasDeInsumo(itens ?? []);
+  if (insumosPendentes.length > 0) {
     return falha(
-      `Há insumos sem preço no cálculo: ${semPreco.join(", ")}. Cadastre o preço em Cadastros → Insumos e use “Recalcular preços” antes de revisar.`,
+      `O custo está incompleto. ${mensagemInsumosPendentes(insumosPendentes)} A ligação se faz na receita da análise e o preço, no cadastro do insumo; depois use “Recalcular preços”.`,
     );
   }
 
@@ -267,39 +267,6 @@ type ItemGravado = {
   valor_snapshot: unknown;
 };
 
-/** Custo congelado de uma análise no momento em que entra (ou muda) no orçamento. */
-function itemDoCusteio(b: Breakdown, n: number, fonteCustoInsumos: FonteCustoInsumos) {
-  const lote = b.lote > 0 ? b.lote : 1;
-  return {
-    n_amostras: n,
-    custo_unitario: b.custoTotal,
-    preco_unitario: b.preco,
-    valor_snapshot: {
-      lote_padrao: lote,
-      numero_execucoes: Math.ceil(n / lote),
-      composicao: {
-        reagentes: b.reagentes,
-        equipamento: b.equipamento,
-        pessoal: b.pessoal,
-        overhead: b.overhead,
-        custo_total: b.custoTotal,
-        preco: b.preco,
-      },
-      composicao_totais: {
-        reagentes: b.reagentes * n,
-        equipamento: b.equipamento * n,
-        pessoal: b.pessoal * n,
-        overhead: b.overhead * n,
-        custo_total: b.custoTotal * n,
-        preco: b.preco * n,
-      },
-      proveniencia_dimensional: b.provenienciaDimensional ?? [],
-      fonte_custo_insumos: fonteCustoInsumos,
-      insumos_sem_custo: b.insumosSemCusto ?? [],
-    },
-  };
-}
-
 /**
  * Inclui, remove ou muda a quantidade de uma análise do orçamento
  * laboratorial (ORC2-1). Item e custo congelado do módulo são gravados juntos
@@ -333,9 +300,9 @@ export async function salvarItemOrcamento(_estado: EstadoAcao, formData: FormDat
   const fonteCustoInsumos = normalizarFonteCustoInsumos(orcamento.fonte_custo_insumos);
   const custeio = await custeioParaAcao(fonteCustoInsumos);
   if ("erro" in custeio) return falha(custeio.erro);
-  const { breakdowns } = custeio;
-  const breakdown = breakdowns.find((x) => x.codigo === codigo);
-  if (!remover && !breakdown) {
+  const { breakdowns, paraAmostras } = custeio;
+  const custo = remover ? null : paraAmostras(codigo, n);
+  if (!remover && !custo) {
     return falha(`Não foi possível calcular o custo da análise ${codigo}. Confira a receita dela em Análises.`);
   }
 
@@ -345,7 +312,7 @@ export async function salvarItemOrcamento(_estado: EstadoAcao, formData: FormDat
     .eq("orcamento_id", id);
   if (itensError) return falha(mensagemDoBanco(itensError));
 
-  const novo = !remover && breakdown ? itemDoCusteio(breakdown, n, fonteCustoInsumos) : null;
+  const novo = custo ? itemDoCusteio(custo, fonteCustoInsumos) : null;
   const itensSnapshot: ItemGravado[] = [
     ...((itensAtuais ?? []) as ItemGravado[]).filter((item) => item.codigo_analise !== codigo),
     ...(novo ? [{ codigo_analise: codigo, ...novo }] : []),
@@ -401,17 +368,17 @@ export async function incluirAnalisesDaDemandaNoOrcamento(orcamentoId: number, d
   const fonteCustoInsumos = normalizarFonteCustoInsumos(orcamento?.fonte_custo_insumos);
   const custeio = await custeioParaAcao(fonteCustoInsumos);
   if ("erro" in custeio) return falha(custeio.erro);
-  const { breakdowns } = custeio;
+  const { breakdowns, paraAmostras } = custeio;
 
   const gravados: ItemGravado[] = [];
   const semCusto: string[] = [];
   for (const [codigo, n] of quantidades) {
-    const breakdown = breakdowns.find((x) => x.codigo === codigo);
-    if (!breakdown) {
+    const custo = paraAmostras(codigo, n);
+    if (!custo) {
       semCusto.push(codigo);
       continue;
     }
-    const novo = itemDoCusteio(breakdown, n, fonteCustoInsumos);
+    const novo = itemDoCusteio(custo, fonteCustoInsumos);
     gravados.push({ codigo_analise: codigo, ...novo });
     const custoSnapshot = {
       ...(montarSnapshotLaboratorio(gravados as ItemLaboratorioOperacional[], breakdowns) as Record<string, Json>),
@@ -480,49 +447,18 @@ export async function recalcularOrcamento(
   if (itensError) return { ok: false, message: mensagemDoBanco(itensError) };
   const custeio = await custeioParaAcao(fonteCustoInsumos);
   if ("erro" in custeio) return { ok: false, message: custeio.erro };
-  const { breakdowns } = custeio;
-  const semCusteio = (itens ?? []).find((it) => !breakdowns.some((x) => x.codigo === it.codigo_analise));
-  if (semCusteio) {
-    return {
-      ok: false,
-      message: `Não foi possível recalcular a análise ${semCusteio.codigo_analise}. Confira a receita dela em Análises.`,
-    };
+  const { breakdowns, paraAmostras } = custeio;
+  const itensRecalculados: (ItemGravado & { id: number })[] = [];
+  for (const it of itens ?? []) {
+    const custo = paraAmostras(it.codigo_analise, Number(it.n_amostras ?? 0));
+    if (!custo) {
+      return {
+        ok: false,
+        message: `Não foi possível recalcular a análise ${it.codigo_analise}. Confira a receita dela em Análises.`,
+      };
+    }
+    itensRecalculados.push({ id: it.id, codigo_analise: it.codigo_analise, ...itemDoCusteio(custo, fonteCustoInsumos) });
   }
-  const itensRecalculados = (itens ?? []).map((it) => {
-    const b = breakdowns.find((x) => x.codigo === it.codigo_analise) as Breakdown;
-    const quantidade = Number(it.n_amostras ?? 0);
-    const lote = b.lote > 0 ? b.lote : 1;
-    return {
-      id: it.id,
-      codigo_analise: it.codigo_analise,
-      n_amostras: quantidade,
-      custo_unitario: b.custoTotal,
-      preco_unitario: b.preco,
-      valor_snapshot: {
-        lote_padrao: lote,
-        numero_execucoes: quantidade > 0 ? Math.ceil(quantidade / lote) : 0,
-        composicao: {
-          reagentes: b.reagentes,
-          equipamento: b.equipamento,
-          pessoal: b.pessoal,
-          overhead: b.overhead,
-          custo_total: b.custoTotal,
-          preco: b.preco,
-        },
-        composicao_totais: {
-          reagentes: b.reagentes * quantidade,
-          equipamento: b.equipamento * quantidade,
-          pessoal: b.pessoal * quantidade,
-          overhead: b.overhead * quantidade,
-          custo_total: b.custoTotal * quantidade,
-          preco: b.preco * quantidade,
-        },
-        proveniencia_dimensional: b.provenienciaDimensional ?? [],
-        fonte_custo_insumos: fonteCustoInsumos,
-        insumos_sem_custo: b.insumosSemCusto ?? [],
-      },
-    };
-  });
   const snapshot = {
     ...(montarSnapshotLaboratorio(
       itensRecalculados as ItemLaboratorioOperacional[],
@@ -537,7 +473,7 @@ export async function recalcularOrcamento(
     p_motivo: motivo,
     p_revisao_esperada: Number(atual.custo_revisao ?? 0),
     p_fonte_custo_insumos: fonteCustoInsumos,
-    p_itens: itensRecalculados,
+    p_itens: itensRecalculados as unknown as Json,
     p_snapshot: snapshot,
     p_operacao_id: operacaoId,
   });
