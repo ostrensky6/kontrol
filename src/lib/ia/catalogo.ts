@@ -87,10 +87,15 @@ export const FUNCOES_IA = [
   { id: "ler_orcamento", rotulo: "Ler orçamento do fornecedor" },
   { id: "comparar_orcamentos", rotulo: "Comparar os orçamentos item por item" },
   { id: "ler_rotulo", rotulo: "Ler o rótulo na chegada do material" },
+  { id: "ler_nota_fiscal", rotulo: "Conferir a nota fiscal com o pedido" },
   { id: "cadastrar_insumo", rotulo: "Cadastrar insumo por foto ou descrição" },
+  { id: "insumos_duplicados", rotulo: "Procurar insumos repetidos no cadastro" },
   { id: "textos_termo", rotulo: "Redigir textos do termo de referência" },
   { id: "pedido_texto_livre", rotulo: "Pedir em texto livre" },
   { id: "resumir_projeto", rotulo: "Resumir o projeto" },
+  { id: "perguntas", rotulo: "Responder perguntas na busca do topo" },
+  { id: "texto_proposta", rotulo: "Rascunhar a descrição da proposta" },
+  { id: "prioridade_reposicao", rotulo: "Resumir o que pedir primeiro" },
 ] as const;
 export type FuncaoIa = (typeof FUNCOES_IA)[number]["id"];
 
