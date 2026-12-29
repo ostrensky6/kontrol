@@ -18,7 +18,7 @@ import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { createClientUntyped } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
-// O botão Testar espera a resposta do provedor (até 25 s por tentativa).
+// O botão Testar espera até 25 s por tentativa; o teste com um orçamento, até 50 s.
 export const maxDuration = 60;
 
 type LinhaMotor = {

@@ -1182,6 +1182,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Na linha do motor, clique na chave, cole e guarde. Depois clique em Testar (a tomada).",
           "Marque Ligada, escolha o motor e clique em Salvar.",
           "Em Privilégios, marque “Usar inteligência artificial” nas funções que podem usar. Até lá, só o Administrador usa.",
+          "Para ver se a leitura de orçamento acerta, clique em 'Testar com um orçamento' e escolha o PDF de um fornecedor. A tela mostra tudo o que a IA leu e nada é gravado, só o uso.",
         ],
       },
       {

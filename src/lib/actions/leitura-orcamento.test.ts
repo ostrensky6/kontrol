@@ -9,7 +9,7 @@ const consultar = vi.fn();
 vi.mock("@/lib/ia/servidor", () => ({ consultarIaEmCampos: (...a: unknown[]) => consultar(...a) }));
 
 import { getMockSupabaseStore, resetMockSupabaseStore } from "@/lib/testing/mock-supabase";
-import { lerOrcamentoComIa } from "./leitura-orcamento";
+import { lerOrcamentoComIa, testarLeituraOrcamento } from "./leitura-orcamento";
 
 const PEDIDO = 98765;
 function formulario(campos: Record<string, string | File>) {
@@ -72,5 +72,47 @@ describe("lerOrcamentoComIa", () => {
   it("falha da IA chega à tela como veio", async () => {
     consultar.mockResolvedValueOnce({ ok: false, message: "DeepSeek: sem saldo" });
     expect(await lerOrcamentoComIa(formulario({ arquivo: pdf() }))).toEqual({ ok: false, message: "DeepSeek: sem saldo" });
+  });
+});
+
+describe("testarLeituraOrcamento", () => {
+  const enviar = (arquivo?: File) => {
+    const form = new FormData();
+    if (arquivo) form.set("arquivo", arquivo);
+    return testarLeituraOrcamento(form);
+  };
+
+  it("devolve o que foi lido, sem pedido e sem gravar nada", async () => {
+    const antes = JSON.stringify(getMockSupabaseStore());
+    const resposta = await enviar(pdf());
+    expect(resposta).toMatchObject({ ok: true, campos: expect.arrayContaining([{ rotulo: "Fornecedor", valor: "Loja Nova" }]) });
+    expect(JSON.stringify(getMockSupabaseStore())).toBe(antes);
+  });
+
+  it("usa a mesma função e as mesmas instruções da cotação, sem item nenhum", async () => {
+    await enviar(pdf());
+    await lerOrcamentoComIa(formulario({ arquivo: pdf() }));
+    const [[funcaoTeste, teste], [funcaoReal, real]] = consultar.mock.calls;
+    expect(funcaoTeste).toBe(funcaoReal);
+    expect({ ...teste, mensagem: null }).toEqual({ ...real, mensagem: null });
+    expect(teste.mensagem).toContain("(sem itens)");
+  });
+
+  it("só o administrador testa", async () => {
+    papelNoCookie = "supervisor";
+    getMockSupabaseStore().perfis[0].papel = "supervisor";
+    expect(await enviar(pdf())).toMatchObject({ ok: false, message: expect.stringMatching(/administrador/) });
+    expect(consultar).not.toHaveBeenCalled();
+  });
+
+  it("sem arquivo, ou com planilha, nada sai do Kontrol", async () => {
+    expect(await enviar()).toMatchObject({ ok: false, message: expect.stringMatching(/Escolha primeiro/) });
+    expect(await enviar(pdf("PK planilha"))).toMatchObject({ ok: false, message: expect.stringMatching(/PDF ou foto/) });
+    expect(consultar).not.toHaveBeenCalled();
+  });
+
+  it("falha da IA chega à tela como veio", async () => {
+    consultar.mockResolvedValueOnce({ ok: false, message: "DeepSeek: sem saldo" });
+    expect(await enviar(pdf())).toEqual({ ok: false, message: "DeepSeek: sem saldo" });
   });
 });
