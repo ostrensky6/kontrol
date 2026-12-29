@@ -36,6 +36,8 @@ import type { PermissaoUsuario } from "@/lib/auth/permissions";
 import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { textoPatrimonios, type UnidadePatrimonio } from "@/lib/equipamentos/patrimonios";
+import { PERCENTUAIS_CUSTEIO, temPercentualCusteio } from "@/lib/cadastros/percentuais-custeio";
+import { AjustePercentuais } from "@/components/cadastros/AjustePercentuais";
 
 /** Tabelas com coluna `ativo`: inativos só aparecem no seletor como valor atual. */
 const FONTES_COM_ATIVO = new Set(["fornecedores", "clientes", "tipo_insumos", "insumos", "coordenacoes_area"]);
@@ -476,6 +478,24 @@ export async function CadastroPagina({
           <p data-testid="motivo-somente-consulta" className="mt-1 text-sm text-muted-foreground">
             {motivoSomenteConsulta(slug, permissaoEditar)}
           </p>
+        )}
+
+        {podeEditar && temPercentualCusteio(slug) && linhas.length > 0 && (
+          <AjustePercentuais
+            slug={slug}
+            mostrarCusto={slug === "overhead" || podeVerSalarioTecnicos}
+            linhas={linhas
+              .filter((r) => r.ativo !== false)
+              .map((r) => ({
+                id: Number(r.id),
+                nome: String(r[cfg.rotulo] ?? ""),
+                percentual: Number(r[PERCENTUAIS_CUSTEIO[slug].coluna] ?? 0),
+                base:
+                  slug === "overhead"
+                    ? Number(r.horas_bancada_mes) > 0 ? Number(r.custo_mensal) / Number(r.horas_bancada_mes) : 0
+                    : podeVerSalarioTecnicos ? Number(r.custo_hora) || 0 : 0,
+              }))}
+          />
         )}
 
         <div className="mt-6">
