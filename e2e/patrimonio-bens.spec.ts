@@ -120,6 +120,8 @@ test("modelo preenchido passa pela conferência, entra em lote e volta na export
   await expect(page.getByRole("row", { name: new RegExp(`LOTE-C-${VEZ}`) })).toHaveCount(0);
   await expect(page.getByRole("row", { name: new RegExp(`LOTE-D-${VEZ}`) })).toContainText("A definir");
 
+  await expect(page.getByRole("link", { name: "Conexão com o Prumo" })).toHaveAttribute("href", /#financeiro\/patrimonio\/atualizar$/);
+
   // filtros por proprietário, projeto, local e responsável pela guarda
   const busca = page.getByRole("search", { name: "Filtrar os bens" });
   const a = page.getByRole("row", { name: new RegExp(`LOTE-A-${VEZ}`) });

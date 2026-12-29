@@ -413,6 +413,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Use os filtros de proprietário, projeto, local de uso e responsável pela guarda. 'Exportar Excel' leva só o que está filtrado; a planilha exportada pode ser corrigida e importada de volta.",
           "Os aparelhos cadastrados antes aparecem como 'Incompleto' até ganharem os campos que faltam. Dá para completar aos poucos.",
           "A página do projeto mostra os bens em uso nele. Projeto com bem não pode ser excluído.",
+          "O Kontrol é a entrada do patrimônio: o que muda aqui aparece no Patrimônio do Prumo, que se atualiza todo dia de manhã. 'Conexão com o Prumo' abre o Patrimônio e atualiza na hora, para quem tem acesso ao Prumo. A baixa aprovada no Prumo volta para cá e o bem fica como Descartado.",
         ],
       },
       {

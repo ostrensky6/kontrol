@@ -337,6 +337,9 @@ export function resolverEquipamento(bem: unknown, equipamentos: readonly Nomeado
 
 // ---- ficha ------------------------------------------------------------------
 
+/** Patrimônio do Prumo. O fim do endereço pede a atualização na chegada. */
+export const PRUMO_PATRIMONIO = "https://prumo-atgc.vercel.app/#financeiro/patrimonio/atualizar";
+
 export const FICHA_VAZIA: FichaBem = {
   codigo_patrimonio: null,
   bem: null,
