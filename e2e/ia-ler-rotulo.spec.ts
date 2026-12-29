@@ -1,18 +1,22 @@
 import { expect, test } from "@playwright/test";
-import { ligarIa } from "./ajudas/ia";
+import { ligarIa, mudarFuncaoIa } from "./ajudas/ia";
 
+const FUNCAO = "Ler o rótulo na chegada do material";
 const FOTO = { name: "rotulo.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0]) };
 
 test("Registrar chegada: a foto do rótulo preenche lote e validade, sem registrar nada", async ({ page }) => {
-  // sem a IA ligada, o formulário é o de sempre
-  await page.goto("/recebimento");
   const linha = page.getByRole("row").filter({ hasText: "Mix PCR da compra E2E" });
   const chegada = page.getByRole("dialog", { name: "Registrar chegada do item" });
+
+  await ligarIa(page);
+  // com a função desligada, o formulário é o de sempre
+  await mudarFuncaoIa(page, FUNCAO, false);
+  await page.goto("/recebimento");
   await linha.getByRole("button", { name: "Registrar chegada" }).click();
   await expect(chegada).toBeVisible();
   await expect(chegada.getByLabel("Foto do rótulo")).toHaveCount(0);
 
-  await ligarIa(page);
+  await mudarFuncaoIa(page, FUNCAO, true);
   await page.goto("/recebimento");
   await linha.getByRole("button", { name: "Registrar chegada" }).click();
   await chegada.getByRole("button", { name: "Ler rótulo" }).click();

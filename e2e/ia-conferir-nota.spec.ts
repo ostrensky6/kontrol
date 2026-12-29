@@ -1,15 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { ligarIa } from "./ajudas/ia";
+import { ligarIa, mudarFuncaoIa } from "./ajudas/ia";
 import { pedidoNaCotacao, registrarTresOrcamentos } from "./ajudas/novo-pedido";
+
+const FUNCAO = "Conferir a nota fiscal com o pedido";
 
 test("Nota fiscal: confere com o orçamento escolhido e com os itens do pedido", async ({ page }) => {
   await ligarIa(page);
   // nota fiscal só vai ao provedor depois que o administrador liga a função
-  const ligada = page.getByLabel("Conferir a nota fiscal com o pedido: ligada");
-  await expect(ligada).not.toBeChecked();
-  await ligada.check();
-  await expect(ligada).toBeEnabled();
-  await expect(ligada).toBeChecked();
+  await expect(page.getByLabel(`${FUNCAO}: ligada`)).not.toBeChecked();
+  await mudarFuncaoIa(page, FUNCAO, true);
   await pedidoNaCotacao(page, `Nota fiscal com IA ${Date.now()}`);
   await registrarTresOrcamentos(page);
   const beta = page.getByTestId("orcamentos-pedido").getByRole("listitem").filter({ hasText: "Loja Beta E2E" });
@@ -39,6 +38,8 @@ test("Nota fiscal: confere com o orçamento escolhido e com os itens do pedido",
   await page.goto(page.url());
   await expect(pontos).toHaveCount(3);
   await expect(page.getByText("Cotação com o solicitante", { exact: true }).first()).toBeVisible();
+  // o mesmo servidor serve os outros roteiros: volta a ficar desligada, e o que foi lido continua no pedido
+  const pedido = page.url();
   if (process.env.FOTO) {
     await conferencia.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${process.env.FOTO}/nota-desk.png` });
@@ -46,4 +47,8 @@ test("Nota fiscal: confere com o orçamento escolhido e com os itens do pedido",
     await conferencia.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${process.env.FOTO}/nota-cel.png` });
   }
+  await mudarFuncaoIa(page, FUNCAO, false);
+  await page.goto(pedido);
+  await expect(pontos).toHaveCount(3);
+  await expect(conferencia.getByRole("button", { name: "Ler a nota de novo" })).toHaveCount(0);
 });

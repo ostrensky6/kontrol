@@ -78,11 +78,6 @@ export async function ConferenciaNotaFiscal({
             <p>PDF e XML da mesma nota contam uma vez. A conferência não trava nem conclui a compra: ela mostra onde olhar.</p>
           </HelpTip>
         </div>
-        {lidaEm && (
-          <p className="text-xs text-muted-foreground">
-            {aConferir ? `${quantos(aConferir, "ponto")} para olhar. ` : "Tudo confere. "}Lido em {formatDate(lidaEm)}.
-          </p>
-        )}
         {podeConferir && (
           <BotaoLerDocumentos
             ler={conferirNotaComIa.bind(null, pedidoId)}
@@ -92,6 +87,11 @@ export async function ConferenciaNotaFiscal({
             lendo="Lendo a nota…"
             nota="A nota e a lista de itens vão para o provedor de inteligência artificial."
           />
+        )}
+        {lidaEm && (
+          <p className="text-xs text-muted-foreground">
+            {aConferir ? `${quantos(aConferir, "ponto")} para olhar. ` : "Tudo confere. "}Lido em {formatDate(lidaEm)}.
+          </p>
         )}
       </div>
       {pontos.length > 0 && (
