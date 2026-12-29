@@ -788,6 +788,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Revise os parâmetros econômicos (margens, impostos) antes de emitir. Imposto e lucro nascem em branco: preencha em cada orçamento. Sem eles o orçamento não é emitido; em 0%, a emissão pede confirmação.",
           "Na aba 'Documento do cliente', escolha como a tabela sai: 'Por serviço' mostra uma linha por análise e uma só para a execução do projeto; 'Item a item' abre pessoal, material e viagens. O total é o mesmo.",
           "Emita a proposta. Depois da aprovação, o Coordenador recebe um aviso e cria o planejamento pelo botão 'Gerar planejamento desta proposta'; nada é criado sozinho.",
+          "Na proposta emitida, abra 'Link de aprovação do cliente' e crie o link: aparece uma mensagem pronta, que você manda pelo seu e-mail ou WhatsApp. O Kontrol não envia nada sozinho.",
         ],
       },
       {

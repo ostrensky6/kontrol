@@ -39,6 +39,16 @@ test("emissão configurada salva proposta final no histórico", async ({ page })
   await page.getByRole("tab", { name: "Impostos, taxas e margem" }).click();
   await expect(page.getByText("% sobre o preço")).toBeVisible();
 
+  // Link de aprovação com a mensagem pronta: a pessoa manda pelo próprio e-mail ou WhatsApp.
+  await page.getByText("Link de aprovação do cliente:").click();
+  await page.getByRole("button", { name: "Criar link de aprovação" }).click();
+  const endereco = await page.getByLabel("Endereço do link de aprovação").inputValue();
+  expect(endereco).toMatch(/^http.+\/aprovar\/.{20,}$/);
+  const mensagem = page.getByLabel("Mensagem pronta para o cliente");
+  await expect(mensagem).toHaveValue(new RegExp(`Segue a nossa proposta OF-2026-0001-v\\d+[\\s\\S]+${endereco.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\S]+vale até`));
+  await expect(page.getByRole("link", { name: "Abrir no e-mail" })).toHaveAttribute("href", /^mailto:.*subject=Proposta%20OF-2026-0001/);
+  await expect(page.getByRole("link", { name: "Abrir no WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\d*\?text=/);
+
   await page.getByRole("link", { name: "Documento do cliente" }).click();
   await expect(page).toHaveURL(/aba=documento/);
   const folha = page.getByRole("article", { name: /Proposta comercial OF-2026-0001-v\d+/ });

@@ -431,6 +431,15 @@ export default async function OrcamentoFinalPage({
                   links={links}
                   podeCriar={viva && !vencida && podeEmitir && !outraAprovada && !versaoMaisNova}
                   motivoSemLink={motivoSemLink}
+                  mensagem={{
+                    numero: versao.numero,
+                    titulo: demanda?.titulo ?? null,
+                    contato: demanda?.cliente_contato ?? null,
+                    email: demanda?.cliente_email ?? null,
+                    telefone: demanda?.cliente_telefone ?? null,
+                    empresa: identidade.nomeLegal,
+                    validoAte: versao.valido_ate,
+                  }}
                   criar={criarLinkPublico}
                   revogar={revogarLinkPublico}
                 />
