@@ -1,4 +1,4 @@
-import { CalendarClock, ClipboardList, FileText, ShoppingCart } from "lucide-react";
+import { CalendarClock, ClipboardList, FileText, Package, ShoppingCart } from "lucide-react";
 import { VazioCompacto } from "@/components/app/EmptyState";
 import Link from "next/link";
 import { createClient, createClientUntyped } from "@/lib/supabase/server";
@@ -43,6 +43,7 @@ import {
 } from "@/components/projetos/PainelGraficos";
 import { pedidoInternoNumero, pedidoInternoSituacao } from "@/lib/pedido/status";
 import { quantos } from "@/lib/plural";
+import type { BemPatrimonial } from "@/lib/equipamentos/bens";
 
 export const dynamic = "force-dynamic";
 // "Resumir o projeto" espera a resposta do provedor de IA
@@ -104,6 +105,9 @@ function Kpi({
   );
 }
 
+/** Os demais bens do projeto abrem na lista de Equipamentos, já filtrada. */
+const BENS_NA_TELA = 20;
+
 const cardCls =
   "rounded-lg border border-border bg-card shadow-sm";
 
@@ -143,6 +147,15 @@ export default async function ProjetoHubPage({
     (usuarioCoordenador ?? []) as UsuarioCoordenador[],
   );
   const escrito = responsavelDoProjeto(projeto);
+
+  // 0200: bens da base patrimonial usados neste projeto
+  const { data: bensDoProjeto } = await leitura.de("bens do projeto", (await createClientUntyped())
+    .from("v_patrimonio_bens")
+    .select("id, codigo_patrimonio, bem, proprietario, local_uso, responsavel_guarda")
+    .eq("projeto_id", id)
+    .order("id")
+    .limit(BENS_NA_TELA + 1));
+  const bens = (bensDoProjeto ?? []) as Pick<BemPatrimonial, "id" | "codigo_patrimonio" | "bem" | "proprietario" | "local_uso" | "responsavel_guarda">[];
 
   // 0160: só o Admin vê e altera quem atua no projeto.
   const ehAdmin = await temPapel("admin");
@@ -689,6 +702,47 @@ export default async function ProjetoHubPage({
                       <TableCell className="text-right tabular-nums">{moeda(c.total)}</TableCell>
                     </TableRow>
                   ))}
+                </TableBody>
+              </Table>
+            )}
+          </div>
+        </section>
+
+        {/* Bens patrimoniais em uso no projeto */}
+        <section className="mt-8" aria-labelledby="projeto-bens">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 id="projeto-bens" className="text-lg font-semibold tracking-tight">Equipamentos e bens</h2>
+            <Link href={`/estoque/equipamentos?projeto=${id}`} className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-300">Ver todos</Link>
+          </div>
+          <div className={`${cardCls} overflow-x-auto`}>
+            {bens.length === 0 ? (
+              <VazioCompacto icon={Package} className="justify-center px-3 py-6">Nenhum bem em uso neste projeto.</VazioCompacto>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>Patrimônio</TableHead>
+                    <TableHead className="min-w-44">Bem</TableHead>
+                    <TableHead>Proprietário</TableHead>
+                    <TableHead className="min-w-32">Local de uso</TableHead>
+                    <TableHead className="min-w-32">Guarda</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {bens.slice(0, BENS_NA_TELA).map((bem) => (
+                    <TableRow key={bem.id}>
+                      <TableCell className="font-mono text-xs">{bem.codigo_patrimonio ?? "—"}</TableCell>
+                      <TableCell><Link href={`/estoque/equipamentos?focus=${bem.id}`} className="font-medium text-brand-700 hover:underline dark:text-brand-300">{bem.bem ?? `Bem #${bem.id}`}</Link></TableCell>
+                      <TableCell>{bem.proprietario ?? "—"}</TableCell>
+                      <TableCell className="text-muted-foreground">{bem.local_uso ?? "—"}</TableCell>
+                      <TableCell className="text-muted-foreground">{bem.responsavel_guarda ?? "—"}</TableCell>
+                    </TableRow>
+                  ))}
+                  {bens.length > BENS_NA_TELA && (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center text-sm text-muted-foreground">Mostrando os primeiros {BENS_NA_TELA}. Abra “Ver todos” para a lista inteira.</TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             )}

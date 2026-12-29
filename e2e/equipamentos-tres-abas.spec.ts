@@ -10,7 +10,7 @@ test("Equipamentos tem três abas em Estoque e cada uma abre o seu cadastro", as
   const abas = page.getByRole("navigation", { name: "Abas de Equipamentos" });
   await expect(abas.getByRole("link")).toHaveText(["Unidades", "Tipos e custo", "Previsão de compra"]);
   await expect(abas.locator("a[aria-current]")).toHaveText(["Unidades"]);
-  await expect(page.getByRole("heading", { level: 1, name: "Equipamentos físicos" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Equipamentos e bens" })).toBeVisible();
 
   await abas.getByRole("link", { name: "Tipos e custo" }).click();
   await expect(page).toHaveURL(/\/estoque\/equipamentos\/tipos$/);
