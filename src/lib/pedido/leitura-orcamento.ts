@@ -175,6 +175,31 @@ function conferirValor(dados: Record<string, unknown>, avisos: string[]): string
   return total.toFixed(2);
 }
 
+type LinhaLida = { quantidade: number; unidade: string | null };
+
+const unidadeComparavel = (unidade: string | null) => normalizarBusca(unidade).replace(/[^a-z0-9]+/g, "").replace(/s$/, "");
+
+/** 3 pacotes de 100 também podem vir como 300 unidades, ou como 2 pacotes e 100 unidades. */
+function mesmaQuantidade(linhas: LinhaLida[], { quantidade: pedida, conteudo }: ItemPedidoParaLeitura): boolean {
+  const igual = (a: number, b: number) => Math.abs(a - b) < 0.001;
+  const soma = (varias: LinhaLida[]) => varias.reduce((total, linha) => total + linha.quantidade, 0);
+  const unidades = [...new Set(linhas.map((linha) => unidadeComparavel(linha.unidade)))];
+  if (unidades.filter(Boolean).length <= 1) return igual(soma(linhas), pedida) || igual(soma(linhas), pedida * (conteudo ?? 1));
+  // unidades diferentes só se somam quando uma é a embalagem do pedido e a outra é o conteúdo dela
+  if (unidades.length > 2 || !conteudo) return false;
+  const [a, b] = unidades.map((unidade) => soma(linhas.filter((linha) => unidadeComparavel(linha.unidade) === unidade)));
+  return igual(a * conteudo + b, pedida * conteudo) || igual(a + b * conteudo, pedida * conteudo);
+}
+
+/** Aviso de quantidade, ou null. Com várias linhas a soma pode não valer (partes de um kit, opções de marca): mostra as linhas. */
+function avisoQuantidade(linhas: LinhaLida[], item: ItemPedidoParaLeitura): string | null {
+  if (mesmaQuantidade(linhas, item)) return null;
+  const escritas = linhas.map(({ quantidade, unidade }) => [quantidade.toLocaleString("pt-BR"), unidade].filter(Boolean).join(" "));
+  if (escritas.length === 1) return `Quantidade diferente em ${item.nome}: pedido ${item.rotulo}, orçamento ${escritas[0]}.`;
+  const resto = escritas.length > 3 ? ` e mais ${escritas.length - 3}` : "";
+  return `Confira a quantidade de ${item.nome}: pedido ${item.rotulo}, orçamento em ${escritas.length} linhas (${escritas.slice(0, 3).join(" + ")}${resto}).`;
+}
+
 function compararItens(dados: Record<string, unknown>, itens: ItemPedidoParaLeitura[], avisos: string[]) {
   if (!itens.length) return; // sem pedido, não há com o que comparar
   const lidos = listaLida(dados.itens).map((item) => ({
@@ -194,15 +219,10 @@ function compararItens(dados: Record<string, unknown>, itens: ItemPedidoParaLeit
       avisos.push(`Não achei no orçamento: ${item.nome} (${item.rotulo}).`);
       return;
     }
-    const quantidade = achados.every((lido) => lido.quantidade !== null)
-      ? achados.reduce((soma, lido) => soma + (lido.quantidade ?? 0), 0)
-      : null;
-    // 3 pacotes de 100 também podem vir como 300 unidades
-    const equivalentes = [item.quantidade, item.quantidade * (item.conteudo ?? 1)];
-    if (quantidade !== null && !equivalentes.some((valor) => Math.abs(valor - quantidade) < 0.001)) {
-      const unidade = achados[0].unidade ? ` ${achados[0].unidade}` : "";
-      avisos.push(`Quantidade diferente em ${item.nome}: pedido ${item.rotulo}, orçamento ${quantidade.toLocaleString("pt-BR")}${unidade}.`);
-    }
+    const linhas = achados.flatMap(({ quantidade, unidade }) => (quantidade === null ? [] : [{ quantidade, unidade }]));
+    // sem a quantidade de alguma linha, não dá para dizer que mudou
+    const aviso = linhas.length === achados.length ? avisoQuantidade(linhas, item) : null;
+    if (aviso) avisos.push(aviso);
     for (const { diferenca } of achados) if (diferenca) avisos.push(`${item.nome}: ${diferenca}`);
   });
   const extras = lidos.filter((lido) => !itens[lido.indice] && lido.descricao).map((lido) => lido.descricao);
