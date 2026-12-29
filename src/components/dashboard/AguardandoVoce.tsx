@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, ChevronRight } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, ChevronRight } from "lucide-react";
 import { SectionCard } from "@/components/app/SectionCard";
 import { HelpTip } from "@/components/common/HelpTip";
 import { cn } from "@/lib/utils";
@@ -10,15 +10,18 @@ import type { Pendencia } from "./aguardando";
  * Início, na visão geral de Compras e em Pedidos (voltou na organização de
  * 11/11/2026); o sino do topo mostra o mesmo conteúdo em qualquer tela;
  * Saldo e lotes e Planejamento mostram uma linha (AguardandoVoceLinha). Com
- * `destaque`, o quadro ganha contorno quando há algo esperando.
+ * `destaque`, o quadro ganha contorno quando há algo esperando. Com
+ * `incompleto` (alguma leitura não respondeu), ele nunca diz que não há nada.
  */
 export function AguardandoVoce({
   pendencias,
+  incompleto = false,
   destaque = false,
   vazio = "Nada esperando a sua ação agora. Quando algo depender de você, aparece aqui e no sino, no topo da tela.",
   ajuda = "Etapas que dependem da sua ação, conforme as suas permissões.",
 }: {
   pendencias: Pendencia[];
+  incompleto?: boolean;
   destaque?: boolean;
   vazio?: string;
   ajuda?: string;
@@ -53,11 +56,27 @@ export function AguardandoVoce({
       className={cn(destaque && total > 0 && "border-primary/60 ring-1 ring-primary/30")}
       contentClassName="p-3 sm:p-3"
     >
+      {incompleto && (
+        <p
+          role="alert"
+          className={cn(
+            "flex items-center gap-2 rounded-md bg-warning-soft px-3 py-3 text-sm text-warning-strong",
+            pendencias.length > 0 && "mb-2",
+          )}
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {pendencias.length > 0
+            ? "Pode haver mais do que aparece aqui: parte da leitura falhou. Recarregue a página."
+            : "Não foi possível conferir o que espera você. Recarregue a página."}
+        </p>
+      )}
       {pendencias.length === 0 ? (
+        !incompleto && (
         <p className="flex items-center gap-2 rounded-md bg-muted/50 px-3 py-3 text-sm text-muted-foreground">
           <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           {vazio}
         </p>
+        )
       ) : (
         <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
           {pendencias.map((p) => (

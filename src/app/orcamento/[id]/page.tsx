@@ -187,7 +187,7 @@ export default async function OrcamentoDetalhe({
     return atual != null && Math.abs(atual - Number(it.preco_unitario)) > 0.005;
   });
 
-  const eventos = await listarEventos("orcamento", orcId);
+  const eventos = await listarEventos("orcamento", orcId, leitura);
   const insumosSemPreco = insumosSemCustoDosItens(itens);
   const revisaoPendencias = [
     !orc.cliente_nome ? "informar cliente" : null,

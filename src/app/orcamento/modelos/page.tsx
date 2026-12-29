@@ -41,6 +41,7 @@ import {
 import { formatCurrency as brl, formatDate, formatDateTime } from "@/lib/formatters";
 import { NOTA_VALOR_MASCARADO, VALOR_MASCARADO } from "@/lib/cadastros/mascara";
 import { precoCatalogoMascarado } from "@/lib/cadastros/salario";
+import { contemBuscaEm } from "@/lib/busca";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
@@ -703,11 +704,9 @@ function dataDoValor(item: CatalogoItem) {
 }
 
 function filtrarTemplates(templates: TemplateProjeto[], filtros: SearchParams) {
-  const busca = (filtros.busca ?? "").toLocaleLowerCase("pt-BR");
   return templates.filter((template) => {
-    const texto = `${template.nome} ${template.descricao ?? ""}`.toLocaleLowerCase("pt-BR");
     return (
-      (!busca || texto.includes(busca)) &&
+      contemBuscaEm([template.nome, template.descricao], filtros.busca) &&
       (!filtros.origem || template.origem === filtros.origem) &&
       (!filtros.status ||
         (filtros.status === "arquivado" ? isArquivado(template) : filtros.status === "ativo" ? !isArquivado(template) : true))
@@ -716,11 +715,9 @@ function filtrarTemplates(templates: TemplateProjeto[], filtros: SearchParams) {
 }
 
 function filtrarCatalogo(catalogo: CatalogoItem[], filtros: SearchParams) {
-  const busca = (filtros.busca ?? "").toLocaleLowerCase("pt-BR");
   return catalogo.filter((item) => {
-    const texto = `${item.id} ${item.descricao} ${item.categoria ?? ""}`.toLocaleLowerCase("pt-BR");
     return (
-      (!busca || texto.includes(busca)) &&
+      contemBuscaEm([item.id, item.descricao, item.categoria], filtros.busca) &&
       (!filtros.rubrica || item.rubrica === filtros.rubrica) &&
       (!filtros.origem || item.origem === filtros.origem) &&
       (!filtros.status ||

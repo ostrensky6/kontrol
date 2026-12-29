@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { HelpExample, HelpLegend, HelpTip } from "@/components/common/HelpTip";
 import { OPCOES_INSTITUICAO, opcaoInstituicao } from "@/lib/orcamento/identidade-institucional";
-import { normalizarBusca } from "@/lib/busca";
+import { contemBuscaEm } from "@/lib/busca";
 import { formularioSemPerda } from "@/lib/formulario-sem-perda";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -170,14 +170,12 @@ export function DemandaForm({
     setGrupoParaRemover(null);
   };
   const { filtradas, totalEncontradas } = useMemo(() => {
-    const termo = normalizarBusca(busca);
-    const base = termo
-          ? analises.filter((analise) =>
-          [analise.codigo, analise.nome, analise.nome_simplificado, analise.metodo, analise.matriz, analise.status, analise.descricao]
-            .filter(Boolean)
-            .some((valor) => normalizarBusca(valor).includes(termo)),
-        )
-      : analises;
+    const base = analises.filter((analise) =>
+      contemBuscaEm(
+        [analise.codigo, analise.nome, analise.nome_simplificado, analise.metodo, analise.matriz, analise.status, analise.descricao],
+        busca,
+      ),
+    );
     return { filtradas: base.slice(0, LIMITE_CATALOGO), totalEncontradas: base.length };
   }, [analises, busca]);
 

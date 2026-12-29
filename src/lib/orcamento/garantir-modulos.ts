@@ -32,6 +32,13 @@ export type PlanoModulos = {
 const MSG_DUPLICIDADE = (tipo: string) =>
   `Há orçamentos duplicados neste registro (${tipo}). Peça ao supervisor para revisar antes de continuar.`;
 
+/** Nada é criado nem aberto quando não deu para conferir o que já existe. */
+export function bloquearPlano(plano: PlanoModulos, motivo: string): PlanoModulos {
+  const parar = (modulo: PlanoModulo): PlanoModulo =>
+    modulo.aplicavel ? { ...modulo, acao: "bloqueado", moduloId: null } : modulo;
+  return { ...plano, laboratorio: parar(plano.laboratorio), projeto: parar(plano.projeto), erros: [motivo] };
+}
+
 function planejarUm(aplicavel: boolean, ativos: number[]): PlanoModulo {
   if (!aplicavel) {
     return { aplicavel: false, ativos: ativos.length, multiplos: false, acao: "nao_aplicavel", moduloId: null };

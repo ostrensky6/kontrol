@@ -2,6 +2,7 @@
 
 import { STATUS_DE_AJUSTE } from "@/lib/pedido/reenvio";
 import { mensagemDoBanco } from "@/lib/erros";
+import { avisoDeLeitura, garantirLeitura } from "@/lib/supabase/conferir-leitura";
 import { conferirEscrita, garantirEscrita, semLinhasAfetadas } from "@/lib/supabase/escrita";
 import { createHash, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -101,6 +102,7 @@ async function resolverCoordenadorProjeto(
   // D3 (0136): o coordenador cadastrado como usuário vale sobre os campos de texto antigos
   const coordenadorId = (data as { coordenador_id?: string | null } | null)?.coordenador_id;
   if (!error && coordenadorId) {
+    // leitura-sem-aviso: sem o perfil valem os campos de texto do projeto, logo abaixo
     const { data: perfil } = await supabase.from("perfis").select("nome, email").eq("id", coordenadorId).maybeSingle();
     if (perfil) return { nome: perfil.nome ?? perfil.email ?? null, email: perfil.email ?? null };
   }
@@ -346,14 +348,13 @@ export async function criarPedidoInterno(_prev: FormState, formData: FormData): 
     if (erro && !aviso) aviso = "documentos";
   }
   // 0188: pedido da ordem nova é enviado pelo banco (enviar_pedido_interno)
-  const fluxoNovo =
-    enviar && !aviso
-      ? pedidoDoFluxoNovo(
-          (await supabase.from("pedidos_internos").select("fluxo").eq("id", pedidoId).single()).data as {
-            fluxo?: number | null;
-          } | null,
-        )
-      : false;
+  let fluxoNovo = false;
+  if (enviar && !aviso) {
+    const ordem = await supabase.from("pedidos_internos").select("fluxo").eq("id", pedidoId).single();
+    // sem saber a ordem o pedido fica guardado como rascunho, com o aviso de que não foi enviado
+    if (avisoDeLeitura("a ordem de aprovações do pedido", ordem)) aviso = "envio";
+    fluxoNovo = pedidoDoFluxoNovo(ordem.data as { fluxo?: number | null } | null);
+  }
   if (enviar && !aviso && fluxoNovo) {
     const envio = await enviarPedidoFluxoNovo(pedidoId, null);
     if (!envio.ok) aviso = "envio";
@@ -601,11 +602,13 @@ export async function excluirPedidoInterno(_prev: FormState, formData: FormData)
 
   if (error) {
     // banco antes da 0186: só rascunho sem compra
-    const { data: pedido } = await supabase
+    const { data: pedido, error: pedidoError } = await supabase
       .from("pedidos_internos")
       .select("status, pedido_compra_id")
       .eq("id", pedidoId)
       .single();
+    const semPedido = avisoDeLeitura("este pedido", { error: pedidoError });
+    if (semPedido) return { ok: false, message: semPedido };
     const atual = pedido as { status: string; pedido_compra_id: number | null } | null;
     if (!atual || atual.status !== "rascunho" || atual.pedido_compra_id) {
       return { ok: false, message: "Por enquanto só é possível apagar rascunhos sem compra. Para pedidos em andamento, use Cancelar." };
@@ -674,11 +677,13 @@ export async function adicionarItemPedidoInterno(_prev: FormState, formData: For
   }
 
   const supabase = await createClient();
-  const { data: pedido } = await supabase
+  const { data: pedido, error: pedidoError } = await supabase
     .from("pedidos_internos")
     .select("status")
     .eq("id", pedido_interno_id)
     .single();
+  const semPedido = avisoDeLeitura("este pedido", { error: pedidoError });
+  if (semPedido) return { ok: false, message: semPedido };
   if (!pedido || !["rascunho", "ajuste_solicitante", "ajuste_compras"].includes(pedido.status)) {
     return { ok: false, message: "Itens só podem ser incluídos enquanto o pedido está em rascunho ou em ajuste." };
   }
@@ -710,11 +715,12 @@ export async function editarItemPedidoInterno(formData: FormData) {
   if (!itemId || !pedido_interno_id || !especificacao || !quantidade || quantidade <= 0) return;
 
   const supabase = await createClient();
-  const { data: pedido } = await supabase
+  const { data: pedido, error: pedidoError } = await supabase
     .from("pedidos_internos")
     .select("status")
     .eq("id", pedido_interno_id)
     .single();
+  garantirLeitura("este pedido", { error: pedidoError });
   if (!pedido || !(await podeMexerItens(pedido.status))) return;
 
   const { data: gravado, error } = await supabase
@@ -744,11 +750,13 @@ export async function removerItemPedidoInterno(_prev: FormState, formData: FormD
   const pedidoId = numero(formData, "pedido_interno_id");
   if (!itemId || !pedidoId) return { ok: false, message: "Item não informado." };
   const supabase = await createClient();
-  const { data: pedido } = await supabase
+  const { data: pedido, error: pedidoError } = await supabase
     .from("pedidos_internos")
     .select("status")
     .eq("id", pedidoId)
     .single();
+  const semPedido = avisoDeLeitura("este pedido", { error: pedidoError });
+  if (semPedido) return { ok: false, message: semPedido };
   if (!pedido || !(await podeMexerItens(pedido.status))) {
     return { ok: false, message: "Nesta etapa os itens não mudam. Depois da formalização, devolva o pedido para ajuste antes de alterar a lista." };
   }
@@ -798,15 +806,17 @@ export async function enviarParaValidacao(_prev: FormState, formData: FormData):
   const pedidoId = Number(formData.get("pedido_interno_id"));
   const supabase = await createClient();
   // 0188: a coluna fluxo diz qual ordem de aprovações o pedido segue
-  const { data: ordem } = await (await createClientUntyped())
+  const { data: ordem, error: ordemError } = await (await createClientUntyped())
     .from("pedidos_internos")
     .select("fluxo")
     .eq("id", pedidoId)
     .maybeSingle();
+  const semOrdem = avisoDeLeitura("este pedido", { error: ordemError });
+  if (semOrdem) return { ok: false, message: semOrdem };
   if (pedidoDoFluxoNovo(ordem as { fluxo?: number | null } | null)) {
     return enviarPedidoFluxoNovo(pedidoId, texto(formData, "observacao"));
   }
-  const [{ data: pedido }, { data: itens }] = await Promise.all([
+  const [pedidoLido, itensLidos] = await Promise.all([
     supabase
       .from("pedidos_internos")
       .select("status, projeto_id, justificativa, urgencia, urgencia_justificativa, natureza, objetivo")
@@ -817,6 +827,10 @@ export async function enviarParaValidacao(_prev: FormState, formData: FormData):
       .select("id, especificacao, quantidade, unidade")
       .eq("pedido_interno_id", pedidoId),
   ]);
+  const semPedido = avisoDeLeitura("este pedido", pedidoLido, itensLidos);
+  if (semPedido) return { ok: false, message: semPedido };
+  const { data: pedido } = pedidoLido;
+  const { data: itens } = itensLidos;
   if (!pedido) return { ok: false, message: "Pedido não encontrado." };
   // Sem projeto, o pedido vai para a Supervisão (decisão de 09/11); o projeto
   // deixou de ser obrigatório, mas quem valida precisa existir (0169).
@@ -1125,12 +1139,14 @@ export async function marcarOrcamentosRecebidos(_prev: FormState, formData: Form
   if (!(await pode("pedido.aprovar"))) return SEM_PERMISSAO;
   const pedidoId = Number(formData.get("pedido_interno_id"));
   const supabase = await createClient();
-  const { data: anexos } = await supabase
+  const { data: anexos, error: anexosError } = await supabase
     .from("pedidos_internos_anexos")
     .select("id")
     .eq("pedido_interno_id", pedidoId)
     .in("tipo", ["orcamento_previo", "proposta", "print", "email"])
     .limit(1);
+  const semAnexos = avisoDeLeitura("os documentos deste pedido", { error: anexosError });
+  if (semAnexos) return { ok: false, message: semAnexos };
   if (!anexos || anexos.length === 0) {
     return { ok: false, message: "Anexe ao menos uma cotação (arquivo, print ou e-mail) antes de marcar como recebida." };
   }
@@ -1274,12 +1290,14 @@ export async function concluirCompra(_prev: FormState, formData: FormData): Prom
   const recusa = await recusaFechamento(pedidoId);
   if (recusa) return recusa;
   const supabase = await createClient();
-  const { data: anexos } = await supabase
+  const { data: anexos, error: anexosError } = await supabase
     .from("pedidos_internos_anexos")
     .select("id")
     .eq("pedido_interno_id", pedidoId)
     .in("tipo", [...TIPOS_DOCUMENTO_FISCAL])
     .limit(1);
+  const semAnexos = avisoDeLeitura("os documentos deste pedido", { error: anexosError });
+  if (semAnexos) return { ok: false, message: semAnexos };
   if (!anexos || anexos.length === 0) {
     return { ok: false, message: "Anexe nota fiscal, boleto ou comprovante antes de concluir." };
   }
@@ -1490,7 +1508,9 @@ export async function adicionarAnexoPedidoInterno(_prev: FormState, formData: Fo
 
   const u = await usuarioAtual();
   const supabase = await createClientUntyped();
-  const { data: pedido } = await supabase.from("pedidos_internos").select("status").eq("id", pedidoId).single();
+  const { data: pedido, error: pedidoError } = await supabase.from("pedidos_internos").select("status").eq("id", pedidoId).single();
+  const semPedido = avisoDeLeitura("este pedido", { error: pedidoError });
+  if (semPedido) return { ok: false, message: semPedido };
   const status = (pedido as { status?: string } | null)?.status ?? null;
   // ajuste de 19/11/2026: orçamento prévio e termo de referência são de quem pede
   const foraDaEtapa = motivoTipoForaDaEtapa(tipo, status);
@@ -1533,6 +1553,7 @@ export async function registrarNotaFiscal(_prev: FormState, formData: FormData):
 
   const u = await usuarioAtual();
   const supabase = await createClientUntyped();
+  // leitura-sem-aviso: o status só carimba a etapa no documento; a nota entra do mesmo jeito
   const { data: pedido } = await supabase.from("pedidos_internos").select("status").eq("id", pedidoId).single();
   const status = (pedido as { status?: string } | null)?.status ?? null;
   let gravados = 0;
@@ -1575,12 +1596,14 @@ export async function removerAnexoPedidoInterno(_prev: FormState, formData: Form
     return { ok: false, message: "Seu perfil não tem permissão para remover documentos." };
   }
   const supabase = await createClient();
-  const { data: anexo } = await supabase
+  const { data: anexo, error: anexoError } = await supabase
     .from("pedidos_internos_anexos")
     .select("storage_bucket, storage_path")
     .eq("id", anexoId)
     .eq("pedido_interno_id", pedidoId)
     .single();
+  const semAnexo = avisoDeLeitura("este documento", { error: anexoError });
+  if (semAnexo) return { ok: false, message: semAnexo };
   if (anexo?.storage_bucket && anexo.storage_path) {
     const { error: storageError } = await supabase.storage
       .from(anexo.storage_bucket)
@@ -1606,6 +1629,7 @@ export async function registrarComunicacaoPedidoInterno(_prev: FormState, formDa
   if (!pedidoId) return { ok: false, message: "Pedido não informado." };
   const u = await usuarioAtual();
   const supabase = await createClient();
+  // leitura-sem-aviso: o status só carimba a etapa na comunicação
   const { data: pedido } = await supabase.from("pedidos_internos").select("status").eq("id", pedidoId).single();
   const { error } = await supabase.from("pedidos_internos_comunicacoes").insert({
     pedido_interno_id: pedidoId,
@@ -1630,6 +1654,7 @@ export async function cancelarPedidoInterno(_prev: FormState, formData: FormData
   const pedidoId = Number(formData.get("pedido_interno_id"));
   const u = await usuarioAtual();
   const supabase = await createClient();
+  // leitura-sem-aviso: só o "de onde veio" do histórico; quem decide o cancelamento é a função do banco
   const { data: atual } = await supabase
     .from("pedidos_internos")
     .select("status")
@@ -1668,7 +1693,9 @@ export async function registrarOrcamento(_prev: FormState, formData: FormData): 
   const prazo = numero(formData, "prazo_entrega_dias");
   const supabase = await createClientUntyped();
   if (fornecedorId && !fornecedorNome) {
-    const { data } = await supabase.from("fornecedores").select("nome").eq("id", fornecedorId).maybeSingle();
+    const { data, error: fornecedorError } = await supabase.from("fornecedores").select("nome").eq("id", fornecedorId).maybeSingle();
+    const semFornecedor = avisoDeLeitura("o fornecedor escolhido", { error: fornecedorError });
+    if (semFornecedor) return { ok: false, message: semFornecedor };
     fornecedorNome = (data as { nome?: string } | null)?.nome?.trim() || null;
   }
   if (!fornecedorNome) return { ok: false, message: "Escolha o fornecedor cadastrado ou escreva o nome do fornecedor." };
@@ -1722,6 +1749,7 @@ async function gravarDocumentoDoOrcamento(
   arquivo: File,
 ): Promise<{ erro: string | null; id: number | null }> {
   const u = await usuarioAtual();
+  // leitura-sem-aviso: o status só carimba a etapa no documento
   const { data: pedido } = await supabase.from("pedidos_internos").select("status").eq("id", pedidoId).single();
   const gravado = await gravarAnexoPedidoComId(supabase, {
     pedidoId,
@@ -1741,6 +1769,7 @@ async function gravarDocumentoDoOrcamento(
 
 /** Desfaz um documento recém-gravado quando o orçamento não entrou. */
 async function descartarAnexo(supabase: ClienteSupabase, pedidoId: number, anexoId: number) {
+  // leitura-sem-aviso: limpeza por melhor esforço; o erro original já volta para a tela
   const { data } = await supabase
     .from("pedidos_internos_anexos")
     .select("storage_bucket, storage_path")
@@ -1768,12 +1797,14 @@ export async function anexarDocumentoOrcamento(_prev: FormState, formData: FormD
   const recusado = arquivo ? motivoArquivosRecusados([arquivo]) : null;
   if (recusado) return { ok: false, message: recusado };
   const supabase = await createClientUntyped();
-  const { data: orcamento } = await supabase
+  const { data: orcamento, error: orcamentoError } = await supabase
     .from("pedidos_internos_cotacoes")
     .select("fornecedor_nome")
     .eq("id", orcamentoId)
     .eq("pedido_interno_id", pedidoId)
     .maybeSingle();
+  const semOrcamento = avisoDeLeitura("este orçamento", { error: orcamentoError });
+  if (semOrcamento) return { ok: false, message: semOrcamento };
   const fornecedorNome = (orcamento as { fornecedor_nome?: string } | null)?.fornecedor_nome;
   if (!fornecedorNome) return { ok: false, message: "O orçamento não está mais neste pedido. A tela foi atualizada." };
   let anexoNovo: number | null = null;

@@ -15,7 +15,7 @@
  *   nunca teve lote: não está em falta nem abaixo do mínimo, só ainda não chegou.
  */
 
-import { normalizarBusca } from "@/lib/busca";
+import { contemBuscaEm, normalizarBusca } from "@/lib/busca";
 import { categoriaCurtaDaLista } from "@/lib/cadastros/categorias-curtas";
 
 export type SituacaoPainel = "em_falta" | "abaixo_minimo" | "ok" | "sem_minimo" | "nunca_recebido" | "saldo_indisponivel";
@@ -230,12 +230,7 @@ export function atendeSituacao(situacao: SituacaoPainel, filtro: string): boolea
 function atendeSelecao(item: InsumoPainel, filtros: FiltrosPainel, ignorar?: keyof FiltrosPainel): boolean {
   if (ignorar !== "categoriaCurta" && filtros.categoriaCurta && item.categoriaCurta !== filtros.categoriaCurta) return false;
   if (ignorar !== "codigoFabricante" && filtros.codigoFabricante && item.codigoFabricante !== filtros.codigoFabricante) return false;
-  const busca = normalizarBusca(filtros.busca);
-  if (busca) {
-    const alvo = normalizarBusca(`${item.especificacao} ${item.fabricante} ${item.codigoFabricante} ${item.categoriaCurta}`);
-    if (!alvo.includes(busca)) return false;
-  }
-  return true;
+  return contemBuscaEm([item.especificacao, item.fabricante, item.codigoFabricante, item.categoriaCurta], filtros.busca);
 }
 
 /** Itens do recorte, sem o filtro de situação (é a base dos indicadores e gráficos). */

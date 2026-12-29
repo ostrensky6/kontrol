@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { usuarioAtual } from "@/lib/auth/roles";
 import { pode } from "@/lib/auth/permissao-efetiva";
+import { avisoDeLeitura } from "@/lib/supabase/conferir-leitura";
 import { createClientUntyped } from "@/lib/supabase/server";
 import {
   calcularDivergenciaInventario,
@@ -121,14 +122,14 @@ export async function registrarContagemInventario(
   }
 
   const supabase = await createClientUntyped();
-  const [{ data: ciclo }, { data: lote }, { data: fechados }] = await Promise.all([
+  const [respostaCiclo, respostaLote, respostaFechados] = await Promise.all([
     supabase
       .from("inventario_ciclos")
       .select("id, status")
       .eq("id", parsed.data.ciclo_id)
       .maybeSingle(),
     porInsumo
-      ? Promise.resolve({ data: null })
+      ? Promise.resolve({ data: null, error: null })
       : supabase
           .from("lotes_estoque")
           .select("id, quantidade_atual, local_id")
@@ -141,8 +142,14 @@ export async function registrarContagemInventario(
           .eq("insumo_id", parsed.data.insumo_id as number)
           .eq("status", "aceito")
           .eq("modelo_quantidade", "EMBALAGEM_FECHADA")
-      : Promise.resolve({ data: null }),
+      : Promise.resolve({ data: null, error: null }),
   ]);
+  // saldo não lido vira zero, e a contagem certa sairia com uma diferença que não existe
+  const semLeitura = avisoDeLeitura("o saldo deste item", respostaCiclo, respostaLote, respostaFechados);
+  if (semLeitura) return { ok: false, message: semLeitura };
+  const ciclo = respostaCiclo.data;
+  const lote = respostaLote.data;
+  const fechados = respostaFechados.data;
 
   if (!ciclo?.id || ciclo.status !== "aberto") {
     return { ok: false, message: "Esta contagem não está aberta." };

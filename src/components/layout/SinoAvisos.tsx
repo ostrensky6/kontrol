@@ -23,12 +23,17 @@ export function SinoAvisos({ className }: { className?: string }) {
   const [aberto, setAberto] = useState(false);
   const pendentes = totalPendencias(dados.pendencias);
   const total = pendentes + dados.naoLidos;
+  // leitura que falhou não vira "nada esperando você": o sino mostra "!" e diz que não conferiu
+  const incompleto = dados.pendenciasIncompletas || dados.avisosIncompletos;
   const fechar = () => setAberto(false);
 
+  const contagem = `Avisos: ${plural(pendentes, "pendência", "pendências")} e ${plural(dados.naoLidos, "notificação não lida", "notificações não lidas")}`;
   const rotulo =
-    total === 0
-      ? "Avisos: nada esperando você"
-      : `Avisos: ${plural(pendentes, "pendência", "pendências")} e ${plural(dados.naoLidos, "notificação não lida", "notificações não lidas")}`;
+    total > 0
+      ? `${contagem}${incompleto ? ", com parte sem conferir" : ""}`
+      : incompleto
+        ? "Avisos: não foi possível conferir"
+        : "Avisos: nada esperando você";
 
   return (
     <Popover
@@ -57,6 +62,15 @@ export function SinoAvisos({ className }: { className?: string }) {
               {total > 99 ? "99+" : total}
             </span>
           )}
+          {total === 0 && incompleto && (
+            <span
+              aria-hidden="true"
+              data-testid="sino-sem-leitura"
+              className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-warning-strong px-1 text-xs font-semibold leading-none text-white dark:text-neutral-950"
+            >
+              !
+            </span>
+          )}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(24rem,calc(100vw-1.5rem))]">
@@ -70,8 +84,17 @@ export function SinoAvisos({ className }: { className?: string }) {
                 </span>
               )}
             </div>
+            {dados.pendenciasIncompletas && (
+              <p role="alert" className="mt-1 text-sm text-warning-strong">
+                {dados.pendencias.length > 0
+                  ? "Pode haver mais: parte da leitura falhou."
+                  : "Não foi possível conferir. Abra o sino de novo em instantes."}
+              </p>
+            )}
             {dados.pendencias.length === 0 ? (
-              <p className="mt-1 text-sm text-muted-foreground">Nada esperando a sua ação agora.</p>
+              !dados.pendenciasIncompletas && (
+                <p className="mt-1 text-sm text-muted-foreground">Nada esperando a sua ação agora.</p>
+              )
             ) : (
               <ul className="mt-2 space-y-2">
                 {dados.pendencias.map((p) => (
@@ -118,8 +141,11 @@ export function SinoAvisos({ className }: { className?: string }) {
                 <span className="text-xs text-muted-foreground">{plural(dados.naoLidos, "não lida", "não lidas")}</span>
               )}
             </div>
+            {dados.avisosIncompletos && (
+              <p role="alert" className="mt-1 text-sm text-warning-strong">Não foi possível ler as notificações agora.</p>
+            )}
             {dados.avisos.length === 0 ? (
-              <p className="mt-1 text-sm text-muted-foreground">Nenhum aviso novo.</p>
+              !dados.avisosIncompletos && <p className="mt-1 text-sm text-muted-foreground">Nenhum aviso novo.</p>
             ) : (
               <ul className="mt-2 space-y-1">
                 {dados.avisos.map((aviso) => (

@@ -85,7 +85,7 @@ export default async function PlanejamentoPage({
     // o que espera a pessoa no Planejamento: planos em rascunho e disputas de reserva
     carregarPendencias(),
   ]);
-  const pendencias = pendenciasDe(aguardando, PENDENCIAS_DE_PLANEJAMENTO);
+  const pendencias = pendenciasDe(aguardando.pendencias, PENDENCIAS_DE_PLANEJAMENTO);
   const planosLidos = erroSchemaCache(planosResult.error)
     ? await planejamentoQuery
         .select("id, nome, data_alvo, responsavel, criado_em, projeto_id, status_operacional, planejamento_itens(count), reservas_estoque(status, quantidade_consumida)")
@@ -184,7 +184,7 @@ export default async function PlanejamentoPage({
             </div>
           </form>
         </CriarPorBotao>
-        <AguardandoVoceLinha pendencias={pendencias} className="mt-3" />
+        <AguardandoVoceLinha pendencias={pendencias} incompleto={aguardando.incompleto} className="mt-3" />
         {planoExcluido && (
           <p role="status" className="mt-3 rounded-lg border border-brand-300 bg-brand-50 px-4 py-2 text-sm text-brand-800 dark:border-brand-800 dark:bg-brand-950/30 dark:text-brand-300">
             Plano #{planoExcluido} excluído. O motivo ficou registrado na trilha de auditoria.
