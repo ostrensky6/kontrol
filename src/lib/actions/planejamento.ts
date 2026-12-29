@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, createClientUntyped } from "@/lib/supabase/server";
+import { avisoDeLeitura } from "@/lib/supabase/conferir-leitura";
 import { conferirEscrita, semLinhasAfetadas } from "@/lib/supabase/escrita";
 import { usuarioAtual } from "@/lib/auth/roles";
 import { computarDemandaPlano } from "@/lib/costing/demanda";
@@ -85,6 +86,7 @@ async function notificarFaltasPlano(
     dedupe_key: `falta_plano:${origem}:${planId}:${item.insumo_id}`,
   }));
   const keys = rows.map((row) => row.dedupe_key);
+  // leitura-sem-aviso: sem a lista, tenta gravar todas; a chave única do banco recusa a repetida (23505)
   const { data: existentes } = await supabase
     .from("notificacoes")
     .select("dedupe_key")
@@ -527,11 +529,13 @@ export async function iniciarPlano(
   const supabase = await createClientUntyped();
   // A baixa consome as reservas gravadas; itens alterados depois da reserva
   // exigem nova reserva (o gatilho de 0111 também recusa a transição).
-  const { data: marca } = await supabase
+  const { data: marca, error: marcaError } = await supabase
     .from("planejamento")
     .select("reserva_desatualizada")
     .eq("id", planId)
     .maybeSingle();
+  const semLeitura = avisoDeLeitura("a situação deste planejamento", { error: marcaError });
+  if (semLeitura) return { ok: false, message: semLeitura };
   if (marca?.reserva_desatualizada) return { ok: false, message: MENSAGEM_RESERVA_DESATUALIZADA };
 
   const demanda = await lerDemandaPlano(supabase, planId);

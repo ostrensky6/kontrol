@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { useFormStatus } from "react-dom";
 
+import { contemBuscaEm } from "@/lib/busca";
 import { formatCurrency as brl, formatDate } from "@/lib/formatters";
 import { MESES_VALOR_VELHO, origemDoValor, valorDesatualizado } from "@/lib/orcamento/catalogo-custos";
 import { VALOR_MASCARADO } from "@/lib/cadastros/mascara";
@@ -83,11 +84,7 @@ export function AdicionarItemProjeto({
   const [destaque, setDestaque] = useState(0);
 
   const sugestoes = useMemo(() => {
-    const termo = normalizar(descricao);
-    const lista = termo
-      ? itens.filter((item) => normalizar(`${item.descricao} ${item.categoria ?? ""}`).includes(termo))
-      : itens;
-    return lista.slice(0, MAX_SUGESTOES);
+    return itens.filter((item) => contemBuscaEm([item.descricao, item.categoria], descricao)).slice(0, MAX_SUGESTOES);
   }, [descricao, itens]);
 
   // Mesmo item (descrição + unidade) já no catálogo, mas não escolhido na lista.

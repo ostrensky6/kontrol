@@ -9,7 +9,7 @@ import { avaliarModuloOperacional } from "@/lib/orcamento/modulo-status";
 import { consolidarOrcamentoFinal } from "@/lib/orcamento/orcamento-final";
 import { modalidadeExigeLaboratorio, modalidadeExigeProjeto } from "@/lib/orcamento/orcamento-economico";
 import { detectarCustosZero } from "@/lib/orcamento/proposta-final";
-import { planejarModulosProposta, type PlanoModulos } from "@/lib/orcamento/garantir-modulos";
+import { bloquearPlano, planejarModulosProposta, type PlanoModulos } from "@/lib/orcamento/garantir-modulos";
 import { exigirPapelOrcamento, podeOrcamento } from "@/lib/orcamento/governanca";
 import { ORDEM_ETAPAS, vizinhasEtapa, type EtapaId } from "@/lib/orcamento/etapas-proposta";
 import { gravarPercentuaisDaDemanda, lerPercentuais } from "@/lib/orcamento/gravar-percentuais";
@@ -18,6 +18,8 @@ import { empresaParaSnapshot } from "@/lib/orcamento/empresas-emissoras";
 import { resolverIdentidadeComAviso } from "@/lib/orcamento/identidade-institucional";
 import { resolverTextosDemanda } from "@/lib/orcamento/textos-proposta";
 import { mensagemDoBanco } from "@/lib/erros";
+import { avisoDeLeitura, garantirLeitura } from "@/lib/supabase/conferir-leitura";
+import { novaLeitura } from "@/lib/supabase/leitura";
 import { incluirAnalisesDaDemandaNoOrcamento } from "./orcamentos";
 import { padroesDeParametrosGlobais, resolverParametrosProposta } from "@/lib/orcamento/parametros-proposta";
 import {
@@ -68,19 +70,22 @@ async function planoModulos(
   supabase: Awaited<ReturnType<typeof createClient>>,
   demanda: { id: number; modalidade?: string | null },
 ): Promise<PlanoModulos> {
-  const [{ data: labs }, { data: projs }] = await Promise.all([
+  const [laboratorio, projeto] = await Promise.all([
     supabase.from("orcamentos").select("id, status, status_operacional").eq("demanda_id", demanda.id),
     supabase.from("orcamento_projetos").select("id, status").eq("demanda_id", demanda.id),
   ]);
-  const laboratorioAtivos = (labs ?? [])
+  const laboratorioAtivos = (laboratorio.data ?? [])
     .filter((o) => o.status !== "cancelado" && o.status_operacional !== "cancelado")
     .map((o) => o.id);
-  const projetoAtivos = (projs ?? []).filter((o) => o.status !== "cancelado").map((o) => o.id);
-  return planejarModulosProposta({
+  const projetoAtivos = (projeto.data ?? []).filter((o) => o.status !== "cancelado").map((o) => o.id);
+  const plano = planejarModulosProposta({
     modalidade: demanda.modalidade,
     laboratorioAtivos,
     projetoAtivos,
   });
+  // sem resposta não dá para saber se o orçamento de custo já existe: criar outro duplicaria
+  const semLeitura = avisoDeLeitura("os orçamentos de custo desta proposta", laboratorio, projeto);
+  return semLeitura ? bloquearPlano(plano, semLeitura) : plano;
 }
 
 // Criar módulo NÃO torna a proposta "orcada". Apenas tira de "nova" para o estado
@@ -98,12 +103,13 @@ async function marcarEmAnalise(
 async function clienteSnapshot(clienteId: number | null) {
   if (!clienteId) return null;
   const supabase = await createClient();
-  const { data } = await supabase
+  const cliente = await supabase
     .from("clientes")
     .select("nome, cnpj, contato, email, telefone, endereco")
     .eq("id", clienteId)
     .single();
-  return data;
+  garantirLeitura("os dados do cliente", cliente);
+  return cliente.data;
 }
 
 export async function criarDemanda(formData: FormData) {
@@ -125,7 +131,12 @@ async function executarCriacaoDemanda(formData: FormData): Promise<string | null
     return e instanceof Error ? e.message : "Grupos de amostras inválidos.";
   }
   const clienteId = numeroOuNull(formData, "cliente_id");
-  const cliente = await clienteSnapshot(clienteId);
+  let cliente;
+  try {
+    cliente = await clienteSnapshot(clienteId);
+  } catch (e) {
+    return e instanceof Error ? e.message : "Não foi possível ler os dados do cliente.";
+  }
   const demanda = {
     cliente_id: clienteId,
     projeto_id: numeroOuNull(formData, "projeto_id"),
@@ -208,16 +219,17 @@ export async function salvarDemanda(
 
   const supabase = await createClient();
   const clienteId = numeroOuNull(formData, "cliente_id");
-  const cliente = await clienteSnapshot(clienteId);
 
   // Os grupos são lidos e validados ANTES de qualquer escrita: se o
   // formulário vier inconsistente, nada é gravado. Antes desta correção os
   // campos de grupo eram simplesmente ignorados pelo servidor.
   let grupos;
   let analises;
+  let cliente;
   try {
     grupos = lerGruposAmostras(formData);
     analises = lerAnalisesSelecionadas(formData);
+    cliente = await clienteSnapshot(clienteId);
   } catch (e) {
     const message = e instanceof Error ? e.message : "Grupos de amostras inválidos.";
     if (retornaEstado) return { ok: false, message };
@@ -348,6 +360,7 @@ async function garantirModuloLaboratorio(supabase: ClienteSupabase, demanda: Dem
   if (error) {
     // ORC-10: duplo clique cai no índice único de módulo ativo (0126); abre o que já existe.
     if (error.code === "23505") {
+      // leitura-sem-aviso: sem a resposta, segue para o erro da gravação, logo abaixo
       const { data: existente } = await supabase
         .from("orcamentos")
         .select("id")
@@ -421,8 +434,9 @@ async function destinoEtapa(supabase: ClienteSupabase, demanda: DemandaCompleta,
 }
 
 async function carregarDemanda(supabase: ClienteSupabase, id: number) {
-  const { data } = await supabase.from("demandas_propostas").select("*").eq("id", id).single();
-  return data;
+  const demanda = await supabase.from("demandas_propostas").select("*").eq("id", id).single();
+  garantirLeitura("esta proposta", demanda);
+  return demanda.data;
 }
 
 /** Botão "Próxima etapa →": abre a etapa pedida, criando o orçamento de custo se faltar. */
@@ -475,12 +489,19 @@ export async function emitirOrcamentoFinalDaDemanda(formData: FormData) {
 
   const validadeDias = Number(formData.get("validade_dias")) || 30;
   const supabase = await createClient();
+  // A versão é congelada: emitir com uma leitura faltando deixaria o documento errado para sempre.
+  const leitura = novaLeitura("emissão da proposta");
+  const pararSeFaltouLeitura = () => {
+    if (leitura.falhas.length === 0) return;
+    const msg = `Não foi possível ler ${leitura.falhas.join(", ")}. A proposta não foi emitida: tente de novo.`;
+    redirect(`${listaPath}/${id}?etapa=final&erro_emissao=${encodeURIComponent(msg)}`);
+  };
 
-  const { data: demanda } = await supabase
-    .from("demandas_propostas")
-    .select("*")
-    .eq("id", id)
-    .single();
+  const { data: demanda } = await leitura.de(
+    "os dados da proposta",
+    supabase.from("demandas_propostas").select("*").eq("id", id).single(),
+  );
+  pararSeFaltouLeitura();
   if (!demanda) return;
 
   const completude = avaliarCompletudeDemanda(demanda);
@@ -489,18 +510,20 @@ export async function emitirOrcamentoFinalDaDemanda(formData: FormData) {
     redirect(`${listaPath}/${id}?etapa=final&erro_emissao=${encodeURIComponent(falta)}`);
   }
 
-  const [{ data: orcamentosTodos }, { data: orcProjetosTodos }] = await Promise.all([
-    supabase
+  const [{ data: orcamentosTodos }, { data: orcProjetosTodos }, { data: parametrosGlobais }] = await Promise.all([
+    leitura.de("os custos do laboratório", supabase
       .from("orcamentos")
       .select("id, status, status_operacional, fonte_custo_insumos, custo_snapshot, orcamento_itens(id, codigo_analise, n_amostras, custo_unitario, preco_unitario, valor_snapshot)")
       .eq("demanda_id", id)
-      .order("id"),
-    supabase
+      .order("id")),
+    leitura.de("os custos do projeto", supabase
       .from("orcamento_projetos")
       .select("id, status, projeto_sem_custo_justificativa, impostos, margem_lucro, impostos_legacy, incubacao, reserva, investimentos, lucro, orcamento_projeto_analises(id, codigo_analise, n_amostras, custo_unitario, preco_unitario), orcamento_projeto_custos(id, rubrica, descricao, unidade, categoria, quantidade, custo_unitario, preco_unitario, meses_selecionados)")
       .eq("demanda_id", id)
-      .order("id"),
+      .order("id")),
+    leitura.de("os percentuais padrão", supabase.from("parametros").select("chave, valor")),
   ]);
+  pararSeFaltouLeitura();
   // Módulos cancelados não entram em totais, validações nem no snapshot.
   const orcamentos = (orcamentosTodos ?? []).filter((o) => o.status !== "cancelado" && o.status_operacional !== "cancelado");
   const orcProjetos = (orcProjetosTodos ?? []).filter((o) => o.status !== "cancelado");
@@ -596,7 +619,7 @@ export async function emitirOrcamentoFinalDaDemanda(formData: FormData) {
     parametrosProjeto: resolverParametrosProposta({
       projeto: projetoReferencia,
       proposta: demanda as Record<string, unknown>,
-      padroes: padroesDeParametrosGlobais((await supabase.from("parametros").select("chave, valor")).data),
+      padroes: padroesDeParametrosGlobais(parametrosGlobais),
     }).rates,
   });
 
@@ -637,7 +660,7 @@ export async function emitirOrcamentoFinalDaDemanda(formData: FormData) {
   // Documento do cliente (0135): nomes das análises, empresa emissora e textos
   // ficam congelados com a versão, como os valores.
   const { identidade } = resolverIdentidadeComAviso(demanda.instituicao);
-  const complementos = await carregarComplementosDocumento(supabase, {
+  const complementos = await carregarComplementosDocumento(supabase, leitura, {
     identidade,
     codigosAnalises: [
       ...(orcamentos ?? []).flatMap((o) => (o.orcamento_itens ?? []).map((i) => i.codigo_analise)),
@@ -645,6 +668,7 @@ export async function emitirOrcamentoFinalDaDemanda(formData: FormData) {
     ],
     comSecoes: true,
   });
+  pararSeFaltouLeitura();
   const textosProposta = resolverTextosDemanda({
     salvos: demanda.textos_proposta,
     padroes: complementos.secoesPadrao,

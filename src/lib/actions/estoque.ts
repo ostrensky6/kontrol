@@ -5,6 +5,7 @@ import { noGlossario } from "@/lib/glossario";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { avisoDeLeitura } from "@/lib/supabase/conferir-leitura";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "./cadastros";
 import { usuarioAtual } from "@/lib/auth/roles";
@@ -96,16 +97,19 @@ function relacaoAtiva(relacao: unknown) {
   return Boolean(insumo && typeof insumo === "object" && "ativo" in insumo && insumo.ativo === true);
 }
 
-async function loteDeInsumoAtivo(
+/** O motivo para não mexer no lote (insumo inativo ou cadastro não lido); `null` libera. */
+async function recusaPorInsumoInativo(
   supabase: Awaited<ReturnType<typeof createClient>>,
   loteId: number,
-) {
-  const { data } = await (supabase as unknown as SupabaseClient)
+): Promise<string | null> {
+  const { data, error } = await (supabase as unknown as SupabaseClient)
     .from("lotes_estoque")
     .select("insumos!inner(ativo)")
     .eq("id", loteId)
     .single();
-  return relacaoAtiva((data as { insumos?: unknown } | null)?.insumos);
+  const semLeitura = avisoDeLeitura("o cadastro deste insumo", { error });
+  if (semLeitura) return semLeitura;
+  return relacaoAtiva((data as { insumos?: unknown } | null)?.insumos) ? null : MENSAGEM_INSUMO_INATIVO;
 }
 
 /**
@@ -132,11 +136,13 @@ export async function entradaInventario(
 
   const d = parsed.data;
   const supabase = await createClient();
-  const { data: insumoRaw } = await (supabase as unknown as SupabaseClient)
+  const { data: insumoRaw, error: insumoError } = await (supabase as unknown as SupabaseClient)
     .from("insumos")
     .select("categoria_compra, ativo")
     .eq("id", d.insumo_id)
     .single();
+  const semLeitura = avisoDeLeitura("o cadastro deste insumo", { error: insumoError });
+  if (semLeitura) return { ok: false, message: semLeitura };
   const insumo = insumoRaw as { categoria_compra?: string | null; ativo?: boolean } | null;
   if (insumo?.ativo !== true) return { ok: false, message: MENSAGEM_INSUMO_INATIVO };
   if (insumo?.categoria_compra === "critico" && !d.validade) {
@@ -338,9 +344,8 @@ export async function baixarManualLote(
   }
 
   const supabase = await createClient();
-  if (!(await loteDeInsumoAtivo(supabase, parsed.data.lote_id))) {
-    return { ok: false, message: MENSAGEM_INSUMO_INATIVO };
-  }
+  const recusa = await recusaPorInsumoInativo(supabase, parsed.data.lote_id);
+  if (recusa) return { ok: false, message: recusa };
   const operacaoRecebida = String(formData.get("operacao_id") ?? "");
   const { error } = await supabase.rpc("baixa_manual_lote" as never, {
     p_lote_id: parsed.data.lote_id,
@@ -459,9 +464,8 @@ export async function baixarEmbalagens(
   }
   try {
     const supabase = await createClient();
-    if (!(await loteDeInsumoAtivo(supabase, parsed.data.lote_id))) {
-      return { ok: false, message: MENSAGEM_INSUMO_INATIVO };
-    }
+    const recusa = await recusaPorInsumoInativo(supabase, parsed.data.lote_id);
+    if (recusa) return { ok: false, message: recusa };
     return await executarBaixaEmbalagens(supabase, parsed.data);
   } catch (error) {
     return { ok: false, message: mensagemErro(error, "Não foi possível registrar a baixa.") };
@@ -623,11 +627,13 @@ export async function entradaEmbalagens(
 
   const d = parsed.data;
   const supabase = await createClient();
-  const { data: insumo } = await (supabase as unknown as SupabaseClient)
+  const { data: insumo, error: insumoError } = await (supabase as unknown as SupabaseClient)
     .from("insumos")
     .select("ativo")
     .eq("id", d.insumo_id)
     .single();
+  const semLeitura = avisoDeLeitura("o cadastro deste insumo", { error: insumoError });
+  if (semLeitura) return { ok: false, message: semLeitura };
   if ((insumo as { ativo?: boolean } | null)?.ativo !== true) {
     return { ok: false, message: MENSAGEM_INSUMO_INATIVO };
   }

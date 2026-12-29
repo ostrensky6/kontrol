@@ -169,7 +169,7 @@ export default async function PedidoPage({
     funcaoIaDisponivel("pedido_texto_livre"),
   ]);
   const usuarios = (usuariosResp.data ?? []) as UsuarioCoordenador[];
-  const pendencias = pendenciasDe(aguardando, PENDENCIAS_DE_PEDIDOS);
+  const pendencias = pendenciasDe(aguardando.pendencias, PENDENCIAS_DE_PEDIDOS);
   const pedidosLidos = pedidosFull.error
     ? await leitura.de("pedidos", lerPedidos(supabase, COLUNAS_PEDIDO_ANTIGAS, todosEncerrados))
     : pedidosFull;
@@ -304,6 +304,7 @@ export default async function PedidoPage({
         <div className="mt-4">
           <AguardandoVoce
             pendencias={pendencias}
+            incompleto={aguardando.incompleto}
             destaque
             vazio="Nenhum pedido esperando a sua ação agora. Quando um pedido depender de você, ele aparece aqui."
             ajuda="Pedidos que dependem de você: aprovar como coordenador ou pelo laboratório, autorizar, cotar, fechar a compra ou pagar."

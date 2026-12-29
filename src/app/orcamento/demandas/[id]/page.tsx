@@ -326,7 +326,7 @@ export default async function DemandaDetalhe({
   const abaProposta = abaParam === "documento" ? "documento" : "interno";
   const autorizadoTextos = await podeOrcamento("criar_demanda");
   const complementosProposta = etapaAtiva === "final"
-    ? await carregarComplementosDocumento(supabase, {
+    ? await carregarComplementosDocumento(supabase, leitura, {
         identidade: resolverIdentidadeComAviso(demanda.instituicao).identidade,
         codigosAnalises: [...itensLaboratorioFlat.map((i) => i.codigo_analise), ...analisesProjetoFlat.map((i) => i.codigo_analise)],
         comSecoes: true,

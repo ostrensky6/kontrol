@@ -10,10 +10,28 @@ const NA_LINHA = 3;
  * "Sua vez" em uma linha (revisão de 11/11, D4): o quadro completo de
  * Aguardando você fica só no Início e no sino. Nas outras telas, a linha diz
  * o que espera a pessoa ali e leva direto ao registro ou à lista. Sem
- * pendência, não aparece.
+ * pendência, não aparece; se a leitura falhou, diz que não deu para conferir.
  */
-export function AguardandoVoceLinha({ pendencias, className }: { pendencias: Pendencia[]; className?: string }) {
-  if (pendencias.length === 0) return null;
+export function AguardandoVoceLinha({
+  pendencias,
+  incompleto = false,
+  className,
+}: {
+  pendencias: Pendencia[];
+  incompleto?: boolean;
+  className?: string;
+}) {
+  if (pendencias.length === 0) {
+    if (!incompleto) return null;
+    return (
+      <p
+        role="alert"
+        className={cn("rounded-md border border-warning-strong/30 bg-warning-soft px-3 py-2 text-sm text-warning-strong", className)}
+      >
+        Não foi possível conferir o que espera você aqui. Recarregue a página.
+      </p>
+    );
+  }
   const visiveis = pendencias.slice(0, NA_LINHA);
   const resto = pendencias.length - visiveis.length;
   return (
@@ -36,6 +54,7 @@ export function AguardandoVoceLinha({ pendencias, className }: { pendencias: Pen
           e mais {resto} no Início
         </Link>
       )}
+      {incompleto && <span className="text-warning-strong">Pode haver mais: parte da leitura falhou.</span>}
     </div>
   );
 }

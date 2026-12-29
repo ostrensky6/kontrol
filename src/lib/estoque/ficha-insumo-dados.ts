@@ -97,6 +97,7 @@ export async function lerFichaInsumo(insumoId: number): Promise<DadosFichaInsumo
         .select("insumo_id, qtd_sugerida_compra, qtd_pedida_aberta, qtd_pedida_pendente, lead_time_dias, dias_cobertura")
         .eq("insumo_id", insumoId)
         .maybeSingle(),
+      // leitura-sem-aviso: aqui o alerta só colore a situação; saldo e lotes têm aviso próprio
       supabase.from("v_alertas_estoque").select("insumo_id, tipo").eq("insumo_id", insumoId),
       lerTudo<LoteFichaDb>((de, ate) =>
         supabase
@@ -141,7 +142,8 @@ export async function lerFichaInsumo(insumoId: number): Promise<DadosFichaInsumo
         .order("data", { ascending: false })
         .order("id", { ascending: false })
         .limit(8),
-      // janela do "vence em breve": a mesma de v_alertas_estoque (padrão 60 dias)
+      // janela do "vence em breve": a mesma de v_alertas_estoque
+      // leitura-sem-aviso: sem o parâmetro vale o padrão de 60 dias
       supabase.from("parametros").select("chave, valor").eq("chave", "janela_vencimento_dias"),
       // quem nunca teve lote é "Nunca recebido", não "Sem estoque" (19/11/2026); sem leitura, vale "Sem estoque"
       insumoJaRecebido(supabase, insumoId),
@@ -160,6 +162,7 @@ export async function lerFichaInsumo(insumoId: number): Promise<DadosFichaInsumo
           .in("id", pedidoIds)
       : vazio<PedidoFichaDb>(),
     // sem a permissão de Planejamento a reserva aparece só com o número do plano
+    // leitura-sem-aviso: se falhar, vale o mesmo: a reserva aparece com o número
     podePlanos && planoIds.length
       ? supabase.from("planejamento").select("id, nome").in("id", planoIds)
       : vazio<PlanoFichaDb>(),

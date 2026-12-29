@@ -1,3 +1,4 @@
+import { contemBuscaEm } from "@/lib/busca";
 import {
   META_SINAL,
   ROTULO_ESTOQUE_OK,
@@ -129,9 +130,8 @@ export type FiltrosControle = { busca: string; situacao: string; avisos: string 
 
 /** Os três filtros da visão por insumo, juntos. */
 export function filtrarInsumosDoControle<T extends InsumoParaControle>(itens: readonly T[], filtros: FiltrosControle): T[] {
-  const busca = filtros.busca.trim().toLowerCase();
   return itens.filter((item) => {
-    if (busca && !item.especificacao.toLowerCase().includes(busca) && !String(item.insumoId).includes(busca)) return false;
+    if (!contemBuscaEm([item.especificacao, item.insumoId], filtros.busca)) return false;
     if (!insumoAtendeFiltro(item.sinais, filtros.situacao, Boolean(item.nuncaRecebido))) return false;
     return insumoAtendeAvisos(item.avisos, filtros.avisos);
   });

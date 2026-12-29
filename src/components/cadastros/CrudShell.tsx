@@ -6,6 +6,7 @@ import {
   type ColumnFiltersState,
   type FilterFn,
   type SortingFn,
+  type Row,
   type SortingState,
   flexRender,
   getCoreRowModel,
@@ -23,7 +24,7 @@ import {
   opcoesDeLinhas,
 } from "@/lib/tabela-linhas";
 import { ChevronDown, ChevronUp, ChevronsUpDown, Plus, Search } from "lucide-react";
-import { contemBusca } from "@/lib/busca";
+import { buscaPorLinha } from "@/lib/busca";
 import { useRolagemLateral } from "@/components/common/useRolagemLateral";
 import type { Campo, Coluna } from "@/lib/cadastros/config";
 import { type PreAprovadoOpcao } from "@/lib/cadastros/pessoas";
@@ -211,14 +212,19 @@ export function CrudShell({
     [rotuloSelect, mascarar],
   );
 
-  // busca global: casa contra o valor EXIBIDO (rótulo de select, "Sim", "R$", "%"…)
-  const globalFilterFn = useCallback<FilterFn<Registro>>(
-    (row, columnId, filterValue) => {
-      const formatted = exibir(columnId, row.getValue(columnId), tipoPorKey[columnId]);
-      return contemBusca(formatted, filterValue);
-    },
-    [exibir, tipoPorKey],
-  );
+  // busca global: casa contra o valor EXIBIDO da linha (rótulo de select, "R$", "%"…), com
+  // cada palavra em qualquer coluna. "Sim/Não" e "Ativo" ficam de fora: para eles há filtro.
+  const globalFilterFn = useMemo<FilterFn<Registro>>(() => {
+    const casa = buscaPorLinha<Row<Registro>>((row) =>
+      row.getAllCells().map((cell) => {
+        const valor = cell.getValue();
+        return typeof valor === "string" || typeof valor === "number"
+          ? exibir(cell.column.id, valor, tipoPorKey[cell.column.id])
+          : "";
+      }),
+    );
+    return (row, _columnId, filterValue) => casa(row, filterValue);
+  }, [exibir, tipoPorKey]);
 
   const columns = useMemo<ColumnDef<Registro>[]>(() => {
     const dataCols: ColumnDef<Registro>[] = colunas.map((c) => ({

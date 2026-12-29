@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Lock, RefreshCcw, Trash2 } from "lucide-react";
 
+import { novaLeitura } from "@/lib/supabase/leitura";
 import { createClient } from "@/lib/supabase/server";
 import { podeOrcamento } from "@/lib/orcamento/governanca";
 import { temPermissao } from "@/lib/auth/permissao-efetiva";
@@ -37,6 +38,7 @@ import { CLASSE_BOTAO_ICONE_PERIGO, IconeAcao } from "@/components/common/IconeA
 import { StatusBadge } from "@/components/app/StatusBadge";
 import { ConfirmActionButton } from "@/components/common/ConfirmActionButton";
 import { ConfirmSubmitButton } from "@/components/common/ConfirmSubmitButton";
+import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { HelpTip } from "@/components/common/HelpTip";
 import { ExportProjetoButtons } from "@/components/orcamento/ExportProjetoButtons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -164,6 +166,7 @@ export async function EditorCustosProjeto({
   demandaId: number;
 }) {
   const supabase = await createClient();
+  const leitura = novaLeitura("/orcamento/demandas/[id] (custos do projeto)");
   const [
     { data: orc, error: orcError },
     { data: custosData, error: custosError },
@@ -196,21 +199,21 @@ export async function EditorCustosProjeto({
       supabase.rpc("orcamento_projeto_catalogo_listar"),
       podeOrcamento("revisar_modulo"),
       // instituição do orçamento: título e criador dos arquivos exportados
-      supabase.from("demandas_propostas").select("instituicao").eq("id", demandaId).maybeSingle(),
+      leitura.de("instituição", supabase.from("demandas_propostas").select("instituicao").eq("id", demandaId).maybeSingle()),
       podeOrcamento("preencher_custos"),
       podeOrcamento("gerir_modelos"),
       temPermissao("orcamentos.pessoal"),
       temPermissao("tecnicos.salario.ver"),
-      supabase.from("orcamento_projeto_templates").select("id, nome, descricao, itens").order("nome"),
+      leitura.de("modelos", supabase.from("orcamento_projeto_templates").select("id, nome, descricao, itens").order("nome")),
       // Proposta aprovada: reabrir vira reformulação (0139).
-      supabase
+      leitura.de("proposta aprovada", supabase
         .from("orcamento_final_versoes")
         .select("numero")
         .eq("demanda_id", demandaId)
         .in("status", ["aprovado", "convertido_projeto"])
         .order("versao", { ascending: false })
         .limit(1)
-        .maybeSingle(),
+        .maybeSingle()),
     ]);
 
   // Falha de leitura não pode virar "orçamento sem custos": o editor mostraria
@@ -267,8 +270,8 @@ export async function EditorCustosProjeto({
   // Itens ligados aos cadastros (0179): o adicionar mostra "Do cadastro de Insumos/Técnicos".
   const [{ data: previaData }, { data: vinculosData }] = editavel
     ? await Promise.all([
-        supabase.rpc("previa_catalogo_revisao_projeto", { p_orcamento_projeto_id: orcamentoProjetoId }),
-        supabase.rpc("orcamento_projeto_catalogo_vinculos"),
+        leitura.de("prévia do catálogo", supabase.rpc("previa_catalogo_revisao_projeto", { p_orcamento_projeto_id: orcamentoProjetoId })),
+        leitura.de("ligação com os cadastros", supabase.rpc("orcamento_projeto_catalogo_vinculos")),
       ])
     : [{ data: null }, { data: null }];
   const vinculos = mapaVinculos(vinculosData);
@@ -511,6 +514,7 @@ export async function EditorCustosProjeto({
 
   return (
     <div className="mt-4 space-y-5" data-testid="editor-custos-projeto">
+      <AvisoLeitura falhas={leitura.falhas} className="mb-0" />
       {/* Cabeçalho: duração, status e totais */}
       <div className="flex flex-wrap items-end justify-between gap-4 rounded-md border border-border bg-muted/30 p-3">
         <div className="space-y-1">

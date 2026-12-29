@@ -10,6 +10,7 @@ import {
 } from "@/lib/cadastros/importacao";
 import { CATEGORIAS_CURTAS } from "@/lib/cadastros/categorias-curtas";
 import { projetarQuantidadeInsumos, type LoteInsumo } from "@/lib/cadastros/insumos";
+import { garantirLeitura } from "@/lib/supabase/conferir-leitura";
 import { OPCOES_TIPO_EMBALAGEM } from "@/lib/estoque/tipo-embalagem";
 import { VALOR_MASCARADO, estaMascarado } from "@/lib/cadastros/mascara";
 import { lerLinhasCadastro } from "@/lib/cadastros/salario";
@@ -61,7 +62,8 @@ export async function opcoesParaCampos(
       opcoes[campo.name] = new Map(campo.opcoes.map((o) => [String(o.value), o.label]));
     }
     if (campo.opcoesDe) {
-      const { data } = await supabase.from(campo.opcoesDe).select("id, nome").order("nome");
+      const { data, error } = await supabase.from(campo.opcoesDe).select("id, nome").order("nome");
+      garantirLeitura(`a lista de ${campo.label}`, { error });
       opcoes[campo.name] = new Map(
         (data ?? []).map((r) => [
           String((r as unknown as { id: number }).id),

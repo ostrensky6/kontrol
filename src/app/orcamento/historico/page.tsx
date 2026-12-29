@@ -16,6 +16,7 @@ import {
   duplicarVersaoFinal,
 } from "@/lib/actions/orcamento-historico";
 import { formatCurrency as brl, formatDate, formatDateTime } from "@/lib/formatters";
+import { contemBusca, contemBuscaEm } from "@/lib/busca";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 import { rotuloModalidade } from "@/lib/orcamento/orcamento-economico";
@@ -462,9 +463,6 @@ const inputCls =
   "mt-1 w-full rounded-md border border-input bg-card px-2 py-2 text-sm";
 
 function filtrarVersoes(versoes: VersaoComAnterior[], filtros: SearchParams) {
-  const texto = (valor: string | null | undefined) => (valor ?? "").toLocaleLowerCase("pt-BR");
-  const inclui = (valor: string | null | undefined, filtro: string | undefined) =>
-    !filtro || texto(valor).includes(texto(filtro));
   const dataMin = (valor: string, min?: string) => !min || valor.slice(0, 10) >= min;
   const dataMax = (valor: string, max?: string) => !max || valor.slice(0, 10) <= max;
   const numeroMin = (valor: number, min?: string) => !min || valor >= Number(min);
@@ -484,13 +482,14 @@ function filtrarVersoes(versoes: VersaoComAnterior[], filtros: SearchParams) {
       snapshot.demanda?.responsavel_interno,
       snapshot.demanda?.modalidade,
       item.status,
-    ].join(" ");
+      rotuloStatusVersaoFinal(item.status),
+    ];
     return (
-      inclui(buscaLivre, filtros.texto) &&
+      contemBuscaEm(buscaLivre, filtros.texto) &&
       (!filtros.status || item.status === filtros.status) &&
-      inclui(snapshot.demanda?.cliente_nome ?? demanda?.cliente_nome, filtros.cliente) &&
-      inclui(snapshot.demanda?.responsavel_interno ?? demanda?.responsavel_interno ?? item.criado_por, filtros.responsavel) &&
-      inclui(snapshot.demanda?.modalidade ?? demanda?.modalidade, filtros.modalidade) &&
+      contemBusca(snapshot.demanda?.cliente_nome ?? demanda?.cliente_nome, filtros.cliente) &&
+      contemBusca(snapshot.demanda?.responsavel_interno ?? demanda?.responsavel_interno ?? item.criado_por, filtros.responsavel) &&
+      contemBusca(snapshot.demanda?.modalidade ?? demanda?.modalidade, filtros.modalidade) &&
       dataMin(item.criado_em, filtros.emitido_de) &&
       dataMax(item.criado_em, filtros.emitido_ate) &&
       (!item.valido_ate || dataMin(item.valido_ate, filtros.validade_de)) &&
