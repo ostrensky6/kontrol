@@ -75,6 +75,8 @@ export type Cenario = {
   loteAmostras?: number;
   /** escolha por grupo: chave = grupo_escolha, valor = especificacao escolhida. */
   escolhasGrupo?: Record<string, string>;
+  /** a corrida incompleta é dividida com outros trabalhos: o pedido paga só os lugares que usa. */
+  dividirCorrida?: boolean;
 };
 
 const n = (v: number | null | undefined) => (typeof v === "number" ? v : 0);
@@ -240,11 +242,18 @@ export function reagentesPorAmostra(
   return { total: detalhe.reduce((a, d) => a + d.valor, 0), detalhe };
 }
 
+/** Corridas cobradas do pedido: inteiras, ou só a parte usada quando a corrida é dividida. */
+function corridasCobradas(amostras: number, lote: number, dividirCorrida: boolean): number {
+  if (amostras <= 0) return 0;
+  return dividirCorrida ? amostras / lote : Math.ceil(amostras / lote);
+}
+
 export function reagentesTotal(
   linhas: InsumoLinha[],
   numeroAmostras: number,
   loteAmostras: number,
   lotePorLinha?: (linha: InsumoLinha) => number | null | undefined,
+  dividirCorrida = false,
 ): { total: number; detalhe: { nome: string; porAmostra: boolean; valor: number }[] } {
   const amostras = Math.max(0, numeroAmostras);
   const loteFallback = loteAmostras > 0 ? loteAmostras : 1;
@@ -252,7 +261,7 @@ export function reagentesTotal(
     const base = custoUnitarioNormalizado(l) * n(l.quantidade_por_amostra);
     const porExec = l.modo_cobranca === "por_execucao";
     const loteLinha = n(lotePorLinha?.(l)) > 0 ? n(lotePorLinha?.(l)) : loteFallback;
-    const execucoes = amostras > 0 ? Math.ceil(amostras / loteLinha) : 0;
+    const execucoes = corridasCobradas(amostras, loteLinha, dividirCorrida);
     const valor = porExec ? base * execucoes : base * amostras;
     return {
       nome: l.especificacao_insumo ?? "(sem insumo)",
@@ -278,12 +287,12 @@ function lotePorEtapa(etapas: Etapa[]) {
   return lotes;
 }
 
-function horasBancadaTotal(etapas: Etapa[], numeroAmostras: number, loteFallback: number): number {
+function horasBancadaTotal(etapas: Etapa[], numeroAmostras: number, loteFallback: number, dividirCorrida: boolean): number {
   const amostras = Math.max(0, numeroAmostras);
   const fallback = loteFallback > 0 ? loteFallback : 1;
   return etapasSemQubit(etapas).reduce((total, etapa) => {
     const loteEtapa = n(etapa.amostras_por_execucao) > 0 ? n(etapa.amostras_por_execucao) : fallback;
-    const execucoesEtapa = amostras > 0 ? Math.ceil(amostras / loteEtapa) : 0;
+    const execucoesEtapa = corridasCobradas(amostras, loteEtapa, dividirCorrida);
     return total + n(etapa.tempo_bancada_h) * execucoesEtapa;
   }, 0);
 }
@@ -314,6 +323,8 @@ export type Breakdown = {
 export type BreakdownOrcamento = Breakdown & {
   nAmostras: number;
   numeroExecucoes: number;
+  /** o pedido paga só os lugares que usa na corrida incompleta. */
+  corridaDividida: boolean;
   totais: {
     reagentes: number;
     equipamento: number;
@@ -501,6 +512,7 @@ export function calcularAnaliseOrcamento(args: {
   const lote = args.cenario?.loteAmostras ?? base.lote;
   const loteSeguro = lote > 0 ? lote : 1;
   const numeroExecucoes = amostras > 0 ? Math.ceil(amostras / loteSeguro) : 0;
+  const dividirCorrida = args.cenario?.dividirCorrida === true;
   const sel = insumosSelecionados(args.insumos, args.cenario?.escolhasGrupo);
   const lotesPorEtapa = lotePorEtapa(args.etapas);
   const reagentes = reagentesTotal(
@@ -508,9 +520,10 @@ export function calcularAnaliseOrcamento(args: {
     amostras,
     loteSeguro,
     (linha) => lotesPorEtapa.get(chaveEtapa(linha.nome_etapa, linha.nome_atividade)),
+    dividirCorrida,
   ).total;
   const equipamento = base.equipamento * amostras;
-  const horasBancada = horasBancadaTotal(args.etapas, amostras, loteSeguro);
+  const horasBancada = horasBancadaTotal(args.etapas, amostras, loteSeguro, dividirCorrida);
   const pessoal = horasBancada * args.valorHoraPessoal;
   const overhead = horasBancada * args.custoHoraOverhead;
   const custoAnalitico = reagentes + equipamento + pessoal;
@@ -522,6 +535,7 @@ export function calcularAnaliseOrcamento(args: {
     ...base,
     nAmostras: amostras,
     numeroExecucoes,
+    corridaDividida: dividirCorrida,
     lote: loteSeguro,
     reagentes: reagentes / divisor,
     equipamento: equipamento / divisor,

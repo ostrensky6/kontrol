@@ -293,6 +293,38 @@ describe("calcularAnalise — cascata custo→preço", () => {
     expect(b.custoTotal).toBeCloseTo(420 / 11, 6);
   });
 
+  it("cobra só a parte usada da corrida quando ela é dividida com outros trabalhos", () => {
+    const pedido = {
+      ...base,
+      params: params0,
+      etapas: [etapa({ nome_etapa: "PCR", nome_atividade: "Placa", execucoes_por_dia: 1, amostras_por_execucao: 20, tempo_bancada_h: 2 })],
+      equip: [],
+      insumos: [ins({ nome_etapa: "PCR", nome_atividade: "Placa", custo_unitario: 1000, quantidade_por_amostra: 1, modo_cobranca: "por_execucao" })],
+      valorHoraPessoal: 50,
+      custoHoraOverhead: 10,
+      numeroAmostras: 5,
+    };
+    const inteira = calcularAnaliseOrcamento(pedido);
+    expect(inteira.totais.custoTotal).toBeCloseTo(1120, 6);
+    expect(inteira.corridaDividida).toBe(false);
+
+    const dividida = calcularAnaliseOrcamento({ ...pedido, cenario: { dividirCorrida: true } });
+    // 5 de 20 amostras: um quarto do kit, da bancada e da estrutura
+    expect(dividida.totais.reagentes).toBeCloseTo(250, 6);
+    expect(dividida.totais.pessoal).toBeCloseTo(25, 6);
+    expect(dividida.totais.overhead).toBeCloseTo(5, 6);
+    expect(dividida.corridaDividida).toBe(true);
+    // a corrida continua acontecendo uma vez, só o custo é repartido
+    expect(dividida.numeroExecucoes).toBe(1);
+  });
+
+  it("dividir a corrida não muda o preço de um lote cheio", () => {
+    const cheio = { ...base, params: params0, numeroAmostras: gargalo(base.etapas).amostrasPorExecucao, valorHoraPessoal: 10, custoHoraOverhead: 1 };
+    const inteira = calcularAnaliseOrcamento(cheio);
+    const dividida = calcularAnaliseOrcamento({ ...cheio, cenario: { dividirCorrida: true } });
+    expect(dividida.totais.custoTotal).toBeCloseTo(inteira.totais.custoTotal, 6);
+  });
+
   it("recalcula mão de obra por etapa, respeitando a capacidade própria de cada etapa", () => {
     const b = calcularAnaliseOrcamento({
       ...base,

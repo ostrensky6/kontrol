@@ -661,7 +661,8 @@ const baseStore = (): Store => {
       grupo_escolha: codigo === "Sanger" ? "kit_sanger" : null,
       alternativa_situacao: null,
       quantidade_por_amostra: 1,
-      modo_cobranca: "por_amostra",
+      // o sequenciamento Shotgun gasta o kit por corrida: é onde a corrida incompleta pesa
+      modo_cobranca: codigo === "Illumina_Sh" ? "por_execucao" : "por_amostra",
       insumo_id: insumos[index].id,
       insumos: { custo_unitario: insumos[index].custo_unitario },
     })),
@@ -2507,6 +2508,36 @@ function cancelarPlanejamento(args: Row) {
   return { planejamento_id: planId, status_anterior: status, status: "cancelado" };
 }
 
+/** Espelha `salvar_item_orcamento` (migration 0126): inclui, muda ou remove um item do módulo. */
+function salvarItemOrcamentoMock(args: Row) {
+  const orcamentoId = Number(args.p_orcamento_id);
+  const codigo = String(args.p_codigo_analise ?? "").trim();
+  const orcamento = store.orcamentos.find((row) => Number(row.id) === orcamentoId);
+  if (!orcamento) throw Object.assign(new Error("Orçamento não encontrado."), { code: "P0002" });
+  if (["enviado", "aprovado", "cancelado"].includes(String(orcamento.status))) {
+    throw Object.assign(new Error("Análises e quantidades deste orçamento estão travadas (revisado, enviado, aprovado ou cancelado)."), { code: "22023" });
+  }
+  const doItem = (row: Row) => Number(row.orcamento_id) === orcamentoId && row.codigo_analise === codigo;
+  const remover = !(Number(args.p_n_amostras) > 0);
+  if (remover) {
+    store.orcamento_itens = store.orcamento_itens.filter((row) => !doItem(row));
+  } else {
+    const payload = {
+      n_amostras: Number(args.p_n_amostras),
+      custo_unitario: args.p_custo_unitario,
+      preco_unitario: args.p_preco_unitario,
+      valor_snapshot: args.p_valor_snapshot ?? {},
+    };
+    const atual = store.orcamento_itens.find(doItem);
+    if (atual) Object.assign(atual, payload);
+    else store.orcamento_itens.push({ id: nextId("orcamento_itens"), orcamento_id: orcamentoId, codigo_analise: codigo, ...payload });
+  }
+  const itens = store.orcamento_itens.filter((row) => Number(row.orcamento_id) === orcamentoId).length;
+  orcamento.custo_snapshot = args.p_custo_snapshot ?? {};
+  orcamento.status_operacional = itens > 0 ? "preenchido" : "pendente";
+  return { orcamento_id: orcamentoId, codigo_analise: codigo, removido: remover, itens };
+}
+
 function sincronizarDemandaAnalises(args: Row) {
   const demandaId = Number(args.p_demanda_id);
   const itens = Array.isArray(args.p_itens) ? args.p_itens as Row[] : [];
@@ -3731,6 +3762,13 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
           return { data: transicionarOrcamentoProjeto(args), error: null };
         } catch (error) {
           return { data: null, error: { message: error instanceof Error ? error.message : "Erro na RPC" } };
+        }
+      }
+      if (fn === "salvar_item_orcamento") {
+        try {
+          return { data: salvarItemOrcamentoMock(args), error: null };
+        } catch (error) {
+          return { data: null, error: { message: error instanceof Error ? error.message : "Erro na RPC", code: (error as { code?: string }).code } };
         }
       }
       if (fn === "sincronizar_demanda_grupos") {

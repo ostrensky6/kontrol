@@ -17,7 +17,7 @@ const deleteSelect = vi.fn();
 const update = vi.fn();
 const registrarEvento = vi.fn();
 const exigirPapelOrcamento = vi.fn();
-type Custeio = { breakdowns: Breakdown[]; paraAmostras: (codigo: string, n: number) => BreakdownOrcamento | null };
+type Custeio = { breakdowns: Breakdown[]; paraAmostras: (codigo: string, n: number, opcoes?: { dividirCorrida?: boolean }) => BreakdownOrcamento | null };
 const semCusteio: Custeio = { breakdowns: [], paraAmostras: () => null };
 const calcularTodas = vi.fn(async (): Promise<Custeio> => semCusteio);
 
@@ -38,7 +38,7 @@ const receitaA1 = {
 };
 const custeioA1 = (): Custeio => ({
   breakdowns: [calcularAnalise(receitaA1)],
-  paraAmostras: (codigo, n) => (codigo === "A1" ? calcularAnaliseOrcamento({ ...receitaA1, numeroAmostras: n }) : null),
+  paraAmostras: (codigo, n, opcoes) => (codigo === "A1" ? calcularAnaliseOrcamento({ ...receitaA1, numeroAmostras: n, cenario: opcoes }) : null),
 });
 const provenienciaKit = {
   insumo_id: 9,
@@ -295,6 +295,32 @@ describe("actions de orcamentos", () => {
     }));
   });
 
+  it("cobra só a parte da corrida quando ela é dividida com outros trabalhos", async () => {
+    calcularTodas.mockResolvedValue(custeioA1());
+    from.mockImplementation((table: string) => {
+      if (table === "orcamentos") {
+        return { select: () => ({ eq: () => ({ single: async () => ({ data: { status: "rascunho", status_operacional: "pendente", fonte_custo_insumos: "custo_padrao" }, error: null }) }) }) };
+      }
+      return { select: () => ({ eq: async () => ({ data: [], error: null }) }) };
+    });
+
+    const { salvarItemOrcamento } = await import("./orcamentos");
+    const formData = new FormData();
+    formData.set("orcamento_id", "42");
+    formData.set("codigo_analise", "A1");
+    formData.set("n_amostras", "5");
+    formData.set("acao", "quantidade");
+    formData.set("dividir_corrida", "on");
+    const estado = await salvarItemOrcamento({ ok: false }, formData);
+
+    // 5 de 20 lugares: R$ 250 do kit + 5 × R$ 10 = R$ 300
+    expect(rpc).toHaveBeenCalledWith("salvar_item_orcamento", expect.objectContaining({
+      p_custo_unitario: 60,
+      p_valor_snapshot: expect.objectContaining({ corrida_dividida: true }),
+    }));
+    expect(estado.message).toBe("A1: 5 amostra(s) salvas, dividindo a corrida com outros trabalhos.");
+  });
+
   it("grava o custo da corrida inteira quando o pedido não enche o lote", async () => {
     calcularTodas.mockResolvedValue(custeioA1());
     from.mockImplementation((table: string) => {
@@ -341,6 +367,30 @@ describe("actions de orcamentos", () => {
     expect(rpc).toHaveBeenCalledWith("salvar_item_orcamento", expect.objectContaining({
       p_n_amostras: 5,
       p_custo_unitario: 210,
+    }));
+  });
+
+  it("mantém a corrida dividida ao recalcular", async () => {
+    calcularTodas.mockResolvedValue(custeioA1());
+    from.mockImplementation((table: string) => ({
+      select: () => ({
+        eq: () => table === "orcamentos"
+          ? { maybeSingle: async () => ({ data: { status: "rascunho", fonte_custo_insumos: "custo_padrao", custo_revisao: 3 }, error: null }) }
+          : Promise.resolve({
+              data: [{ id: 7, codigo_analise: "A1", n_amostras: 5, custo_unitario: 4, preco_unitario: 4, valor_snapshot: { corrida_dividida: true } }],
+              error: null,
+            }),
+      }),
+    }));
+    const { recalcularOrcamento } = await import("./orcamentos");
+    const formData = new FormData();
+    formData.set("orcamento_id", "42");
+    formData.set("operacao_id", "11111111-1111-4111-8111-111111111111");
+    const resultado = await recalcularOrcamento(formData);
+
+    expect(resultado.ok).toBe(true);
+    expect(rpc).toHaveBeenCalledWith("recalcular_orcamento_transacional", expect.objectContaining({
+      p_itens: [expect.objectContaining({ id: 7, custo_unitario: 60, valor_snapshot: expect.objectContaining({ corrida_dividida: true }) })],
     }));
   });
 

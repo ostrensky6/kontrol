@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { calcularAnaliseOrcamento, type Parametros } from "@/lib/costing/engine";
-import { itemDoCusteio, resumoCorridas } from "./item-custeio";
+import { corridaDivididaNoItem, itemDoCusteio, resumoCorridas } from "./item-custeio";
 
 const params: Parametros = { dias_uteis_ano: 222, margem_lucro: 0, impostos: 0, taxas: 0, fundo_reserva: 0, fundo_investimento: 0 };
 
 /** Kit de R$ 1.000 por corrida de 20 amostras + R$ 10 por amostra; 2 h de bancada por corrida a R$ 50. */
-const custear = (numeroAmostras: number) => calcularAnaliseOrcamento({
+const custear = (numeroAmostras: number, dividirCorrida = false) => calcularAnaliseOrcamento({
   codigo: "A1",
   etapas: [{ nome_etapa: "PCR", nome_atividade: "Placa", execucoes_por_dia: 1, amostras_por_execucao: 20, tempo_maquina_h: 0, tempo_bancada_h: 2 }],
   equip: [],
@@ -17,6 +17,7 @@ const custear = (numeroAmostras: number) => calcularAnaliseOrcamento({
   custoHoraOverhead: 0,
   params,
   numeroAmostras,
+  cenario: { dividirCorrida },
 });
 
 describe("custo gravado no item do orçamento", () => {
@@ -42,6 +43,21 @@ describe("custo gravado no item do orçamento", () => {
     expect(item.n_amostras * item.custo_unitario).toBeCloseTo(2410, 6);
   });
 
+  it("guarda no item que a corrida é dividida, para o recálculo respeitar a escolha", () => {
+    const item = itemDoCusteio(custear(5, true), "custo_padrao");
+    // um quarto da corrida: 250 + 5 × 10 + 25 = 325
+    expect(item.n_amostras * item.custo_unitario).toBeCloseTo(325, 6);
+    expect(item.valor_snapshot.corrida_dividida).toBe(true);
+    expect(corridaDivididaNoItem(item.valor_snapshot)).toBe(true);
+    expect(corridaDivididaNoItem(itemDoCusteio(custear(5), "custo_padrao").valor_snapshot)).toBe(false);
+  });
+
+  it("trata item antigo, sem a escolha gravada, como corrida inteira", () => {
+    expect(corridaDivididaNoItem(null)).toBe(false);
+    expect(corridaDivididaNoItem({ lote_padrao: 20 })).toBe(false);
+    expect(corridaDivididaNoItem({ corrida_dividida: "sim" })).toBe(false);
+  });
+
   it("grava quais insumos não estão ligados ao cadastro", () => {
     expect(itemDoCusteio(custear(5), "custo_padrao").valor_snapshot.insumos_sem_vinculo).toEqual(["Kit", "Ponteira"]);
   });
@@ -61,6 +77,11 @@ describe("aviso de corrida incompleta", () => {
   it("não fala em sobra quando o lote está cheio", () => {
     expect(resumoCorridas(40, 20)).toBe("2 corridas de 20 cheias");
     expect(resumoCorridas(20, 20)).toBe("1 corrida de 20 cheia");
+  });
+  it("diz que a corrida é dividida quando sobra lugar", () => {
+    expect(resumoCorridas(5, 20, true)).toBe("5 de 20 lugares da corrida · dividida com outros trabalhos");
+    expect(resumoCorridas(25, 20, true)).toBe("1 corrida cheia e 5 de 20 lugares da outra · dividida com outros trabalhos");
+    expect(resumoCorridas(40, 20, true)).toBe("2 corridas de 20 cheias");
   });
   it("fica em branco sem lote conhecido", () => {
     expect(resumoCorridas(5, null)).toBe("");
