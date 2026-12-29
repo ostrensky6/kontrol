@@ -38,6 +38,18 @@ Desde a 0147, excluir de vez segue a caixinha do módulo, sem precisar ser admin
 "Editar insumos" para o insumo com histórico e "Corrigir estoque" para um lote lançado por
 engano. Lote que veio de compra ou de pedido interno precisa ser estornado antes.
 
+## Apagar o histórico de compras
+
+Só o administrador (0201). A lixeira no topo de Pedidos e de Compras com fornecedor abre a tela:
+tudo ou um período, pelo dia em que o pedido foi aberto.
+
+- Saem juntos o pedido, a compra ligada e a compra que nasceu de uma pendência dela, com itens,
+  orçamentos, aprovações, documentos e chegadas. O que está em andamento só sai com a opção marcada.
+- O material que já entrou no estoque fica, com o mesmo saldo e o mesmo custo. O lote deixa de
+  apontar para a compra; se era teste, dá para excluí-lo na página do lote, sem estorno.
+- Antes de apagar, o banco guarda uma cópia em `compras_limpezas`, que se baixa em planilha em
+  "Limpezas feitas". Não há botão para trazer de volta.
+
 ## Leitura de código de barras
 
 - Entrada e saída pela leitura só acontecem pela tela do Kontrol (desde a 0148 o banco recusa
