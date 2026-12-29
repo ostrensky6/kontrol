@@ -60,7 +60,10 @@ describe("actions de receita - vinculo de materiais", () => {
 
     await expect(
       adicionarMaterial(materialForm({ quantidade_por_amostra: "2" })),
-    ).rejects.toThrow("Material com consumo informado precisa estar vinculado a um insumo de estoque.");
+    ).resolves.toEqual({
+      ok: false,
+      message: "Material com consumo informado precisa estar vinculado a um insumo de estoque.",
+    });
 
     expect(from).not.toHaveBeenCalled();
     expect(insert).not.toHaveBeenCalled();
@@ -71,7 +74,10 @@ describe("actions de receita - vinculo de materiais", () => {
 
     await expect(
       atualizarMaterial(materialForm({ id: "10", quantidade_por_amostra: "2" })),
-    ).rejects.toThrow("Material com consumo informado precisa estar vinculado a um insumo de estoque.");
+    ).resolves.toEqual({
+      ok: false,
+      message: "Material com consumo informado precisa estar vinculado a um insumo de estoque.",
+    });
 
     expect(from).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();

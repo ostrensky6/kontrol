@@ -160,7 +160,7 @@ describe("exclusão e cancelamento do planejamento", () => {
     });
     const { excluirPlano } = await import("./planejamento");
     const resultado = await excluirPlano(vazio, form({ planejamento_id: 10, motivo: "Plano duplicado" }));
-    expect(resultado).toEqual({ ok: true, message: "Plano excluído; 1 reserva(s) liberada(s)." });
+    expect(resultado).toEqual({ ok: true, message: "Plano excluído; 1 reserva liberada." });
     expect(store.planejamento).toHaveLength(0);
     expect(store.planejamento_itens).toHaveLength(0);
     expect(store.reservas_estoque).toHaveLength(0);

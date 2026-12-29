@@ -198,12 +198,14 @@ export function insumosSelecionados<T extends InsumoLinha>(
     // o grupo não tiver outra (o banco já impede esse caso).
     const validas = todas.filter((o) => o.alternativa_situacao !== "invalida");
     const opcoes = validas.length > 0 ? validas : todas;
-    const escolhida = escolhasGrupo[grupo];
-    if (escolhida) {
-      escolhidas.push(
-        ...opcoes.filter((o) => o.especificacao_insumo === escolhida),
-      );
+    const daEscolha = escolhasGrupo[grupo]
+      ? opcoes.filter((o) => o.especificacao_insumo === escolhasGrupo[grupo])
+      : [];
+    if (daEscolha.length > 0) {
+      escolhidas.push(...daEscolha);
     } else {
+      // Sem escolha, ou com uma opção que saiu da receita ou foi invalidada depois:
+      // o grupo nunca some da conta.
       // Padrão de segurança (plano de evolução, 07/11/2026): entre alternativas
       // válidas, orçar a de MAIOR custo por amostra. Opção sem preço não vence
       // por "custo zero"; ela aparece em insumosSemCusto quando escolhida.
@@ -285,6 +287,26 @@ function lotePorEtapa(etapas: Etapa[]) {
     }
   }
   return lotes;
+}
+
+/**
+ * Corridas que o insumo da receita consome em `amostras` amostras: contadas pelo
+ * lote da etapa em que ele entra, e não pelo da etapa mais lenta. Uma corrida de
+ * sequenciamento de 96 lugares atende 96 amostras mesmo que a extração seja de 24
+ * em 24. É a mesma conta do custo (`reagentesTotal`), usada na previsão do
+ * orçamento e no planejamento de compras. Receita sem nenhum lote conta uma corrida.
+ */
+export function corridasDaLinha(linha: EtapaDaLinha, etapas: Etapa[], amostras: number): number {
+  if (!(amostras > 0)) return 0;
+  const lote = loteDaLinha(linha, etapas) ?? gargalo(etapas).amostrasPorExecucao;
+  return lote > 0 ? Math.ceil(amostras / lote) : 1;
+}
+
+type EtapaDaLinha = Pick<InsumoLinha, "nome_etapa" | "nome_atividade">;
+
+/** Amostras por corrida da etapa em que o insumo entra; null quando a etapa não tem lote próprio. */
+export function loteDaLinha(linha: EtapaDaLinha, etapas: Etapa[]): number | null {
+  return lotePorEtapa(etapas).get(chaveEtapa(linha.nome_etapa, linha.nome_atividade)) ?? null;
 }
 
 function horasBancadaTotal(etapas: Etapa[], numeroAmostras: number, loteFallback: number, dividirCorrida: boolean): number {

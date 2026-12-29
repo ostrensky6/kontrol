@@ -21,6 +21,7 @@ import { iniciarLeitorCamera, type ScannerCameraControls } from "@/components/sc
 import { chaveCodigoBarras } from "@/lib/scanner/codigo-barras";
 import { contemBusca } from "@/lib/busca";
 import { formatDate } from "@/lib/formatters";
+import { quantos } from "@/lib/plural";
 
 export type ModoLeitura = "entrada" | "saida";
 
@@ -200,7 +201,7 @@ export function LeituraEstoquePanel({
         setErro(r.message);
         return;
       }
-      concluir(`${r.message}${r.codigoLote ? ` Lote ${r.codigoLote}.` : ""} Restam ${r.fechadas} fechada(s).`, operacaoId, "saida");
+      concluir(`${r.message}${r.codigoLote ? ` Lote ${r.codigoLote}.` : ""} ${r.fechadas === 1 ? "Resta" : "Restam"} ${quantos(r.fechadas, "fechada")}.`, operacaoId, "saida");
     });
   }
 

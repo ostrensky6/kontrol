@@ -11,9 +11,8 @@ import { ItemCatalogoDialog } from "@/components/orcamento/catalogo/ItemCatalogo
 import { UnificarItemDialog } from "@/components/orcamento/catalogo/UnificarItemDialog";
 import { ImportarPlanilhaDialog } from "@/components/orcamento/catalogo/ImportarPlanilhaDialog";
 import { VincularCadastroDialog, type OpcaoCadastro } from "@/components/orcamento/catalogo/VincularCadastroDialog";
-import { FormAcao } from "@/components/orcamento/projeto/FormAcao";
-import { buttonVariants } from "@/components/ui/button";
-import { duplicarTemplateProjeto, excluirTemplate } from "@/lib/actions/orcamento-projetos";
+import { FormAcao } from "@/components/common/FormAcao";
+import { duplicarTemplateProjeto, excluirTemplate, reativarTemplate } from "@/lib/actions/orcamento-projetos";
 import {
   definirAtivoItemCatalogo,
   importarPlanilhaCatalogo,
@@ -180,7 +179,7 @@ export default async function OrcamentoModelosPage({
     nome: tecnico.nome,
     detalhe: tecnico.processo ?? null,
   }));
-  const catalogo = ((catalogoCompleto ?? []) as CatalogoItem[]).slice(0, 400);
+  const catalogo = (catalogoCompleto ?? []) as CatalogoItem[];
   const itemHistorico = filtros.historico ? catalogo.find((item) => item.id === filtros.historico) : undefined;
   const { data: historicoData } = itemHistorico
     ? await leitura.de("histórico do catálogo", supabase.rpc("catalogo_projeto_historico", { p_id: itemHistorico.id }))
@@ -234,16 +233,11 @@ export default async function OrcamentoModelosPage({
             </div>
             {/* resumo em uma linha (28/09), no lugar dos quatro cartões */}
             <p className="mt-0.5 text-sm text-muted-foreground">
-              <Numero valor={templatesAtivos} /> {templatesAtivos === 1 ? "template ativo" : "templates ativos"}
-              {" · "}<Numero valor={templatesArquivados} /> {templatesArquivados === 1 ? "template arquivado" : "templates arquivados"}
+              <Numero valor={templatesAtivos} /> {templatesAtivos === 1 ? "modelo ativo" : "modelos ativos"}
+              {" · "}<Numero valor={templatesArquivados} /> {templatesArquivados === 1 ? "modelo arquivado" : "modelos arquivados"}
               {" · "}<Numero valor={itensAtivos} /> {itensAtivos === 1 ? "item ativo" : "itens ativos"} no catálogo
               {" · "}<Numero valor={importados} /> de origem importada
             </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/orcamento" className={buttonVariants({ variant: "outline", size: "sm" })}>
-              Orçamentos
-            </Link>
           </div>
         </div>
 
@@ -315,19 +309,19 @@ export default async function OrcamentoModelosPage({
         <section id="templates" aria-labelledby="templates-titulo" className="mt-4 scroll-mt-8 rounded-lg border border-border bg-card shadow-sm">
           <Cabecalho
             id="templates-titulo"
-            titulo="Templates de projeto"
-            subtitulo="Os modelos são salvos e usados dentro da proposta, na etapa Custos do projeto (Salvar como modelo / Usar modelo). Aqui você duplica ou arquiva."
+            titulo="Modelos de projeto"
+            subtitulo="Os modelos são salvos e usados dentro da proposta, na etapa Custos do projeto (Salvar como modelo / Usar modelo). Aqui você duplica, arquiva ou reativa."
             semBorda={templatesFiltrados.length === 0}
             extra={
               <>
                 {templatesFiltrados.length === 0 && (
-                  <p className="text-xs text-muted-foreground/80">Nenhum template encontrado.</p>
+                  <p className="text-xs text-muted-foreground/80">Nenhum modelo encontrado.</p>
                 )}
               </>
             }
           />
           {templatesFiltrados.length > 0 && (
-            <div tabIndex={0} aria-label="Templates de projeto" className="overflow-x-auto">
+            <div tabIndex={0} aria-label="Modelos de projeto" className="overflow-x-auto">
               <Table densidade="compacta" className="min-w-[60rem] table-fixed">
                 <colgroup>
                   <col className="w-[18%]" />
@@ -363,22 +357,30 @@ export default async function OrcamentoModelosPage({
                       <TableCell>{isArquivado(template) ? <Badge tom="zinc">Arquivado</Badge> : <Badge tom="brand">Ativo</Badge>}</TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-1">
-                          <form action={duplicarTemplateProjeto}>
+                          <FormAcao action={duplicarTemplateProjeto}>
                             <input type="hidden" name="template_id" value={template.id} />
                             <SubmitButton variant="ghost" size="icon" className={CLASSE_BOTAO_ICONE} pendingLabel="…">
                               <IconeAcao icone={Copy} rotulo="Duplicar modelo" />
                             </SubmitButton>
-                          </form>
+                          </FormAcao>
                           {!isArquivado(template) && (
                             <ConfirmActionButton
                               action={excluirTemplate}
                               fields={{ template_id: template.id }}
                               trigger={<IconeAcao icone={Archive} rotulo="Arquivar modelo" />}
-                              titulo="Arquivar template"
-                              mensagem={`Arquivar o template ${nomeVisivel(template.nome)}? Ele deixa de ser oferecido como ativo, mas o registro permanece no histórico.`}
+                              titulo="Arquivar modelo"
+                              mensagem={`Arquivar o modelo ${nomeVisivel(template.nome)}? Ele deixa de ser oferecido como ativo, mas o registro permanece no histórico.`}
                               confirmLabel="Arquivar"
                               triggerClassName={CLASSE_BOTAO_ICONE_PERIGO}
                             />
+                          )}
+                          {isArquivado(template) && (
+                            <FormAcao action={reativarTemplate} aria-label={`Reativar o modelo ${nomeVisivel(template.nome)}`}>
+                              <input type="hidden" name="template_id" value={template.id} />
+                              <SubmitButton variant="ghost" size="icon" className={CLASSE_BOTAO_ICONE} pendingLabel="…">
+                                <IconeAcao icone={ArchiveRestore} rotulo="Reativar modelo" />
+                              </SubmitButton>
+                            </FormAcao>
                           )}
                         </div>
                       </TableCell>
@@ -393,10 +395,10 @@ export default async function OrcamentoModelosPage({
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <FaixaResumo
             id="parametros"
-            titulo="Parâmetros padrão em templates"
+            titulo="Percentuais médios dos modelos"
             ajuda={
-              <HelpTip title="Parâmetros padrão em templates" className="h-6 w-6">
-                <p>Leitura consolidada dos parâmetros salvos nos modelos reutilizáveis: a <b>média</b> dos templates ativos.</p>
+              <HelpTip title="Percentuais médios dos modelos" className="h-6 w-6">
+                <p>A <b>média</b> dos percentuais guardados nos modelos ativos. Modelo sem o percentual fica fora da conta.</p>
               </HelpTip>
             }
             itens={parametrosPadrao.map((item) => [item.label, item.valor])}
@@ -425,7 +427,7 @@ export default async function OrcamentoModelosPage({
             subtitulo="Valores de referência dos orçamentos de projeto. Cada item (rubrica + descrição + unidade) tem um valor só: a conclusão de cada revisão de custos atualiza o catálogo e aqui também se cria e edita. Nada é apagado: o valor antigo fica no histórico e o item fora de uso é arquivado."
             semBorda
             extra={
-              <div className="ml-auto flex items-center gap-3">
+              <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
                 {valoresVelhos > 0 && (
                   <Link
                     href={hrefModelos({ ...filtros, velho: "1", historico: undefined })}
@@ -512,11 +514,11 @@ export default async function OrcamentoModelosPage({
             ))}
           </nav>
           <div tabIndex={0} aria-label="Itens do catálogo institucional" className="overflow-x-auto">
-            <Table densidade="compacta" className="min-w-[56rem] table-fixed">
+            <Table densidade="compacta" className="min-w-[66rem] table-fixed">
               <colgroup>
                 <col className="w-[5.5rem]" />
                 {mostrarRubrica && <col className="w-[4.25rem]" />}
-                <col className="w-[16%]" />
+                <col className="w-[12%]" />
                 <col />
                 <col className="w-[5.5rem]" />
                 <col className="w-[7.5rem]" />
@@ -683,7 +685,6 @@ function hrefHistorico(filtros: SearchParams, id: string | undefined) {
   return `${hrefModelos({ ...filtros, historico: id })}#catalogo`;
 }
 
-/** Data do valor atual: a da última atualização (0137) ou a da carga. */
 /** "cx · embalagem R$ 90,00 · unidade R$ 0,90" ou "sem custo no cadastro" (custo do insumo é aberto). */
 function detalheInsumo(insumo: {
   unidade: string | null;
@@ -699,6 +700,7 @@ function detalheInsumo(insumo: {
   return partes.join(" · ");
 }
 
+/** Data do valor atual: a da última atualização (0137) ou a da carga. */
 function dataDoValor(item: CatalogoItem) {
   return item.valor_atualizado_em ?? item.valid_from;
 }
@@ -758,8 +760,9 @@ function resumirParametrosPadrao(templates: TemplateProjeto[]) {
   const media = (key: string) => {
     const valores = ativos
       .map((template) => jsonRecord(template.parametros))
-      .filter((parametros) => parametros !== null)
-      .map((parametros) => Number(parametros[key] ?? 0));
+      .map((parametros) => parametros?.[key])
+      .filter((valor) => valor !== undefined && valor !== null && valor !== "")
+      .map(Number);
     if (!valores.length) return "—";
     return (valores.reduce((total, valor) => total + valor, 0) / valores.length).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
   };
@@ -773,7 +776,7 @@ function resumirParametrosPadrao(templates: TemplateProjeto[]) {
   ];
 }
 
-/** Sem templates ativos a média é "—": o símbolo de % só acompanha número. */
+/** Sem modelos ativos a média é "—": o símbolo de % só acompanha número. */
 function percentual(valor: string) {
   return valor === "—" ? valor : `${valor}%`;
 }

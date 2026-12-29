@@ -14,6 +14,7 @@
  */
 import { ehCritico, type InsumoPainel } from "@/lib/cadastros/painel-insumos";
 import { hrefFichaInsumo } from "@/lib/estoque/ficha-insumo-rota";
+import { quantos } from "@/lib/plural";
 
 type Numerico = number | string | null | undefined;
 
@@ -606,9 +607,9 @@ export function montarAlertas({
       itens: acaba.map((i) => ({
         chave: `i${i.id}`,
         titulo: i.especificacao,
-        detalhe: `cobertura estimada: ${Math.floor(i.coberturaDias ?? 0)} dia(s) · prazo de referência: ${i.prazoDias} dia(s)`,
+        detalhe: `cobertura estimada: ${quantos(Math.floor(i.coberturaDias ?? 0), "dia")} · prazo de referência: ${quantos(i.prazoDias, "dia")}`,
         href: fichaInsumo(i.id),
-        prazo: `acaba em ${Math.floor(i.coberturaDias ?? 0)} dia(s)`,
+        prazo: `acaba em ${quantos(Math.floor(i.coberturaDias ?? 0), "dia")}`,
       })),
     },
     {

@@ -14,13 +14,31 @@ export type SecaoTexto = { chave: string; titulo: string; texto: DocTexto | null
  * Fica junto dos textos porque é escolha do documento, congelada com ele.
  */
 export type DetalhamentoServicos = "servico" | "itens";
-export type TextosProposta = { descricao: DocTexto | null; secoes: SecaoTexto[]; detalhamento?: DetalhamentoServicos };
+/** Parte de uma análise mostrada em linha própria (por ponto de coleta, por campanha). */
+export type LinhaServico = { descricao: string; quantidade: number };
+/**
+ * Como uma análise aparece para o cliente: o nome escrito para ele e, se for o
+ * caso, a divisão em linhas. Só muda o documento: o custo continua na análise
+ * inteira, que é uma corrida só.
+ */
+export type ServicoCliente = { codigo: string; nome?: string; linhas?: LinhaServico[] };
+export type TextosProposta = {
+  descricao: DocTexto | null;
+  secoes: SecaoTexto[];
+  detalhamento?: DetalhamentoServicos;
+  /** impostos em linha própria, abaixo dos serviços; ausente = dentro de cada valor */
+  impostoSeparado?: boolean;
+  servicos?: ServicoCliente[];
+};
 export type SecaoPadrao = { chave: string; titulo: string; texto: unknown; ordem: number; ativo: boolean };
 
 export const CHAVE_SECAO_REGEX = /^[a-z0-9_]{2,40}$/;
 
 const LIMITE_TITULO = 120;
 const LIMITE_SECOES = 30;
+const LIMITE_SERVICOS = 200;
+const LIMITE_LINHAS_SERVICO = 40;
+export const LIMITE_NOME_SERVICO = 200;
 
 type Objeto = Record<string, unknown>;
 
@@ -37,6 +55,32 @@ function normalizarTitulo(valor: unknown): string | null {
 
 function chaveValida(valor: unknown): valor is string {
   return typeof valor === "string" && CHAVE_SECAO_REGEX.test(valor);
+}
+
+function normalizarLinhas(valor: unknown): LinhaServico[] {
+  if (!Array.isArray(valor)) return [];
+  return valor.slice(0, LIMITE_LINHAS_SERVICO).flatMap((bruta): LinhaServico[] => {
+    if (!ehObjeto(bruta) || typeof bruta.descricao !== "string") return [];
+    const descricao = bruta.descricao.trim().slice(0, LIMITE_NOME_SERVICO).trim();
+    const quantidade = Number(bruta.quantidade);
+    return descricao && Number.isFinite(quantidade) && quantidade > 0 ? [{ descricao, quantidade }] : [];
+  });
+}
+
+/** Nomes e divisões por análise; código repetido fica com o primeiro, sem nada a mostrar sai. */
+function normalizarServicos(valor: unknown): ServicoCliente[] {
+  if (!Array.isArray(valor)) return [];
+  const servicos = new Map<string, ServicoCliente>();
+  for (const bruto of valor.slice(0, LIMITE_SERVICOS)) {
+    if (!ehObjeto(bruto) || typeof bruto.codigo !== "string") continue;
+    const codigo = bruto.codigo.trim();
+    if (!codigo || servicos.has(codigo)) continue;
+    const nome = typeof bruto.nome === "string" ? bruto.nome.trim().slice(0, LIMITE_NOME_SERVICO).trim() : "";
+    const linhas = normalizarLinhas(bruto.linhas);
+    if (!nome && linhas.length < 2) continue;
+    servicos.set(codigo, { codigo, ...(nome && { nome }), ...(linhas.length >= 2 && { linhas }) });
+  }
+  return [...servicos.values()];
 }
 
 /**
@@ -58,7 +102,14 @@ export function normalizarTextosProposta(valor: unknown): TextosProposta | null 
     secoes.push({ chave: bruta.chave, titulo, texto: normalizarTexto(bruta.texto) });
   }
   const detalhamento = valor.detalhamento === "servico" || valor.detalhamento === "itens" ? valor.detalhamento : undefined;
-  return { descricao: normalizarTexto(valor.descricao), secoes, ...(detalhamento && { detalhamento }) };
+  const servicos = normalizarServicos(valor.servicos);
+  return {
+    descricao: normalizarTexto(valor.descricao),
+    secoes,
+    ...(detalhamento && { detalhamento }),
+    ...(valor.impostoSeparado === true && { impostoSeparado: true }),
+    ...(servicos.length > 0 && { servicos }),
+  };
 }
 
 /**
@@ -102,6 +153,8 @@ export function resolverTextosDemanda(args: {
     descricao: salvo ? salvo.descricao : docDeTextoPlano(args.escopoLegado),
     secoes,
     detalhamento: salvo?.detalhamento ?? "servico",
+    ...(salvo?.impostoSeparado && { impostoSeparado: true }),
+    ...(salvo?.servicos && { servicos: salvo.servicos }),
   };
 }
 
@@ -152,4 +205,14 @@ export function textosDaVersao(args: {
 /** Seções que saem no documento: só as com texto visível. */
 export function secoesImprimiveis(textos: TextosProposta): SecaoTexto[] {
   return textos.secoes.filter((secao) => !textoVazio(secao.texto));
+}
+
+/** Alguma linha de serviço enviada não foi aceita (sem descrição, sem quantidade): recusar em vez de sumir com ela. */
+export function linhasDeServicoPerdidas(enviado: unknown, aceito: TextosProposta): boolean {
+  const contar = (servicos: unknown) =>
+    (Array.isArray(servicos) ? servicos : []).reduce(
+      (total: number, s: unknown) => total + (ehObjeto(s) && Array.isArray(s.linhas) ? s.linhas.length : 0),
+      0,
+    );
+  return ehObjeto(enviado) && contar(enviado.servicos) !== contar(aceito.servicos);
 }

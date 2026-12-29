@@ -78,7 +78,7 @@ function semRotulosAntigos(codigo: string): string {
 
 describe("glossário da revisão (10.5) nas telas da Onda 2", () => {
   const fontes = ALVOS.flatMap(arquivos).map((arquivo) => ({
-    arquivo: relative(RAIZ, arquivo),
+    arquivo: relative(RAIZ, arquivo).replaceAll("\\", "/"),
     codigo: semRotulosAntigos(semComentarios(readFileSync(arquivo, "utf8"))),
   }));
 
@@ -124,7 +124,7 @@ describe("noGlossario: recusas e avisos que vêm prontos do banco", () => {
       "Faça pelo Pedido, que leva à FUNPAR, e cancele esta compra.",
     );
     expect(noGlossario("Há 1 contagem(ns) com diferença sem ajuste aplicado. Aplique os ajustes antes de fechar a campanha.")).toBe(
-      "Há 1 item(ns) contado(s) com diferença sem ajuste aplicado. Aplique os ajustes antes de fechar a contagem.",
+      "Há 1 item contado com diferença sem ajuste aplicado. Aplique os ajustes antes de fechar a contagem.",
     );
     expect(noGlossario("A campanha de inventário #4 não está aberta: não recebe contagem nova.")).toBe(
       "A contagem #4 não está aberta: não recebe contagem nova.",

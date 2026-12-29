@@ -17,7 +17,7 @@ async function salvar(page: Page, dividir: boolean) {
   await linhaDoCatalogo(page).getByRole("spinbutton").fill("3");
   await caixa(page).setChecked(dividir);
   await linhaDoCatalogo(page).getByRole("button", { name: "Salvar" }).click();
-  await expect(linhaDoCatalogo(page).getByText(`${CODIGO}: 3 amostra(s) salvas${dividir ? ", dividindo a corrida com outros trabalhos" : ""}.`)).toBeVisible();
+  await expect(linhaDoCatalogo(page).getByText(`${CODIGO}: 3 amostras salvas${dividir ? ", dividindo a corrida com outros trabalhos" : ""}.`)).toBeVisible();
 }
 
 test("dividir a corrida cobra só os lugares usados, e desmarcar volta à corrida inteira", async ({ page }) => {

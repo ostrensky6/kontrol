@@ -1,9 +1,9 @@
 "use server";
 
 import { STATUS_DE_AJUSTE } from "@/lib/pedido/reenvio";
-import { mensagemDoBanco } from "@/lib/erros";
-import { avisoDeLeitura, garantirLeitura } from "@/lib/supabase/conferir-leitura";
-import { conferirEscrita, garantirEscrita, semLinhasAfetadas } from "@/lib/supabase/escrita";
+import { falha, mensagemDoBanco, sucesso, type EstadoAcao } from "@/lib/erros";
+import { avisoDeLeitura } from "@/lib/supabase/conferir-leitura";
+import { conferirEscrita, semLinhasAfetadas } from "@/lib/supabase/escrita";
 import { createHash, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -29,6 +29,7 @@ import {
   motivoArquivosRecusados,
   motivoTipoForaDaEtapa,
 } from "@/lib/pedido/anexos";
+import { quantos } from "@/lib/plural";
 
 const SEM_PERMISSAO: FormState = {
   ok: false,
@@ -180,6 +181,9 @@ function camposExigenciaItem(formData: FormData) {
 const STATUS_ITENS_LIVRES = ["rascunho", "ajuste_solicitante", "ajuste_compras"];
 // 0188: na ordem nova, até a aprovação financeira (que confere os itens novos cadastrados)
 const STATUS_ITENS_VALIDACAO = ["em_validacao", "validado", "aguardando_area", "aguardando_financeiro"];
+
+const ITENS_FECHADOS =
+  "Nesta etapa os itens não mudam. Depois da formalização, devolva o pedido para ajuste antes de alterar a lista.";
 
 /**
  * Itens mudam em rascunho/ajuste (quem cria pedidos) e, antes da
@@ -431,7 +435,7 @@ async function criarPedidoReposicao(
   return {
     ok: true,
     pedidoId,
-    message: `Pedido ${pedidoId} criado em rascunho com ${quantidadeItens} item(ns) de reposição.`,
+    message: `Pedido ${pedidoId} criado em rascunho com ${quantos(quantidadeItens, "item", "itens")} de reposição.`,
   };
 }
 
@@ -707,12 +711,14 @@ export async function adicionarItemPedidoInterno(_prev: FormState, formData: For
   return { ok: true, message: "Item adicionado." };
 }
 
-export async function editarItemPedidoInterno(formData: FormData) {
+export async function editarItemPedidoInterno(formData: FormData): Promise<EstadoAcao> {
   const itemId = numero(formData, "item_id");
   const pedido_interno_id = numero(formData, "pedido_interno_id");
   const especificacao = texto(formData, "especificacao");
   const quantidade = numero(formData, "quantidade");
-  if (!itemId || !pedido_interno_id || !especificacao || !quantidade || quantidade <= 0) return;
+  if (!itemId || !pedido_interno_id) return falha("Item não informado. Recarregue a página e tente de novo.");
+  if (!especificacao) return falha("Informe a especificação do item.");
+  if (!quantidade || quantidade <= 0) return falha("Informe uma quantidade maior que zero.");
 
   const supabase = await createClient();
   const { data: pedido, error: pedidoError } = await supabase
@@ -720,8 +726,9 @@ export async function editarItemPedidoInterno(formData: FormData) {
     .select("status")
     .eq("id", pedido_interno_id)
     .single();
-  garantirLeitura("este pedido", { error: pedidoError });
-  if (!pedido || !(await podeMexerItens(pedido.status))) return;
+  const semPedido = avisoDeLeitura("este pedido", { error: pedidoError });
+  if (semPedido) return falha(semPedido);
+  if (!pedido || !(await podeMexerItens(pedido.status))) return falha(ITENS_FECHADOS);
 
   const { data: gravado, error } = await supabase
     .from("pedidos_internos_itens")
@@ -741,8 +748,10 @@ export async function editarItemPedidoInterno(formData: FormData) {
     .eq("id", itemId)
     .eq("pedido_interno_id", pedido_interno_id)
     .select("id");
-  garantirEscrita(error, gravado, "O item não foi salvo.");
+  if (error) return falha(mensagemDoBanco(error, "O item não foi salvo."));
+  if (!gravado?.length) return falha("O item não foi salvo: ele pode ter saído do pedido. Recarregue a página.");
   revalidatePath(`/pedido/${pedido_interno_id}`);
+  return sucesso("Item salvo.");
 }
 
 export async function removerItemPedidoInterno(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -758,7 +767,7 @@ export async function removerItemPedidoInterno(_prev: FormState, formData: FormD
   const semPedido = avisoDeLeitura("este pedido", { error: pedidoError });
   if (semPedido) return { ok: false, message: semPedido };
   if (!pedido || !(await podeMexerItens(pedido.status))) {
-    return { ok: false, message: "Nesta etapa os itens não mudam. Depois da formalização, devolva o pedido para ajuste antes de alterar a lista." };
+    return { ok: false, message: ITENS_FECHADOS };
   }
   const { data: removidos, error } = await supabase
     .from("pedidos_internos_itens")
@@ -1576,7 +1585,7 @@ export async function registrarNotaFiscal(_prev: FormState, formData: FormData):
       revalidatePath(`/pedido/${pedidoId}`);
       return {
         ok: false,
-        message: gravados > 0 ? `${gravados} arquivo(s) entraram; “${arquivo.name}” não: ${erro}` : erro,
+        message: gravados > 0 ? `${gravados === 1 ? "1 arquivo entrou" : `${gravados} arquivos entraram`}; “${arquivo.name}” não: ${erro}` : erro,
       };
     }
     gravados += 1;

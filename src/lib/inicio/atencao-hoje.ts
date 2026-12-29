@@ -1,6 +1,7 @@
 import type { LinhaAtencao } from "@/lib/cadastros/painel-decisao";
 import { caminhoNotificacao, rotuloTipoNotificacao } from "@/lib/notifications/links";
 import { SITUACAO_COMPRA_A_CAMINHO, diasEntre, type ItemACaminho } from "@/lib/suprimentos/a-caminho";
+import { quantos } from "@/lib/plural";
 
 /**
  * Tabela "Precisa de atenção hoje" do Início (organização de 11/11/2026,
@@ -9,7 +10,7 @@ import { SITUACAO_COMPRA_A_CAMINHO, diasEntre, type ItemACaminho } from "@/lib/s
  * Regras puras: a tela só desenha o que sai daqui.
  */
 
-export const ORIGENS_ATENCAO = ["Estoque", "Validade", "Compras", "Aviso"] as const;
+export const ORIGENS_ATENCAO = ["Estoque", "Validade", "Compras", "Propostas", "Aviso"] as const;
 export type OrigemAtencao = (typeof ORIGENS_ATENCAO)[number];
 
 /** Do mais grave para o menos grave. */
@@ -156,7 +157,7 @@ export function linhasDeCompras(compras: readonly CompraInicio[]): LinhaAtencaoH
       origem: "Compras",
       item: `Compra #${compra.id}${compra.fornecedor ? `, ${compra.fornecedor}` : ""}`,
       detalhe:
-        [atrasada ? `${compra.diasAtraso} dia(s) de atraso` : null, compra.projeto].filter(Boolean).join(" · ") || null,
+        [atrasada ? `${quantos(compra.diasAtraso ?? 0, "dia")} de atraso` : null, compra.projeto].filter(Boolean).join(" · ") || null,
       situacao: atrasada ? "Entrega atrasada" : (SITUACAO_COMPRA_A_CAMINHO[compra.status] ?? compra.status),
       gravidade: atrasada ? "urgente" : "andamento",
       prazo:
@@ -170,6 +171,48 @@ export function linhasDeCompras(compras: readonly CompraInicio[]): LinhaAtencaoH
       acao: { rotulo: "Abrir a compra", href: `/compras/${compra.id}` },
     };
   });
+}
+
+export type PropostaInicio = {
+  id: number;
+  demandaId: number;
+  versao: number;
+  numero: string;
+  status: string;
+  validoAte: string | null;
+  cliente: string | null;
+  titulo: string | null;
+};
+
+/** Avisa a uma semana do fim da validade e continua avisando por um mês depois de vencer. */
+export const DIAS_ANTES_DE_VENCER = 7;
+export const DIAS_DEPOIS_DE_VENCER = 30;
+
+const PROPOSTA_SEM_RESPOSTA = new Set(["emitido", "enviado", "alterado_reenviado", "vencido"]);
+
+/** Propostas sem resposta do cliente perto de vencer ou vencidas há pouco; só a versão mais nova de cada orçamento. */
+export function linhasDePropostas(propostas: readonly PropostaInicio[], hojeIso: string): LinhaAtencaoHoje[] {
+  const maisNova = new Map<number, PropostaInicio>();
+  for (const proposta of propostas) {
+    if ((maisNova.get(proposta.demandaId)?.versao ?? 0) < proposta.versao) maisNova.set(proposta.demandaId, proposta);
+  }
+  return [...maisNova.values()]
+    .flatMap((proposta) => {
+      if (!proposta.validoAte || !PROPOSTA_SEM_RESPOSTA.has(proposta.status)) return [];
+      const dias = diasEntre(hojeIso, proposta.validoAte.slice(0, 10));
+      return dias <= DIAS_ANTES_DE_VENCER && dias >= -DIAS_DEPOIS_DE_VENCER ? [{ proposta, dias }] : [];
+    })
+    .sort((a, b) => Math.abs(a.dias) - Math.abs(b.dias))
+    .map(({ proposta, dias }) => ({
+      chave: `proposta-${proposta.id}`,
+      origem: "Propostas",
+      item: [proposta.cliente, proposta.titulo].filter(Boolean).join(": ") || `Proposta ${proposta.numero}`,
+      detalhe: `Proposta ${proposta.numero}, sem resposta do cliente`,
+      situacao: dias < 0 ? "Venceu sem resposta" : dias === 0 ? "Vence hoje" : dias === 1 ? "Vence amanhã" : `Vence em ${dias} dias`,
+      gravidade: dias >= 0 && dias <= 1 ? "urgente" : "atencao",
+      prazo: dataBr(proposta.validoAte) ?? SEM_PRAZO,
+      acao: { rotulo: "Abrir a proposta", href: `/orcamento/final/${proposta.id}` },
+    }));
 }
 
 export type AvisoInicio = {
@@ -190,7 +233,7 @@ const ACAO_DO_AVISO: Record<string, string> = {
   incidente: "Abrir o incidente",
   lote: "Abrir o lote",
   insumo: "Abrir a ficha",
-  demanda: "Abrir a demanda",
+  demanda: "Abrir o orçamento",
   proposta_final: "Abrir a proposta",
   orcamento: "Abrir o orçamento",
 };
@@ -236,7 +279,7 @@ export function ordenarAtencaoHoje(linhas: readonly LinhaAtencaoHoje[]): LinhaAt
 
 /** Quantas linhas cada origem tem (para os botões de filtro). */
 export function contarPorOrigem(linhas: readonly LinhaAtencaoHoje[]): Record<OrigemAtencao, number> {
-  const contagem: Record<OrigemAtencao, number> = { Estoque: 0, Validade: 0, Compras: 0, Aviso: 0 };
+  const contagem: Record<OrigemAtencao, number> = { Estoque: 0, Validade: 0, Compras: 0, Propostas: 0, Aviso: 0 };
   for (const linha of linhas) contagem[linha.origem] += 1;
   return contagem;
 }

@@ -22,7 +22,7 @@ import {
 } from "@/components/planejamento/PlanejamentoConferenciaLotes";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { HelpExample, HelpFormula, HelpLegend, HelpTip } from "@/components/common/HelpTip";
-import { formatCurrency, formatDate, formatNumber as fmt } from "@/lib/formatters";
+import { formatCurrency, formatDate, formatDateTime, formatNumber as fmt } from "@/lib/formatters";
 import { avaliarGestaoPlano, MENSAGEM_RESERVA_DESATUALIZADA } from "@/lib/planejamento/gestao";
 import {
   loteSugeridoFefo,
@@ -496,7 +496,7 @@ export default async function PlanoDetalhe({
               </div>
             </div>
             <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-              {codigosPlano.length} análise(s) · {unidadesEquipamento?.length ?? 0} unidade(s) candidata(s)
+              {quantos(codigosPlano.length, "análise")} · {quantos(unidadesEquipamento?.length ?? 0, "unidade candidata", "unidades candidatas")}
             </span>
           </div>
           {!contextoCompleto && (
@@ -517,7 +517,7 @@ export default async function PlanoDetalhe({
                         <TableCell className="font-medium">{capacidade.codigo}</TableCell>
                         <TableCell className="text-right tabular-nums">{fmt(capacidade.amostrasPlanejadas)}</TableCell>
                         <TableCell className={`text-right tabular-nums ${capacidade.capacidadeDia <= 0 ? "text-danger-strong" : ""}`}>{capacidade.capacidadeDia > 0 ? fmt(capacidade.capacidadeDia) : "não cadastrada"}</TableCell>
-                        <TableCell className="text-right tabular-nums">{capacidade.diasProjetados == null ? "—" : `${capacidade.diasProjetados} dia(s)`}</TableCell>
+                        <TableCell className="text-right tabular-nums">{capacidade.diasProjetados == null ? "—" : quantos(capacidade.diasProjetados, "dia")}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -544,7 +544,7 @@ export default async function PlanoDetalhe({
                     </span>
                   </div>
                   {reservaDestePlano ? (
-                    <p className="mt-3 text-xs text-muted-foreground">Reserva deste plano: {new Date(reservaDestePlano.data_inicio).toLocaleString("pt-BR")} → {new Date(reservaDestePlano.data_fim).toLocaleString("pt-BR")}</p>
+                    <p className="mt-3 text-xs text-muted-foreground">Reserva deste plano: {formatDateTime(reservaDestePlano.data_inicio)} a {formatDateTime(reservaDestePlano.data_fim)}</p>
                   ) : (
                     <FormComMensagem action={reservarEquipamentoDoPlano} className="mt-3 grid gap-2 md:grid-cols-4">
                       <input type="hidden" name="planejamento_id" value={planId} />

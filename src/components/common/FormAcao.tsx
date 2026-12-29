@@ -1,23 +1,27 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRef, type ReactNode } from "react";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import type { EstadoAcao } from "@/lib/erros";
 
-/** Action de formulário do editor: pode devolver a recusa em vez de lançar (item 12). */
-export type AcaoFormulario = (formData: FormData) => void | Promise<void | EstadoAcao>;
+/** Action de formulário que devolve a recusa (`{ ok: false, message }`) em vez de lançar. */
+export type AcaoFormulario = (formData: FormData) => void | EstadoAcao | Promise<void | EstadoAcao>;
+
+/** Erro que escapou da action: em produção o Next troca o texto por um aviso em inglês. */
+export const FALHA_SEM_MOTIVO = "Não foi possível concluir. Recarregue a página e tente de novo; se continuar, avise o suporte.";
 
 /**
  * Formulário que chama uma Server Action e mostra o resultado em aviso (toast),
  * sem trocar a tela inteira pela página de erro quando a ação recusa o pedido.
- * Como todo `<form action={função}>` do React 19, os campos não controlados voltam
- * ao valor inicial depois do envio (que já chega atualizado pelo servidor).
+ * No sucesso os campos voltam ao valor inicial, que já chega atualizado pelo
+ * servidor; na recusa, o que foi digitado continua no formulário.
  */
 export function FormAcao({
   action,
   children,
+  id,
   className,
   sucesso,
   aoConcluir,
@@ -25,7 +29,9 @@ export function FormAcao({
   "aria-label": ariaLabel,
 }: {
   action: AcaoFormulario;
-  children: ReactNode;
+  children?: ReactNode;
+  /** para campos fora do formulário, ligados pelo atributo `form` */
+  id?: string;
   className?: string;
   sucesso?: string;
   aoConcluir?: () => void;
@@ -34,8 +40,11 @@ export function FormAcao({
   "aria-label"?: string;
 }) {
   const router = useRouter();
+  const recusado = useRef(false);
+
   async function enviar(formData: FormData) {
     let mensagem = sucesso;
+    recusado.current = true;
     try {
       const resultado = await action(formData);
       if (resultado && !resultado.ok) {
@@ -45,17 +54,28 @@ export function FormAcao({
       // A ação pode devolver um texto de sucesso mais preciso (ex.: resumo do catálogo).
       if (resultado?.ok && resultado.message) mensagem = resultado.message;
     } catch (erro) {
-      const texto = erro instanceof Error && erro.message ? erro.message : "Tente novamente.";
-      toast.error(`Não foi possível salvar. ${texto}`);
+      unstable_rethrow(erro);
+      toast.error(FALHA_SEM_MOTIVO);
       return;
     }
+    recusado.current = false;
     if (mensagem) toast.success(mensagem);
     aoConcluir?.();
     if (irPara) router.push(irPara);
   }
 
   return (
-    <form action={enviar} className={className} aria-label={ariaLabel}>
+    <form
+      id={id}
+      action={enviar}
+      onReset={(evento) => {
+        // o React limpa o formulário ao fim de todo envio, inclusive do recusado
+        if (recusado.current) evento.preventDefault();
+        recusado.current = false;
+      }}
+      className={className}
+      aria-label={ariaLabel}
+    >
       {children}
     </form>
   );

@@ -16,7 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CLASSE_BOTAO_ICONE, IconeAcao } from "@/components/common/IconeAcao";
-import { FormAcao, type AcaoFormulario } from "@/components/orcamento/projeto/FormAcao";
+import { FormAcao, type AcaoFormulario } from "@/components/common/FormAcao";
 import { VALOR_MASCARADO } from "@/lib/cadastros/mascara";
 
 export type ItemCatalogoEditavel = {

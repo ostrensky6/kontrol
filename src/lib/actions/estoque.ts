@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "./cadastros";
 import { usuarioAtual } from "@/lib/auth/roles";
 import { MOTIVOS_BAIXA, montarMotivoBaixa, normalizarModelo } from "@/lib/estoque/baixa";
+import { quantos } from "@/lib/plural";
 
 const MENSAGEM_INSUMO_INATIVO = "Insumo inativo. Reative o cadastro para iniciar uma nova operação.";
 
@@ -175,7 +176,7 @@ export async function entradaInventario(
   return {
     ok: true,
     message: emFrascos
-      ? `Chegada registrada: ${resultado?.quantidade ?? d.quantidade} embalagem(ns) disponíveis no estoque.`
+      ? `Chegada registrada: ${quantos(Number(resultado?.quantidade ?? d.quantidade), "embalagem disponível", "embalagens disponíveis")} no estoque.`
       : "Chegada registrada: o lote já está disponível no estoque.",
   };
 }

@@ -23,17 +23,7 @@ const SRC = fileURLToPath(new URL("../../", import.meta.url));
 const MARCA = "leitura-sem-aviso:";
 const GRAVACOES = new Set(["insert", "update", "delete", "upsert"]);
 
-const FALTAM: Record<string, number> = {
-  // perfil da pessoa: sem ele o app já nega tudo; falta dizer que foi a leitura
-  "app/layout.tsx": 1,
-  "lib/auth/roles.ts": 1,
-  // previsão do insumo: a tela mostra "sem dado", sem dizer a causa
-  "lib/estoque/consumo-mensal.ts": 2,
-  // nome de quem coordena o laboratório
-  "lib/pedido/areas.ts": 1,
-  // leitura por IA
-  "lib/ia/servidor.ts": 1,
-};
+const FALTAM: Record<string, number> = {};
 
 function arquivos(dir: string): string[] {
   return readdirSync(dir).flatMap((nome) => {

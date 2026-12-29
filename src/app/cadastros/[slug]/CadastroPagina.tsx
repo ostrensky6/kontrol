@@ -38,6 +38,7 @@ import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { textoPatrimonios, type UnidadePatrimonio } from "@/lib/equipamentos/patrimonios";
 import { PERCENTUAIS_CUSTEIO, temPercentualCusteio } from "@/lib/cadastros/percentuais-custeio";
 import { AjustePercentuais } from "@/components/cadastros/AjustePercentuais";
+import { quantos } from "@/lib/plural";
 
 /** Tabelas com coluna `ativo`: inativos só aparecem no seletor como valor atual. */
 const FONTES_COM_ATIVO = new Set(["fornecedores", "clientes", "tipo_insumos", "insumos", "coordenacoes_area"]);
@@ -90,15 +91,15 @@ function tempoParaValidade(value: unknown) {
     (validade.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24),
   );
 
-  if (dias < 0) return `Vencido há ${Math.abs(dias)} dia(s)`;
+  if (dias < 0) return `Vencido há ${quantos(Math.abs(dias), "dia")}`;
   if (dias === 0) return "Vence hoje";
-  if (dias < 30) return `${dias} dia(s)`;
+  if (dias < 30) return quantos(dias, "dia");
 
   const meses = Math.floor(dias / 30);
   const diasRestantes = dias % 30;
   return diasRestantes > 0
-    ? `${meses} mês(es) e ${diasRestantes} dia(s)`
-    : `${meses} mês(es)`;
+    ? `${quantos(meses, "mês", "meses")} e ${quantos(diasRestantes, "dia")}`
+    : quantos(meses, "mês", "meses");
 }
 
 function addDays(dateText: unknown, days: unknown): string | null {

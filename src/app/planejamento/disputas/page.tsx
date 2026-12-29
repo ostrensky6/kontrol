@@ -7,6 +7,7 @@ import { pode } from "@/lib/auth/permissao-efetiva";
 import { decideDisputaReserva } from "@/lib/auth/permissions";
 import { usuarioAtual } from "@/lib/auth/roles";
 import { formatDateTime, formatNumber as fmt } from "@/lib/formatters";
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { createClientUntyped } from "@/lib/supabase/server";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura } from "@/lib/supabase/leitura";
@@ -43,11 +44,13 @@ export default async function DisputasReservaPage() {
   const usuario = await usuarioAtual();
   const podeDecidir = usuario != null && !usuario.suspenso && decideDisputaReserva(usuario.papel);
   const supabase = await createClientUntyped();
-  const { data, error } = await supabase
+  // todas: a disputa pendente mais antiga não pode sumir atrás das decididas
+  const { data, error } = await lerTudo((de, ate) => supabase
     .from("reservas_disputas")
     .select("id, planejamento_destino_id, planejamento_origem_id, insumo_id, quantidade, motivo, status, solicitado_em, quantidade_transferida, decidido_em, decisao_observacao")
     .order("solicitado_em", { ascending: false })
-    .limit(200);
+    .order("id", { ascending: false })
+    .range(de, ate));
   const disputas = ((data ?? []) as Disputa[]).sort((a, b) => Number(b.status === "pendente") - Number(a.status === "pendente"));
   const planoIds = [...new Set(disputas.flatMap((d) => [d.planejamento_destino_id, d.planejamento_origem_id]).filter((id): id is number => id != null))];
   const insumoIds = [...new Set(disputas.map((d) => d.insumo_id))];

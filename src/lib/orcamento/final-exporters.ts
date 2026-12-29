@@ -266,6 +266,12 @@ export async function exportOrcamentoFinalDocx(modelo: ModeloDocumentoProposta) 
             rows: [
               tableRow(["Item", "Qtd.", "Valor unit.", "Valor total"], "cabecalho"),
               ...servicos,
+              ...(modelo.servicos.imposto != null
+                ? [
+                    tableRow(["Subtotal sem impostos", "", "", formatCurrency(modelo.servicos.total - modelo.servicos.imposto)], "grupo"),
+                    tableRow(["Impostos", "", "", formatCurrency(modelo.servicos.imposto)]),
+                  ]
+                : []),
               tableRow(["Total (impostos inclusos)", "", "", formatCurrency(modelo.servicos.total)], "cabecalho"),
             ],
           }),

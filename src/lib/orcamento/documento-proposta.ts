@@ -9,8 +9,8 @@ import { resolverIdentidadeComAviso, type IdentidadeInstitucional } from "./iden
 import { rotuloModalidade } from "./orcamento-economico";
 import { rotuloStatusVersaoFinal, statusEfetivoVersaoFinal } from "./rotulos-status";
 import { textoParaPlano, type DocTexto } from "./texto-rico";
-import { secoesImprimiveis, type DetalhamentoServicos, type TextosProposta } from "./textos-proposta";
-import { formatarQuantidade, type GrupoCustoId, type VisaoInterna } from "./visao-interna";
+import { secoesImprimiveis, type DetalhamentoServicos, type ServicoCliente, type TextosProposta } from "./textos-proposta";
+import { formatarQuantidade, type GrupoCustoId, type ItemInterno, type VisaoInterna } from "./visao-interna";
 
 export type VersaoDoc = {
   numero: string;
@@ -39,6 +39,8 @@ export type DemandaDoc = {
 
 export type ItemServico = { descricao: string; quantidade: string; valorUnitario: number; valorTotal: number };
 export type GrupoServico = { id: GrupoCustoId | "servicos"; titulo: string; itens: ItemServico[]; subtotal: number };
+/** Análise que a equipe pode renomear ou dividir na tabela do cliente (só na edição). */
+export type AnaliseEditavel = { codigo: string; nomeCatalogo: string; quantidade: number };
 export type SecaoDocumento = {
   numero: number;
   chave: string;
@@ -72,6 +74,11 @@ export type ModeloDocumentoProposta = {
     grupos: GrupoServico[];
     total: number;
     detalhamento: DetalhamentoServicos;
+    /** impostos em linha própria: os serviços saem sem eles e o total é o mesmo; null = dentro dos valores */
+    imposto: number | null;
+    /** há imposto na proposta: a equipe pode escolher a linha separada */
+    temImposto: boolean;
+    analises: AnaliseEditavel[];
     /** algum unitário × quantidade não fecha com o total da linha: o documento avisa */
     unitarioArredondado: boolean;
   };
@@ -99,16 +106,51 @@ function linhaValidade(dias: number | null, validoAte: string | null) {
 
 const GRUPOS_ANALISES: ReadonlySet<GrupoCustoId> = new Set(["laboratorio", "analises_projeto"]);
 
+type LinhaComNumero = ItemServico & { quantidadeNumerica: number };
+type GrupoComNumero = Omit<GrupoServico, "itens"> & { itens: LinhaComNumero[] };
+
+const somaDinheiro = (valores: number[]) => roundMoney(valores.reduce((soma, v) => soma + v, 0));
+
+/** Reparte `valor` na proporção dos pesos; o resíduo de centavo vai para a última parte com peso. */
+function repartirValor(valor: number, pesos: number[]): number[] {
+  const base = pesos.reduce((soma, p) => soma + p, 0);
+  if (base <= 0) return pesos.map(() => 0);
+  const partes = pesos.map((p) => roundMoney((valor * p) / base));
+  const ultima = pesos.findLastIndex((p) => p > 0);
+  partes[ultima] = roundMoney(partes[ultima] + valor - somaDinheiro(partes));
+  return partes;
+}
+
 /** Uma linha por análise e uma só para o que é do projeto (pessoal, material, viagens). */
-function resumirPorServico(grupos: GrupoServico[], total: number): GrupoServico[] {
-  const analises = grupos.filter((g) => GRUPOS_ANALISES.has(g.id as GrupoCustoId)).flatMap((g) => g.itens);
+function resumirPorServico(grupos: GrupoComNumero[]): GrupoComNumero[] {
+  const itens = grupos.filter((g) => GRUPOS_ANALISES.has(g.id as GrupoCustoId)).flatMap((g) => g.itens);
   const projeto = grupos.filter((g) => !GRUPOS_ANALISES.has(g.id as GrupoCustoId));
-  const valorProjeto = roundMoney(projeto.reduce((soma, g) => soma + g.subtotal, 0));
-  const itens = [...analises];
   if (projeto.length > 0) {
-    itens.push({ descricao: "Execução do projeto", quantidade: "1", valorUnitario: valorProjeto, valorTotal: valorProjeto });
+    const valor = somaDinheiro(projeto.map((g) => g.subtotal));
+    itens.push({ descricao: "Execução do projeto", quantidade: "1", quantidadeNumerica: 1, valorUnitario: valor, valorTotal: valor });
   }
-  return itens.length > 0 ? [{ id: "servicos", titulo: "Serviços", itens, subtotal: total }] : [];
+  return itens.length > 0
+    ? [{ id: "servicos", titulo: "Serviços", itens, subtotal: somaDinheiro(grupos.map((g) => g.subtotal)) }]
+    : [];
+}
+
+/** A divisão só vale enquanto fecha com as amostras do orçamento. */
+function divisaoFecha(servico: ServicoCliente | undefined, quantidade: number) {
+  const soma = (servico?.linhas ?? []).reduce((total, linha) => total + linha.quantidade, 0);
+  return (servico?.linhas?.length ?? 0) > 1 && Math.abs(soma - quantidade) < 0.005;
+}
+
+function linhasDoItem(item: ItemInterno, valor: number, nome: string, servico: ServicoCliente | undefined): LinhaComNumero[] {
+  const linha = (descricao: string, quantidade: number, valorTotal: number): LinhaComNumero => ({
+    descricao,
+    quantidade: formatarQuantidade(quantidade, item.unidade),
+    quantidadeNumerica: quantidade,
+    valorUnitario: quantidade > 0 ? roundMoney(valorTotal / quantidade) : valorTotal,
+    valorTotal,
+  });
+  if (!servico?.linhas || !divisaoFecha(servico, item.quantidade)) return [linha(nome, item.quantidade, valor)];
+  const valores = repartirValor(valor, servico.linhas.map((l) => l.quantidade));
+  return servico.linhas.map((l, i) => linha(l.descricao, l.quantidade, valores[i]));
 }
 
 export function montarDocumentoProposta(args: {
@@ -126,36 +168,48 @@ export function montarDocumentoProposta(args: {
   const validadeDias = inteiroPositivo(versao.validade_dias);
   const validoAte = rascunho ? null : versao.valido_ate ?? null;
 
-  const porItem: GrupoServico[] = visao.grupos.map((grupo) => ({
+  const servicosCliente = new Map((textos.servicos ?? []).map((s) => [s.codigo, s]));
+  const servicoDe = (item: ItemInterno) =>
+    GRUPOS_ANALISES.has(item.grupo) && item.codigo ? servicosCliente.get(item.codigo) : undefined;
+
+  const valorImposto = somaDinheiro(visao.operacionais.filter((o) => o.tipo === "imposto").map((o) => o.valorLimpo));
+  const temImposto = valorImposto > 0 && valorImposto < visao.total;
+  const imposto = textos.impostoSeparado && temImposto ? valorImposto : null;
+  const itensVisao = visao.grupos.flatMap((g) => g.itens);
+  const semImposto = imposto == null ? null : repartirValor(roundMoney(visao.total - imposto), itensVisao.map((i) => i.naProposta));
+  const valorDe = new Map(itensVisao.map((item, i) => [item, semImposto ? semImposto[i] : item.naProposta]));
+
+  const porItem: GrupoComNumero[] = visao.grupos.map((grupo) => ({
     id: grupo.id,
     titulo: grupo.rotuloCliente,
-    subtotal: grupo.naProposta,
-    itens: grupo.itens.map((item) => ({
+    subtotal: semImposto ? somaDinheiro(grupo.itens.map((item) => valorDe.get(item) ?? 0)) : grupo.naProposta,
+    itens: grupo.itens.flatMap((item) => {
+      const servico = servicoDe(item);
       // item sem descrição congelada: o nome do grupo basta ao cliente
-      descricao: item.descricaoAusente ? grupo.rotuloCliente : item.descricao,
-      quantidade: formatarQuantidade(item.quantidade, item.unidade),
-      valorUnitario: item.quantidade > 0 ? roundMoney(item.naProposta / item.quantidade) : item.naProposta,
-      valorTotal: item.naProposta,
-    })),
+      const nome = servico?.nome ?? (item.descricaoAusente ? grupo.rotuloCliente : item.descricao);
+      return linhasDoItem(item, valorDe.get(item) ?? 0, nome, servico);
+    }),
   }));
 
   // versão emitida antes da escolha existir continua como foi enviada
   const detalhamento = textos.detalhamento ?? "itens";
-  const servicos = detalhamento === "servico" ? resumirPorServico(porItem, visao.total) : porItem;
-  const unitarioArredondado = visao.grupos.some(
-    (g) =>
-      (detalhamento === "itens" || GRUPOS_ANALISES.has(g.id)) &&
-      g.itens.some((i) => i.quantidade > 0 && roundMoney(roundMoney(i.naProposta / i.quantidade) * i.quantidade) !== roundMoney(i.naProposta)),
+  const linhas = detalhamento === "servico" ? resumirPorServico(porItem) : porItem;
+  const unitarioArredondado = linhas.some((g) =>
+    g.itens.some((i) => i.quantidadeNumerica > 0 && roundMoney(i.valorUnitario * i.quantidadeNumerica) !== roundMoney(i.valorTotal)),
   );
+  const servicos: GrupoServico[] = linhas.map((g) => ({
+    ...g,
+    itens: g.itens.map(({ descricao, quantidade, valorUnitario, valorTotal }) => ({ descricao, quantidade, valorUnitario, valorTotal })),
+  }));
 
-  const analises = [
-    ...new Set(
-      visao.grupos
-        .filter((g) => GRUPOS_ANALISES.has(g.id))
-        .flatMap((g) => g.itens)
-        .map((i) => i.descricao),
-    ),
-  ];
+  const itensAnalises = itensVisao.filter((i) => GRUPOS_ANALISES.has(i.grupo));
+  const analises = [...new Set(itensAnalises.map((i) => servicoDe(i)?.nome ?? i.descricao))];
+  const analisesEditaveis = new Map<string, AnaliseEditavel>();
+  for (const item of itensAnalises) {
+    if (item.codigo && !analisesEditaveis.has(item.codigo)) {
+      analisesEditaveis.set(item.codigo, { codigo: item.codigo, nomeCatalogo: item.descricao, quantidade: item.quantidade });
+    }
+  }
   const escopoBase = {
     matriz: texto(demanda?.matriz_amostra),
     amostras: inteiroPositivo(demanda?.quantidade_amostras_estimada),
@@ -179,6 +233,15 @@ export function montarDocumentoProposta(args: {
   if (aviso) avisos.push(aviso);
   if (!empresa.cnpj || !empresa.endereco) {
     avisos.push("CNPJ ou endereço da empresa emissora em branco: preencha em Orçamentos › Documento da proposta.");
+  }
+
+  for (const { codigo, nomeCatalogo, quantidade } of analisesEditaveis.values()) {
+    const servico = servicosCliente.get(codigo);
+    if (!servico?.linhas || itensAnalises.some((i) => i.codigo === codigo && divisaoFecha(servico, i.quantidade))) continue;
+    const soma = servico.linhas.reduce((total, l) => total + l.quantidade, 0);
+    avisos.push(
+      `A divisão de ${servico.nome ?? nomeCatalogo} soma ${formatarQuantidade(soma, "amostra")} e o orçamento tem ${formatarQuantidade(quantidade, "amostra")}: a análise saiu em uma linha só. Refaça em Nomes e linhas.`,
+    );
   }
 
   if (!escopoBase.prazoDias && [textos.descricao, ...secoes.map((s) => s.texto)].some((t) => /prazo técnico/i.test(textoParaPlano(t)))) {
@@ -212,7 +275,15 @@ export function montarDocumentoProposta(args: {
       descricao: textos.descricao,
     },
     escopo: temEscopo ? escopoBase : null,
-    servicos: { grupos: servicos, total: visao.total, detalhamento, unitarioArredondado },
+    servicos: {
+      grupos: servicos,
+      total: visao.total,
+      detalhamento,
+      imposto,
+      temImposto,
+      analises: [...analisesEditaveis.values()],
+      unitarioArredondado,
+    },
     secoes,
     numeracao: { objeto: 1, escopo: numeroEscopo, servicos: numeroServicos, aceite: numeroServicos + secoes.length + 1 },
     avisos,

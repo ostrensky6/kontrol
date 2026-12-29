@@ -1,5 +1,7 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { avisoDeLeitura } from "@/lib/supabase/conferir-leitura";
 import { PAPEL_PADRAO, isPapelUsuario, papelAlcanca, type PapelUsuario } from "@/lib/auth/permissions";
 
 export type Papel = PapelUsuario;
@@ -11,15 +13,24 @@ export type UsuarioAtual = {
   papel: Papel;
   /** Suspenso (ou sem perfil legível) não age: nenhum papel vale. */
   suspenso: boolean;
+  /** O banco não respondeu: a pessoa fica sem acesso por falha, não por decisão de alguém. */
+  perfilSemLeitura: boolean;
 };
 
-export async function usuarioAtual(): Promise<UsuarioAtual | null> {
+/** Quem está logado; uma consulta por requisição, por mais telas e avisos que perguntem. */
+export const sessaoAtual = cache(async (): Promise<{ id: string; email: string | null } | null> => {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  return user ? { id: user.id, email: user.email ?? null } : null;
+});
+
+export const usuarioAtual = cache(async (): Promise<UsuarioAtual | null> => {
+  const user = await sessaoAtual();
   if (!user) return null;
-  const { data } = await supabase
+  const supabase = await createClient();
+  const { data, error } = await supabase
     .from("perfis")
     .select("nome, email, papel, suspenso")
     .eq("id", user.id)
@@ -31,8 +42,9 @@ export async function usuarioAtual(): Promise<UsuarioAtual | null> {
     nome: perfil?.nome ?? null,
     papel: isPapelUsuario(perfil?.papel) ? perfil.papel : PAPEL_PADRAO,
     suspenso: perfil ? perfil.suspenso === true : true,
+    perfilSemLeitura: avisoDeLeitura("o seu perfil", { error }) !== null,
   };
-}
+});
 
 export async function papelAtual(): Promise<Papel> {
   const u = await usuarioAtual();

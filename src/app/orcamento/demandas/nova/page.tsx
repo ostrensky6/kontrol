@@ -39,15 +39,15 @@ export default async function NovaDemandaPage({ searchParams }: { searchParams: 
       .order("codigo")),
     leitura.de("etapas das análises", supabase
       .from("etapas")
-      .select("codigo_analise, nome_etapa, nome_atividade, execucoes_por_dia, amostras_por_execucao")),
+      .select("codigo_analise, nome_etapa, nome_atividade, escopo_operacional, execucoes_por_dia, amostras_por_execucao, tempo_maquina_h, tempo_bancada_h")),
     calcularTodas(),
     // A matriz do grupo referencia o cadastro (FK): só códigos cadastrados.
     leitura.de("matrizes de amostra", supabase.from("matrizes_amostras").select("codigo, nome").eq("ativo", true).order("nome")),
     leitura.de("orçamentos anteriores", supabase.from("demandas_propostas").select("id, titulo, cliente_nome").order("id", { ascending: false }).limit(200)),
-    leitura.de("o orçamento a copiar", supabase
+    !copiarDe ? { data: null } : leitura.de("o orçamento a copiar", supabase
           .from("demandas_propostas")
           .select("titulo, modalidade, instituicao, descricao, escopo_preliminar, matriz_amostra, quantidade_amostras_estimada, prazo_tecnico_dias, demanda_grupos_amostras(id, identificacao, tipo_matriz, quantidade_amostras, unidade, observacao, ordem), demanda_analises(grupo_amostra_id, codigo_analise, quantidade_amostras, origem_quantidade), orcamentos(status, orcamento_itens(codigo_analise, n_amostras)), orcamento_projetos(status)")
-          .eq("id", copiarDe ?? 0)
+          .eq("id", copiarDe)
           .maybeSingle()),
   ]);
 
@@ -76,7 +76,7 @@ export default async function NovaDemandaPage({ searchParams }: { searchParams: 
       custeio_disponivel: breakdowns.some((breakdown) => breakdown.codigo === analise.codigo && Number(breakdown.custoTotal) > 0),
       lote_padrao: previsaoBase?.lote_padrao ?? null,
       capacidade_dia: previsaoBase?.capacidade_dia ?? null,
-      reagentes: reagentesParaEstimativa(insumosDe(analise.codigo)),
+      reagentes: reagentesParaEstimativa(insumosDe(analise.codigo), etapasDaAnalise),
     };
   });
 

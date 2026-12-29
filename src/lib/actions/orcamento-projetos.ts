@@ -3,6 +3,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
+import { comRetorno } from "@/lib/acoes/com-retorno";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 import { precoCatalogoMascarado } from "@/lib/cadastros/salario";
@@ -13,6 +14,7 @@ import {
   normalizarViagemInputs,
   type ViagemInputs,
 } from "@/lib/project-budget/travel";
+import { numeroDigitado } from "@/lib/orcamento/numero-digitado";
 import { ratesDoOrcamentoProjeto } from "@/lib/orcamento/parametros-proposta";
 import { validarParametrosProjetoGrossUp } from "@/lib/project-budget/orcamento-projeto";
 import { linhasViagemFaltantes, normalizarMeses } from "@/lib/project-budget/editor";
@@ -89,8 +91,9 @@ function texto(formData: FormData, chave: string) {
 }
 
 function numero(formData: FormData, chave: string, fallback = 0) {
-  const valor = Number(formData.get(chave));
-  return Number.isFinite(valor) ? valor : fallback;
+  const valor = numeroDigitado(formData.get(chave));
+  if (valor === undefined) throw new Error(`“${String(formData.get(chave)).slice(0, 30)}” não é um número válido.`);
+  return valor ?? fallback;
 }
 
 function inteiroArray(formData: FormData, chave: string) {
@@ -713,55 +716,44 @@ async function salvarViagensProjetoInterno(formData: FormData) {
   revalidarEtapaProjeto(demandaDe(projeto, formData));
 }
 
-export async function removerAnaliseProjeto(formData: FormData) {
-  await exigirPapelOrcamento("preencher_custos");
-  const id = numero(formData, "orcamento_projeto_id");
-  const itemId = numero(formData, "item_id");
-  if (!id || !itemId) return;
-  const supabase = await createClient();
-  const projeto = await assegurarProjetoEditavel(supabase, id);
-  // .select() devolve o que saiu; se nada saiu (já removido), a tela recarrega e mostra o que ficou
-  const { error } = await supabase
-    .from("orcamento_projeto_analises")
-    .delete()
-    .eq("id", itemId)
-    .eq("orcamento_projeto_id", id)
-    .select("id");
-  if (error) throw new Error(error.message);
-  revalidarEtapaProjeto(demandaDe(projeto, formData));
+export async function removerAnaliseProjeto(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    await exigirPapelOrcamento("preencher_custos");
+    const id = numero(formData, "orcamento_projeto_id");
+    const itemId = numero(formData, "item_id");
+    if (!id || !itemId) return falha("Análise não informada.");
+    const supabase = await createClient();
+    const projeto = await assegurarProjetoEditavel(supabase, id);
+    // .select() devolve o que saiu; se nada saiu (já removido), a tela recarrega e mostra o que ficou
+    const { error } = await supabase
+      .from("orcamento_projeto_analises")
+      .delete()
+      .eq("id", itemId)
+      .eq("orcamento_projeto_id", id)
+      .select("id");
+    if (error) return falha(mensagemDoBanco(error));
+    revalidarEtapaProjeto(demandaDe(projeto, formData));
+  }, "Análise removida.");
 }
 
-export async function removerCustoProjeto(formData: FormData) {
-  await exigirPapelOrcamento("preencher_custos");
-  const id = numero(formData, "orcamento_projeto_id");
-  const itemId = numero(formData, "item_id");
-  if (!id || !itemId) return;
-  const supabase = await createClient();
-  const projeto = await assegurarProjetoEditavel(supabase, id);
-  // .select() devolve o que saiu; se nada saiu (já removido), a tela recarrega e mostra o que ficou
-  const { error } = await supabase
-    .from("orcamento_projeto_custos")
-    .delete()
-    .eq("id", itemId)
-    .eq("orcamento_projeto_id", id)
-    .select("id");
-  if (error) throw new Error(error.message);
-  revalidarEtapaProjeto(demandaDe(projeto, formData));
-}
-
-/**
- * Item 12: as ações do editor de custos devolvem a recusa (permissão, módulo
- * travado, validação ou banco) para o FormAcao mostrar, em vez de lançar — em
- * produção o erro lançado vira a tela genérica e a mensagem se perde.
- * redirect()/notFound() continuam passando (unstable_rethrow).
- */
-async function comRetorno(acao: () => Promise<void>): Promise<EstadoAcao | void> {
-  try {
-    await acao();
-  } catch (erro) {
-    unstable_rethrow(erro);
-    return falha(mensagemDoBanco(erro instanceof Error ? erro.message : erro));
-  }
+export async function removerCustoProjeto(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    await exigirPapelOrcamento("preencher_custos");
+    const id = numero(formData, "orcamento_projeto_id");
+    const itemId = numero(formData, "item_id");
+    if (!id || !itemId) return falha("Item não informado.");
+    const supabase = await createClient();
+    const projeto = await assegurarProjetoEditavel(supabase, id);
+    // .select() devolve o que saiu; se nada saiu (já removido), a tela recarrega e mostra o que ficou
+    const { error } = await supabase
+      .from("orcamento_projeto_custos")
+      .delete()
+      .eq("id", itemId)
+      .eq("orcamento_projeto_id", id)
+      .select("id");
+    if (error) return falha(mensagemDoBanco(error));
+    revalidarEtapaProjeto(demandaDe(projeto, formData));
+  }, "Item removido.");
 }
 
 export async function adicionarAnaliseProjeto(formData: FormData): Promise<EstadoAcao | void> {
@@ -1025,65 +1017,97 @@ export async function salvarComoTemplate(formData: FormData): Promise<EstadoAcao
 // "Usar modelo" agora é dentro da proposta (aplicarModeloProjeto, RPC da 0139). O fluxo antigo
 // criarProjetoDeTemplate criava orçamento de projeto sem proposta (K2) e saiu.
 
-export async function excluirTemplate(formData: FormData) {
-  const templateId = numero(formData, "template_id");
-  if (!templateId) return;
-  await exigirPapelOrcamento("gerir_modelos");
-  const supabase = await createClient();
-  const { data: template, error: templateError } = await supabase
-    .from("orcamento_projeto_templates")
-    .select("nome, descricao")
-    .eq("id", templateId)
-    .single();
-  garantirLeitura("este modelo", { error: templateError });
-  if (!template) return;
-  const nome = template.nome.startsWith("[ARQUIVADO]")
-    ? template.nome
-    : `[ARQUIVADO] ${template.nome}`;
-  const descricaoBase = template.descricao ?? "";
-  const descricao = descricaoBase.includes("Arquivado em ")
-    ? descricaoBase
-    : `${descricaoBase}${descricaoBase ? "\n" : ""}Arquivado em ${hojeIso()}.`;
-  const { data: arquivado, error: arquivarError } = await supabase
-    .from("orcamento_projeto_templates")
-    .update({ nome, descricao })
-    .eq("id", templateId)
-    .select("id");
-  // só registra "arquivado" na trilha quando o modelo foi mesmo arquivado
-  garantirEscrita(arquivarError, arquivado, "O modelo não foi arquivado.");
-  await registrarEvento("orcamento_template", templateId, "ativo", "arquivado", "Template arquivado sem remoção física.");
-  revalidatePath("/orcamento/modelos");
+export async function excluirTemplate(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    const templateId = numero(formData, "template_id");
+    if (!templateId) return falha("Modelo não informado.");
+    await exigirPapelOrcamento("gerir_modelos");
+    const supabase = await createClient();
+    const { data: template, error: templateError } = await supabase
+      .from("orcamento_projeto_templates")
+      .select("nome, descricao")
+      .eq("id", templateId)
+      .single();
+    garantirLeitura("este modelo", { error: templateError });
+    if (!template) return falha("Modelo não informado.");
+    const nome = template.nome.startsWith("[ARQUIVADO]")
+      ? template.nome
+      : `[ARQUIVADO] ${template.nome}`;
+    const descricaoBase = template.descricao ?? "";
+    const descricao = descricaoBase.includes("Arquivado em ")
+      ? descricaoBase
+      : `${descricaoBase}${descricaoBase ? "\n" : ""}Arquivado em ${hojeIso()}.`;
+    const { data: arquivado, error: arquivarError } = await supabase
+      .from("orcamento_projeto_templates")
+      .update({ nome, descricao })
+      .eq("id", templateId)
+      .select("id");
+    // só registra "arquivado" na trilha quando o modelo foi mesmo arquivado
+    garantirEscrita(arquivarError, arquivado, "O modelo não foi arquivado.");
+    await registrarEvento("orcamento_template", templateId, "ativo", "arquivado", "Modelo arquivado, sem ser apagado.");
+    revalidatePath("/orcamento/modelos");
+  }, "Modelo arquivado.");
 }
 
-export async function duplicarTemplateProjeto(formData: FormData) {
-  const templateId = numero(formData, "template_id");
-  if (!templateId) return;
-  await exigirPapelOrcamento("gerir_modelos");
-  const supabase = await createClient();
-  const { data: template, error: templateError } = await supabase
-    .from("orcamento_projeto_templates")
-    .select("nome, descricao, itens, parametros, origem")
-    .eq("id", templateId)
-    .single();
-  garantirLeitura("este modelo", { error: templateError });
-  if (!template) return;
-  const nomeBase = template.nome.replace(/^\[ARQUIVADO\]\s*/i, "");
-  const { data: novo, error } = await supabase.from("orcamento_projeto_templates").insert({
-    nome: `${nomeBase} (cópia)`,
-    descricao: template.descricao,
-    itens: template.itens,
-    parametros: template.parametros,
-    origem: "kontrol",
-  }).select("id").single();
-  if (error) throw new Error(error.message);
-  await registrarEvento(
-    "orcamento_template",
-    Number(novo?.id ?? templateId),
-    String(templateId),
-    "duplicado",
-    `Template duplicado a partir de #${templateId}.`,
-  );
-  revalidatePath("/orcamento/modelos");
+/** Volta um modelo arquivado a ser oferecido em "Usar modelo". */
+export async function reativarTemplate(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    const templateId = numero(formData, "template_id");
+    if (!templateId) return falha("Modelo não informado.");
+    await exigirPapelOrcamento("gerir_modelos");
+    const supabase = await createClient();
+    const { data: template, error: templateError } = await supabase
+      .from("orcamento_projeto_templates")
+      .select("nome, descricao")
+      .eq("id", templateId)
+      .single();
+    garantirLeitura("este modelo", { error: templateError });
+    if (!template) return falha("Modelo não informado.");
+    const { data: reativado, error: reativarError } = await supabase
+      .from("orcamento_projeto_templates")
+      .update({
+        nome: template.nome.replace(/^\[ARQUIVADO\]\s*/i, ""),
+        descricao: (template.descricao ?? "").replace(/\n?Arquivado em [\d-]+\.?/g, "").trim() || null,
+      })
+      .eq("id", templateId)
+      .select("id");
+    garantirEscrita(reativarError, reativado, "O modelo não foi reativado.");
+    await registrarEvento("orcamento_template", templateId, "arquivado", "ativo", "Modelo reativado.");
+    revalidatePath("/orcamento/modelos");
+  }, "Modelo reativado.");
+}
+
+export async function duplicarTemplateProjeto(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    const templateId = numero(formData, "template_id");
+    if (!templateId) return falha("Modelo não informado.");
+    await exigirPapelOrcamento("gerir_modelos");
+    const supabase = await createClient();
+    const { data: template, error: templateError } = await supabase
+      .from("orcamento_projeto_templates")
+      .select("nome, descricao, itens, parametros, origem")
+      .eq("id", templateId)
+      .single();
+    garantirLeitura("este modelo", { error: templateError });
+    if (!template) return falha("Modelo não informado.");
+    const nomeBase = template.nome.replace(/^\[ARQUIVADO\]\s*/i, "");
+    const { data: novo, error } = await supabase.from("orcamento_projeto_templates").insert({
+      nome: `${nomeBase} (cópia)`,
+      descricao: template.descricao,
+      itens: template.itens,
+      parametros: template.parametros,
+      origem: "kontrol",
+    }).select("id").single();
+    if (error) return falha(mensagemDoBanco(error));
+    await registrarEvento(
+      "orcamento_template",
+      Number(novo?.id ?? templateId),
+      String(templateId),
+      "duplicado",
+      `Template duplicado a partir de #${templateId}.`,
+    );
+    revalidatePath("/orcamento/modelos");
+  }, "Modelo duplicado.");
 }
 
 // Arquivar/reativar item do catálogo: src/lib/actions/catalogo-custos.ts (RPC da 0138,

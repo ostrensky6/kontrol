@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { quantos } from "@/lib/plural";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -247,7 +248,7 @@ export function AjudaCentro({ topicoInicial }: { topicoInicial?: string }) {
         </div>
 
         <p className="sr-only" aria-live="polite">
-          {busca ? `${filtrados.length} tópico(s) encontrado(s)` : ""}
+          {busca ? quantos(filtrados.length, "tópico encontrado", "tópicos encontrados") : ""}
         </p>
 
         <nav

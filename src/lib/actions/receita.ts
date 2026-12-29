@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { comRetorno } from "@/lib/acoes/com-retorno";
+import { falha, mensagemDoBanco, type EstadoAcao } from "@/lib/erros";
 import { createClient } from "@/lib/supabase/server";
 import { semLinhasAfetadas } from "@/lib/supabase/escrita";
 
@@ -41,9 +43,9 @@ const SEM_PERMISSAO_ANALISES =
  * conferência a tela diria "salvo" sem ter salvo nada.
  */
 function garantirEscrita(
-  resultado: { data: unknown[] | null; error: { message: string } | null },
+  resultado: { data: unknown[] | null; error: { message: string; code?: string } | null },
 ) {
-  if (resultado.error) throw new Error(resultado.error.message);
+  if (resultado.error) throw Object.assign(new Error(resultado.error.message), { code: resultado.error.code });
   if (!resultado.data || resultado.data.length === 0) throw new Error(SEM_PERMISSAO_ANALISES);
 }
 
@@ -166,23 +168,25 @@ export async function definirSituacaoAnalise(
 }
 
 /** Atualiza só os campos do catálogo simplificado (módulo Análises): nome simplificado, descrição e status. Não toca em `nome` nem `ativo`. */
-export async function atualizarCatalogoAnalise(formData: FormData) {
-  const codigo = txtReq(formData, "codigo");
-  if (!codigo) return;
-  const supabase = await createClient();
-  garantirEscrita(
-    await supabase
-      .from("analises")
-      .update({
-        nome_simplificado: txt(formData, "nome_simplificado"),
-        descricao: txt(formData, "descricao"),
-        status: txt(formData, "status"),
-      })
-      .eq("codigo", codigo)
-      .select("codigo"),
-  );
-  revalidatePath("/analises");
-  revalidatePath(`/analises/${codigo}`);
+export async function atualizarCatalogoAnalise(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    const codigo = txtReq(formData, "codigo");
+    if (!codigo) return falha("Análise não informada.");
+    const supabase = await createClient();
+    garantirEscrita(
+      await supabase
+        .from("analises")
+        .update({
+          nome_simplificado: txt(formData, "nome_simplificado"),
+          descricao: txt(formData, "descricao"),
+          status: txt(formData, "status"),
+        })
+        .eq("codigo", codigo)
+        .select("codigo"),
+    );
+    revalidatePath("/analises");
+    revalidatePath(`/analises/${codigo}`);
+  }, "Cadastro da análise salvo.");
 }
 
 export async function inativarAnalise(formData: FormData) {
@@ -203,35 +207,12 @@ export async function inativarAnalise(formData: FormData) {
 // Etapas
 // =====================================================================
 
-export async function adicionarEtapa(formData: FormData) {
-  const codigo = txtReq(formData, "codigo_analise");
-  const supabase = await createClient();
-  const { error } = await supabase.from("etapas").insert({
-    codigo_analise: codigo,
-    nome_etapa: txtReq(formData, "nome_etapa") || "Etapa",
-    nome_atividade: txtReq(formData, "nome_atividade") || "Atividade",
-    execucoes_por_dia: numOrNull(formData, "execucoes_por_dia"),
-    amostras_por_execucao: numOrNull(formData, "amostras_por_execucao"),
-    tempo_maquina_h: numOrNull(formData, "tempo_maquina_h"),
-    tempo_bancada_h: numOrNull(formData, "tempo_bancada_h"),
-    tipo_limitacao: txt(formData, "tipo_limitacao"),
-    ordem: numOrNull(formData, "ordem"),
-    dia_fim_max: numOrNull(formData, "dia_fim_max"),
-    atividade_opcional: bool(formData, "atividade_opcional"),
-  });
-  if (error) throw new Error(error.message);
-  revalidarReceita(codigo);
-}
-
-export async function atualizarEtapa(formData: FormData) {
-  const codigo = txtReq(formData, "codigo_analise");
-  const id = Number(formData.get("id"));
-  if (!id) return;
-  const supabase = await createClient();
-  garantirEscrita(
-    await supabase
-    .from("etapas")
-    .update({
+export async function adicionarEtapa(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    const codigo = txtReq(formData, "codigo_analise");
+    const supabase = await createClient();
+    const { error } = await supabase.from("etapas").insert({
+      codigo_analise: codigo,
       nome_etapa: txtReq(formData, "nome_etapa") || "Etapa",
       nome_atividade: txtReq(formData, "nome_atividade") || "Atividade",
       execucoes_por_dia: numOrNull(formData, "execucoes_por_dia"),
@@ -239,110 +220,121 @@ export async function atualizarEtapa(formData: FormData) {
       tempo_maquina_h: numOrNull(formData, "tempo_maquina_h"),
       tempo_bancada_h: numOrNull(formData, "tempo_bancada_h"),
       tipo_limitacao: txt(formData, "tipo_limitacao"),
+      ordem: numOrNull(formData, "ordem"),
+      dia_fim_max: numOrNull(formData, "dia_fim_max"),
       atividade_opcional: bool(formData, "atividade_opcional"),
-    })
-    .eq("id", id)
-    .select("id"),
-  );
-  revalidarReceita(codigo);
+    });
+    if (error) return falha(mensagemDoBanco(error));
+    revalidarReceita(codigo);
+  }, "Etapa adicionada.");
 }
 
-export async function removerEtapa(formData: FormData) {
-  const codigo = txtReq(formData, "codigo_analise");
-  const id = Number(formData.get("id"));
-  if (!id) return;
-  const supabase = await createClient();
-  garantirEscrita(await supabase.from("etapas").delete().eq("id", id).select("id"));
-  revalidarReceita(codigo);
+export async function atualizarEtapa(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    const codigo = txtReq(formData, "codigo_analise");
+    const id = Number(formData.get("id"));
+    if (!id) return falha("Etapa não informada.");
+    const supabase = await createClient();
+    garantirEscrita(
+      await supabase
+      .from("etapas")
+      .update({
+        nome_etapa: txtReq(formData, "nome_etapa") || "Etapa",
+        nome_atividade: txtReq(formData, "nome_atividade") || "Atividade",
+        execucoes_por_dia: numOrNull(formData, "execucoes_por_dia"),
+        amostras_por_execucao: numOrNull(formData, "amostras_por_execucao"),
+        tempo_maquina_h: numOrNull(formData, "tempo_maquina_h"),
+        tempo_bancada_h: numOrNull(formData, "tempo_bancada_h"),
+        tipo_limitacao: txt(formData, "tipo_limitacao"),
+        atividade_opcional: bool(formData, "atividade_opcional"),
+      })
+      .eq("id", id)
+      .select("id"),
+    );
+    revalidarReceita(codigo);
+  }, "Etapa salva.");
+}
+
+export async function removerEtapa(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    const codigo = txtReq(formData, "codigo_analise");
+    const id = Number(formData.get("id"));
+    if (!id) return falha("Etapa não informada.");
+    const supabase = await createClient();
+    garantirEscrita(await supabase.from("etapas").delete().eq("id", id).select("id"));
+    revalidarReceita(codigo);
+  }, "Etapa removida.");
 }
 
 // =====================================================================
 // Equipamentos (alocação)
 // =====================================================================
 
-export async function adicionarEquipamento(formData: FormData) {
-  const codigo = txtReq(formData, "codigo_analise");
-  const equipamento_id = Number(formData.get("equipamento_id"));
-  if (!equipamento_id) throw new Error("Selecione um equipamento.");
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("equipamento_analise")
-    .upsert(
-      {
-        codigo_analise: codigo,
-        equipamento_id,
-        peso_alocacao: numOrNull(formData, "peso_alocacao") ?? 1,
-      },
-      { onConflict: "equipamento_id,codigo_analise" },
+export async function adicionarEquipamento(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    const codigo = txtReq(formData, "codigo_analise");
+    const equipamento_id = Number(formData.get("equipamento_id"));
+    if (!equipamento_id) return falha("Selecione um equipamento.");
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("equipamento_analise")
+      .upsert(
+        {
+          codigo_analise: codigo,
+          equipamento_id,
+          peso_alocacao: numOrNull(formData, "peso_alocacao") ?? 1,
+        },
+        { onConflict: "equipamento_id,codigo_analise" },
+      );
+    if (error) return falha(mensagemDoBanco(error));
+    revalidarReceita(codigo);
+  }, "Equipamento adicionado.");
+}
+
+export async function atualizarEquipamentoAnalise(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    const codigo = txtReq(formData, "codigo_analise");
+    const id = Number(formData.get("id"));
+    if (!id) return falha("Equipamento não informado.");
+    const supabase = await createClient();
+    garantirEscrita(
+      await supabase
+      .from("equipamento_analise")
+      .update({ peso_alocacao: numOrNull(formData, "peso_alocacao") ?? 0 })
+      .eq("id", id)
+      .select("id"),
     );
-  if (error) throw new Error(error.message);
-  revalidarReceita(codigo);
+    revalidarReceita(codigo);
+  }, "Peso salvo.");
 }
 
-export async function atualizarEquipamentoAnalise(formData: FormData) {
-  const codigo = txtReq(formData, "codigo_analise");
-  const id = Number(formData.get("id"));
-  if (!id) return;
-  const supabase = await createClient();
-  garantirEscrita(
-    await supabase
-    .from("equipamento_analise")
-    .update({ peso_alocacao: numOrNull(formData, "peso_alocacao") ?? 0 })
-    .eq("id", id)
-    .select("id"),
-  );
-  revalidarReceita(codigo);
-}
-
-export async function removerEquipamento(formData: FormData) {
-  const codigo = txtReq(formData, "codigo_analise");
-  const id = Number(formData.get("id"));
-  if (!id) return;
-  const supabase = await createClient();
-  garantirEscrita(await supabase.from("equipamento_analise").delete().eq("id", id).select("id"));
-  revalidarReceita(codigo);
+export async function removerEquipamento(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    const codigo = txtReq(formData, "codigo_analise");
+    const id = Number(formData.get("id"));
+    if (!id) return falha("Equipamento não informado.");
+    const supabase = await createClient();
+    garantirEscrita(await supabase.from("equipamento_analise").delete().eq("id", id).select("id"));
+    revalidarReceita(codigo);
+  }, "Equipamento removido.");
 }
 
 // =====================================================================
 // Materiais (insumo_analise)
 // =====================================================================
 
-export async function adicionarMaterial(formData: FormData) {
-  const codigo = txtReq(formData, "codigo_analise");
-  const insumo_id = numOrNull(formData, "insumo_id");
-  const quantidade_por_amostra = numOrNull(formData, "quantidade_por_amostra");
-  validarVinculoMaterial(quantidade_por_amostra, insumo_id);
-  const grupo_escolha = txt(formData, "grupo_escolha");
-  const supabase = await createClient();
-  const { error } = await supabase.from("insumo_analise").insert({
-    codigo_analise: codigo,
-    nome_etapa: txtReq(formData, "nome_etapa") || "—",
-    nome_atividade: txtReq(formData, "nome_atividade") || "—",
-    especificacao_insumo: txt(formData, "especificacao_insumo"),
-    insumo_id,
-    quantidade_por_amostra,
-    unidade: txt(formData, "unidade"),
-    modo_cobranca: txt(formData, "modo_cobranca"),
-    grupo_escolha,
-    preferencial: Boolean(grupo_escolha) && bool(formData, "preferencial"),
-  });
-  if (error) throw new Error(error.message);
-  revalidarReceita(codigo);
-}
-
-export async function atualizarMaterial(formData: FormData) {
-  const codigo = txtReq(formData, "codigo_analise");
-  const id = Number(formData.get("id"));
-  if (!id) return;
-  const insumo_id = numOrNull(formData, "insumo_id");
-  const quantidade_por_amostra = numOrNull(formData, "quantidade_por_amostra");
-  validarVinculoMaterial(quantidade_por_amostra, insumo_id);
-  const grupo_escolha = txt(formData, "grupo_escolha");
-  const supabase = await createClient();
-  garantirEscrita(
-    await supabase
-    .from("insumo_analise")
-    .update({
+export async function adicionarMaterial(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    const codigo = txtReq(formData, "codigo_analise");
+    const insumo_id = numOrNull(formData, "insumo_id");
+    const quantidade_por_amostra = numOrNull(formData, "quantidade_por_amostra");
+    validarVinculoMaterial(quantidade_por_amostra, insumo_id);
+    const grupo_escolha = txt(formData, "grupo_escolha");
+    const supabase = await createClient();
+    const { error } = await supabase.from("insumo_analise").insert({
+      codigo_analise: codigo,
+      nome_etapa: txtReq(formData, "nome_etapa") || "—",
+      nome_atividade: txtReq(formData, "nome_atividade") || "—",
       especificacao_insumo: txt(formData, "especificacao_insumo"),
       insumo_id,
       quantidade_por_amostra,
@@ -350,18 +342,48 @@ export async function atualizarMaterial(formData: FormData) {
       modo_cobranca: txt(formData, "modo_cobranca"),
       grupo_escolha,
       preferencial: Boolean(grupo_escolha) && bool(formData, "preferencial"),
-    })
-    .eq("id", id)
-    .select("id"),
-  );
-  revalidarReceita(codigo);
+    });
+    if (error) return falha(mensagemDoBanco(error));
+    revalidarReceita(codigo);
+  }, "Material adicionado.");
 }
 
-export async function removerMaterial(formData: FormData) {
-  const codigo = txtReq(formData, "codigo_analise");
-  const id = Number(formData.get("id"));
-  if (!id) return;
-  const supabase = await createClient();
-  garantirEscrita(await supabase.from("insumo_analise").delete().eq("id", id).select("id"));
-  revalidarReceita(codigo);
+export async function atualizarMaterial(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    const codigo = txtReq(formData, "codigo_analise");
+    const id = Number(formData.get("id"));
+    if (!id) return falha("Material não informado.");
+    const insumo_id = numOrNull(formData, "insumo_id");
+    const quantidade_por_amostra = numOrNull(formData, "quantidade_por_amostra");
+    validarVinculoMaterial(quantidade_por_amostra, insumo_id);
+    const grupo_escolha = txt(formData, "grupo_escolha");
+    const supabase = await createClient();
+    garantirEscrita(
+      await supabase
+      .from("insumo_analise")
+      .update({
+        especificacao_insumo: txt(formData, "especificacao_insumo"),
+        insumo_id,
+        quantidade_por_amostra,
+        unidade: txt(formData, "unidade"),
+        modo_cobranca: txt(formData, "modo_cobranca"),
+        grupo_escolha,
+        preferencial: Boolean(grupo_escolha) && bool(formData, "preferencial"),
+      })
+      .eq("id", id)
+      .select("id"),
+    );
+    revalidarReceita(codigo);
+  }, "Material salvo.");
+}
+
+export async function removerMaterial(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    const codigo = txtReq(formData, "codigo_analise");
+    const id = Number(formData.get("id"));
+    if (!id) return falha("Material não informado.");
+    const supabase = await createClient();
+    garantirEscrita(await supabase.from("insumo_analise").delete().eq("id", id).select("id"));
+    revalidarReceita(codigo);
+  }, "Material removido.");
 }

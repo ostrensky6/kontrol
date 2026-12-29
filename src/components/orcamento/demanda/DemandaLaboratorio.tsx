@@ -86,7 +86,7 @@ export function DemandaLaboratorio({
               const custo = totalLaboratorioCusto(orcamento.orcamento_itens ?? []);
               const preco = totalLaboratorioPreco(orcamento.orcamento_itens ?? []);
               return [
-                `#${orcamento.id}`,
+                `Nº ${orcamento.id}`,
                 rotuloStatusModulo(orcamento.status),
                 formatDate(orcamento.data_orcamento),
                 String(orcamento.orcamento_itens?.length ?? 0),

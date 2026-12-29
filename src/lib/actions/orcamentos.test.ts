@@ -155,7 +155,7 @@ describe("actions de orcamentos", () => {
     exigirPapelOrcamento.mockRejectedValueOnce(new Error("Sem permissão"));
     const formData = new FormData();
     formData.set("orcamento_id", "42");
-    await expect(excluirOrcamento(formData)).rejects.toThrow("Sem permissão");
+    await expect(excluirOrcamento(formData)).resolves.toEqual({ ok: false, message: "Sem permissão" });
     expect(from).not.toHaveBeenCalled();
     expect(redirect).not.toHaveBeenCalled();
   });
@@ -318,7 +318,7 @@ describe("actions de orcamentos", () => {
       p_custo_unitario: 60,
       p_valor_snapshot: expect.objectContaining({ corrida_dividida: true }),
     }));
-    expect(estado.message).toBe("A1: 5 amostra(s) salvas, dividindo a corrida com outros trabalhos.");
+    expect(estado.message).toBe("A1: 5 amostras salvas, dividindo a corrida com outros trabalhos.");
   });
 
   it("grava o custo da corrida inteira quando o pedido não enche o lote", async () => {

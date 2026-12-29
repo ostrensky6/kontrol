@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { FormAcao } from "@/components/common/FormAcao";
 import { SubmitButton } from "@/components/common/SubmitButton";
 import { HelpExample, HelpLegend, HelpTip } from "@/components/common/HelpTip";
 import { salvarAcompanhamentoFundos } from "@/lib/actions/orcamento-fundos";
@@ -12,6 +13,7 @@ import {
   type FundosLancamentos,
   type FundosPrevistos,
 } from "@/lib/orcamento/fundos";
+import { rotuloStatusVersaoFinal } from "@/lib/orcamento/rotulos-status";
 import { createClient } from "@/lib/supabase/server";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura } from "@/lib/supabase/leitura";
@@ -209,18 +211,20 @@ export default async function FundosPage() {
                 <HelpExample>Reserva prevista de R$ 1.000 e cliente pagou 50% → liberado R$ 500; gasto de R$ 200 → saldo de R$ 300.</HelpExample>
               </HelpTip>
             </div>
+            <dl className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+              <Resumo titulo="Propostas aprovadas" valor={linhas.length.toLocaleString("pt-BR")} />
+              <Resumo titulo="Total aprovado" valor={brl(totais.totalFinal)} />
+              <Resumo
+                titulo="Recebido"
+                valor={`${brl(totais.recebido)} (${formatPercent(totais.totalFinal > 0 ? (totais.recebido / totais.totalFinal) * 100 : 0)})`}
+              />
+              <Resumo titulo="Reserva e investimento liberados" valor={brl(totais.reserva + totais.investimentos)} />
+            </dl>
           </div>
           <Link href="/orcamento/historico" className="rounded-md border border-input px-3 py-2 text-sm font-medium hover:bg-muted">
             Histórico de orçamentos
           </Link>
         </div>
-
-        <section className="mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <Resumo titulo="Versões monitoradas" valor={linhas.length.toLocaleString("pt-BR")} detalhe="classificadas como aprovadas" />
-          <Resumo titulo="Total aprovado" valor={brl(totais.totalFinal)} detalhe="base das versões finais aprovadas" />
-          <Resumo titulo="Valor recebido" valor={brl(totais.recebido)} detalhe={formatPercent(totais.totalFinal > 0 ? (totais.recebido / totais.totalFinal) * 100 : 0)} />
-          <Resumo titulo="Fundos liberados" valor={brl(totais.reserva + totais.investimentos)} detalhe="reserva + investimento" />
-        </section>
 
         <section className="mt-6 grid gap-4 xl:grid-cols-2">
           <PainelConsolidado
@@ -242,7 +246,7 @@ export default async function FundosPage() {
         <section className="mt-6 overflow-hidden rounded-lg border border-border bg-card shadow-sm">
           <div className="border-b border-border px-4 py-3">
             <div className="flex items-center gap-1">
-              <h2 className="text-sm font-semibold">Acompanhamento por orçamento final</h2>
+              <h2 className="text-sm font-semibold">Acompanhamento por proposta</h2>
               <HelpTip title="Lançamentos por proposta">
                 <p>Informe o <b>valor recebido</b> e o que já foi pago ou gasto. Os fundos são liberados na mesma proporção do pagamento recebido.</p>
                 <p><b>Saldo reserva</b> e <b>Saldo invest.</b> são ajustes manuais: deixe em branco para usar o saldo calculado e, ao corrigir, informe o motivo.</p>
@@ -273,9 +277,9 @@ export default async function FundosPage() {
                         <Link href={`/orcamento/final/${linha.versao.id}`} className="font-semibold text-primary hover:underline">
                           {linha.versao.numero}
                         </Link>
-                        <p className="mt-0.5 text-sm">{linha.demanda?.titulo ?? `Orçamento #${linha.versao.demanda_id}`}</p>
+                        <p className="mt-0.5 text-sm">{linha.demanda?.titulo ?? `Orçamento nº ${linha.versao.demanda_id}`}</p>
                         <p className="text-xs text-muted-foreground">
-                          {linha.demanda?.cliente_nome ?? "Cliente sem nome"} · {rotuloStatus(linha.versao.status)} · validade {formatDate(linha.versao.valido_ate)}
+                          {linha.demanda?.cliente_nome ?? "Cliente sem nome"} · {rotuloStatusVersaoFinal(linha.versao.status)} · validade {formatDate(linha.versao.valido_ate)}
                         </p>
                       </div>
                       <div className="sm:text-right">
@@ -283,7 +287,7 @@ export default async function FundosPage() {
                         <p className="font-semibold tabular-nums">{brl(Number(linha.versao.total_final ?? 0))}</p>
                       </div>
                     </div>
-                    <form action={salvarAcompanhamentoFundos} className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+                    <FormAcao action={salvarAcompanhamentoFundos} className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
                       <input type="hidden" name="orcamento_final_versao_id" value={linha.versao.id} />
                       <CampoMoeda rotulo="Recebido" name="valor_recebido" defaultValue={linha.lancamentos.valorRecebido} disabled={!podeEditar} />
                       <CampoMoeda rotulo="Impostos pagos" name="impostos_pagos" defaultValue={linha.lancamentos.impostosPagos} disabled={!podeEditar} />
@@ -332,7 +336,7 @@ export default async function FundosPage() {
                           Salvar
                         </SubmitButton>
                       </div>
-                    </form>
+                    </FormAcao>
                   </div>
                   <div className="rounded-md bg-muted/40 p-3 text-xs">
                     <p className="mb-1.5 font-semibold text-foreground">Saldos</p>
@@ -394,12 +398,12 @@ function CampoMoeda({
   );
 }
 
-function Resumo({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe: string }) {
+/** Um número do resumo do topo, em linha: rótulo discreto e valor em destaque. */
+function Resumo({ titulo, valor }: { titulo: string; valor: string }) {
   return (
-    <div className="min-w-0 rounded-lg border border-border bg-card p-3 shadow-sm sm:p-4">
-      <p className="text-xs font-medium text-muted-foreground">{titulo}</p>
-      <p className="mt-1 break-words text-lg font-semibold tabular-nums">{valor}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{detalhe}</p>
+    <div className="flex items-center gap-1.5">
+      <dt>{titulo}</dt>
+      <dd className="font-semibold tabular-nums text-foreground">{valor}</dd>
     </div>
   );
 }
@@ -438,17 +442,4 @@ function LinhaSaldo({ label, valor, destaque = false }: { label: string; valor: 
       <span className="tabular-nums">{valor}</span>
     </div>
   );
-}
-
-function rotuloStatus(status: string) {
-  const labels: Record<string, string> = {
-    emitido: "Emitido",
-    enviado: "Enviado",
-    alterado_reenviado: "Alterado e reenviado",
-    vencido: "Vencido",
-    substituido: "Substituído",
-    aprovado: "Aprovado",
-    recusado: "Recusado",
-  };
-  return labels[status] ?? status;
 }

@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { lerTudo } from "@/lib/supabase/ler-tudo";
-import { consumoInsumo, gargalo, insumosSelecionados, type Etapa, type InsumoLinha } from "./engine";
+import { consumoInsumo, corridasDaLinha, insumosSelecionados, type Etapa, type InsumoLinha } from "./engine";
 
 export type DemandaLinha = {
   insumo_id: number;
@@ -67,7 +67,7 @@ export async function computarDemandaPlano(
       supabase
         .from("insumo_analise")
         .select(
-          "id, codigo_analise, nome_etapa, nome_atividade, especificacao_insumo, grupo_escolha, alternativa_situacao, quantidade_por_amostra, modo_cobranca, insumo_id, insumos(custo_unitario)",
+          "id, codigo_analise, nome_etapa, nome_atividade, especificacao_insumo, grupo_escolha, alternativa_situacao, quantidade_por_amostra, modo_cobranca, insumo_id, insumos(custo_unitario, fator_conversao)",
         )
         .in("codigo_analise", codigos)
         .order("id")
@@ -91,7 +91,6 @@ export async function computarDemandaPlano(
     const et = ((etapas ?? []) as Etapa[]).filter(
       (e) => (e as unknown as { codigo_analise: string }).codigo_analise === codigo,
     );
-    const lote = gargalo(et).amostrasPorExecucao;
 
     const linhas: InsumoLinha[] = ((ia ?? []) as unknown[])
       .filter((x) => (x as { codigo_analise: string }).codigo_analise === codigo)
@@ -105,8 +104,11 @@ export async function computarDemandaPlano(
           quantidade_por_amostra: number | null;
           modo_cobranca: string | null;
           insumo_id: number | null;
-          insumos: { custo_unitario: number | null } | null;
+          insumos: { custo_unitario: number | null; fator_conversao?: number | null } | null;
         };
+        // a alternativa escolhida é a mesma do orçamento: compara o custo na unidade de consumo
+        const custo = numOrNull(r.insumos?.custo_unitario);
+        const fator = numOrNull(r.insumos?.fator_conversao) ?? 1;
         return {
           nome_etapa: r.nome_etapa,
           nome_atividade: r.nome_atividade,
@@ -115,14 +117,14 @@ export async function computarDemandaPlano(
           alternativa_situacao: r.alternativa_situacao ?? null,
           quantidade_por_amostra: r.quantidade_por_amostra,
           modo_cobranca: r.modo_cobranca,
-          custo_unitario: r.insumos?.custo_unitario ?? null,
+          custo_unitario: custo == null ? null : custo / fator,
           insumo_id: r.insumo_id,
         };
       });
 
     for (const l of insumosSelecionados(linhas)) {
       if (l.insumo_id == null) continue;
-      const qty = consumoInsumo(l, n, lote > 0 ? Math.ceil(n / lote) : 1);
+      const qty = consumoInsumo(l, n, corridasDaLinha(l, et, n));
       const cur = agg.get(l.insumo_id) ?? {
         especificacao: l.especificacao_insumo ?? "",
         demanda: 0,
@@ -166,7 +168,7 @@ export async function computarDemandaPlano(
   const semCadastro = ids.filter((id) => !insumosLidos.has(id));
   if (semCadastro.length > 0) {
     throw new Error(
-      `Cadastro não encontrado para o(s) insumo(s) ${semCadastro.join(", ")}; a conversão de unidade não pode ser presumida.`,
+      `Cadastro não encontrado para ${semCadastro.length === 1 ? "o insumo" : "os insumos"} ${semCadastro.join(", ")}; a conversão de unidade não pode ser presumida.`,
     );
   }
   const sMap = new Map(
@@ -192,7 +194,7 @@ export async function computarDemandaPlano(
     const lotesSemLeitura = loteIds.filter((id) => !lotesLidos.has(id));
     if (lotesSemLeitura.length > 0) {
       throw new Error(
-        `Lote(s) reservado(s) ${lotesSemLeitura.join(", ")} não encontrado(s); a reserva não pode ser convertida.`,
+        `${lotesSemLeitura.length === 1 ? "Lote reservado" : "Lotes reservados"} ${lotesSemLeitura.join(", ")} sem cadastro; a reserva não pode ser convertida.`,
       );
     }
     for (const lote of lotes ?? []) {

@@ -5,6 +5,7 @@ import { NOTA_UNITARIO_ARREDONDADO, type ModeloDocumentoProposta } from "@/lib/o
 import { EditarSecaoTexto, type DestinoTextos } from "../texto/EditarSecaoTexto";
 import { TextoRico } from "../texto/TextoRico";
 import { EscolherDetalhamento } from "./EscolherDetalhamento";
+import { ServicosDoCliente } from "./ServicosDoCliente";
 
 /** Coluna que some no celular (o valor vai para baixo do nome); no papel aparece sempre. */
 const SO_LARGO = "hidden sm:table-cell print:table-cell";
@@ -122,7 +123,16 @@ export function DocumentoProposta({
       )}
 
       <Secao numero={modelo.numeracao.servicos} titulo="Serviços e valores" cor={cor} permiteQuebra>
-        {edicao && <EscolherDetalhamento atual={modelo.servicos.detalhamento} destino={edicao} />}
+        {edicao && (
+          <div className="no-print mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+            <EscolherDetalhamento
+              detalhamento={modelo.servicos.detalhamento}
+              impostoSeparado={modelo.servicos.temImposto ? modelo.servicos.imposto != null : null}
+              destino={edicao}
+            />
+            {modelo.servicos.analises.length > 0 && <ServicosDoCliente analises={modelo.servicos.analises} destino={edicao} />}
+          </div>
+        )}
         {/* tabela-fora-do-padrao: documento impresso da proposta, com desenho de papel (cores e medidas do modelo). */}
         <table className="w-full text-left text-[13px]">
           <thead>
@@ -156,6 +166,20 @@ export function DocumentoProposta({
             </tbody>
           ))}
           <tbody>
+            {modelo.servicos.imposto != null && (
+              <>
+                <tr className="border-t border-foreground/40">
+                  <td className={SO_LARGO} />
+                  <th scope="row" colSpan={2} className="pt-2 pr-3 text-right font-normal">Subtotal sem impostos</th>
+                  <td className="whitespace-nowrap pt-2 text-right tabular-nums">{brl(modelo.servicos.total - modelo.servicos.imposto)}</td>
+                </tr>
+                <tr>
+                  <td className={SO_LARGO} />
+                  <th scope="row" colSpan={2} className="pb-2 pr-3 text-right font-normal">Impostos</th>
+                  <td className="whitespace-nowrap pb-2 text-right tabular-nums">{brl(modelo.servicos.imposto)}</td>
+                </tr>
+              </>
+            )}
             <tr className="border-t-2 border-foreground/70">
               <td className={SO_LARGO} />
               <th scope="row" colSpan={2} className="py-2 pr-3 text-right font-semibold">Total (impostos inclusos)</th>

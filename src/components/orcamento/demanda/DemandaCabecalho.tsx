@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Copy } from "lucide-react";
 
 import { CLASSE_BOTAO_ICONE, IconeAcao } from "@/components/common/IconeAcao";
-import { rotuloStatusOrcamento } from "@/lib/orcamento/rotulos-status";
 import { HelpTip } from "@/components/common/HelpTip";
 import { formatDate, formatDateTime } from "@/lib/formatters";
 import { MODALIDADES, ROTULO_PRIORIDADE, type DemandaDetalhe } from "@/lib/orcamento/demanda-detalhe";
@@ -12,6 +11,8 @@ type Props = {
   demanda: DemandaDetalhe;
   modalidadeCanonica: "analises" | "projeto_com_analises" | "projeto";
   completudeDemanda: ReturnType<typeof avaliarCompletudeDemanda>;
+  /** a mesma situação que a lista de orçamentos mostra */
+  fase: string;
 };
 
 /** Cabeçalho compacto do orçamento: título, cliente e situação. */
@@ -19,6 +20,7 @@ export function DemandaCabecalho({
   demanda,
   modalidadeCanonica,
   completudeDemanda,
+  fase,
 }: Props) {
   return (
     <section className="mt-3 flex flex-wrap items-start justify-between gap-3">
@@ -40,12 +42,7 @@ export function DemandaCabecalho({
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
-        {/* sem situação gravada não se mostra uma pílula vazia com traço */}
-        {demanda.status && (
-          <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-brand-800 dark:bg-brand-950/50 dark:text-brand-300">
-            {rotuloStatusOrcamento(demanda.status)}
-          </span>
-        )}
+        <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-brand-800 dark:bg-brand-950/50 dark:text-brand-300">{fase}</span>
         <span className="rounded-full bg-muted px-2.5 py-0.5 text-muted-foreground">
           Prioridade {ROTULO_PRIORIDADE[demanda.prioridade ?? "normal"] ?? demanda.prioridade}
         </span>

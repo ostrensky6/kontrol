@@ -13,6 +13,7 @@ import {
   exigeJustificativaInventario,
 } from "@/lib/inventario/contagem";
 import type { FormState } from "./cadastros";
+import { quantos } from "@/lib/plural";
 
 const SEM_PERMISSAO: FormState = {
   ok: false,
@@ -253,6 +254,6 @@ export async function fecharCicloInventario(_prev: FormState, formData: FormData
   revalidatePath("/estoque/inventario");
   return {
     ok: true,
-    message: `Contagem fechada: ${resumo.contagens ?? 0} item(ns) contado(s), ${resumo.ajustes ?? 0} ajuste(s) aplicado(s).`,
+    message: `Contagem fechada: ${quantos(resumo.contagens ?? 0, "item contado", "itens contados")}, ${quantos(resumo.ajustes ?? 0, "ajuste aplicado", "ajustes aplicados")}.`,
   };
 }

@@ -237,7 +237,10 @@ export default async function BackupsPage() {
 
         <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
           <div className="border-b border-border/70 px-4 py-3">
-            <h2 className="text-sm font-semibold">Dumps do banco</h2>
+            <h2 className="text-sm font-semibold">Cópias do banco</h2>
+            {resumo.dbBackups.length > 80 && (
+              <p className="text-xs text-muted-foreground">As 80 mais recentes de {resumo.dbBackups.length}.</p>
+            )}
           </div>
           <Table>
             <TableHeader className="bg-muted/60">

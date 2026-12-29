@@ -67,7 +67,7 @@ test("orçamento mostra ofertáveis e oculta análise não ofertável", async ({
   await expect(abrirCatalogo).toBeEnabled();
   await abrirCatalogo.click();
   // a contagem fica no catálogo, junto da busca (28/09: sem frase ao lado do "?")
-  await expect(page.getByText("9 análise(s) oficial(is) disponível(is).")).toBeVisible();
+  await expect(page.getByText("9 análises oficiais disponíveis.")).toBeVisible();
   const catalogo = page.getByLabel("Catálogo de análises filtradas");
   await expect(catalogo).toBeVisible();
 

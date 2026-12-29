@@ -8,6 +8,7 @@ import { roundMoney } from "@/lib/costing/pricing";
 import { falha, mensagemDoBanco, sucesso, type EstadoAcao } from "@/lib/erros";
 import { calcularPropostaEconomica, parametrosDeRates } from "@/lib/orcamento/engine-economica";
 import { gravarPercentuaisDaDemanda, lerPercentuais } from "@/lib/orcamento/gravar-percentuais";
+import { validadeDigitada } from "@/lib/orcamento/numero-digitado";
 import { recusaSemPermissao } from "@/lib/orcamento/permissao-acao";
 import { avisoDeLeitura } from "@/lib/supabase/conferir-leitura";
 import type { Json } from "@/lib/supabase/database.types";
@@ -89,7 +90,8 @@ export async function duplicarVersaoFinal(formData: FormData) {
   if (!z.string().uuid().safeParse(operacaoId).success) {
     voltarComErro("Identidade da operação de duplicação inválida. Recarregue a página e tente de novo.");
   }
-  const validadeDias = Number(formData.get("validade_dias")) || 30;
+  const validadeDias = validadeDigitada(formData.get("validade_dias"));
+  if (typeof validadeDias !== "number") return voltarComErro(validadeDias.erro);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("duplicar_orcamento_final_transacional", {
     p_versao_id: id,

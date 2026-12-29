@@ -25,6 +25,7 @@ import { type FormState } from "@/lib/actions/cadastros";
 import { corrigirQuantidadeEmbalagens } from "@/lib/actions/estoque";
 import { cn } from "@/lib/utils";
 import { formatDate, formatNumber } from "@/lib/formatters";
+import { quantos } from "@/lib/plural";
 
 const ROTULO_STATUS_LOTE: Record<string, string> = {
   quarentena: "Quarentena",
@@ -119,7 +120,7 @@ export function LotesInsumoResumo({
           ))}
           {lotes.length > 6 && (
             <li className="px-2.5 py-1.5 text-muted-foreground">
-              +{lotes.length - 6} lote(s) — veja todos em Estoque.
+              +{quantos(lotes.length - 6, "lote")} — veja todos em Estoque.
             </li>
           )}
         </ul>

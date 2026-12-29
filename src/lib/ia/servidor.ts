@@ -39,7 +39,7 @@ type Uso = {
 /** Uma linha por consulta. Se não gravar, a consulta segue e o erro vai para Erros do app. */
 async function registrarUso(uso: Uso) {
   const supabase = await clienteServico();
-  const { data: config } = await supabase.from("ia_configuracao").select("cotacao_dolar").eq("id", 1).single();
+  const { data: config, error: semCotacao } = await supabase.from("ia_configuracao").select("cotacao_dolar").eq("id", 1).single();
   const { error } = await supabase.from("ia_uso").insert({
     ocorrido_em: uso.inicio.toISOString(),
     usuario_id: uso.usuarioId,
@@ -55,6 +55,9 @@ async function registrarUso(uso: Uso) {
     cotacao_dolar: Number(config?.cotacao_dolar ?? 5.65),
     duracao_ms: Date.now() - uso.inicio.getTime(),
   });
+  if (semCotacao) {
+    await registrarErro({ origem: "banco", mensagem: `Cotação do dólar da IA não lida, usada a padrão: ${semCotacao.message}`, codigo: semCotacao.code ?? null });
+  }
   if (error) {
     await registrarErro({ origem: "banco", mensagem: `Uso da IA não registrado: ${error.message}`, codigo: error.code ?? null });
   }

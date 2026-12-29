@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { comRetorno } from "@/lib/acoes/com-retorno";
 import { createClient, createClientUntyped } from "@/lib/supabase/server";
 import { avisoDeLeitura } from "@/lib/supabase/conferir-leitura";
 import { conferirEscrita, semLinhasAfetadas } from "@/lib/supabase/escrita";
@@ -16,6 +17,7 @@ import {
 import type { FormState } from "./cadastros";
 import { falha, mensagemDoBanco, sucesso, type EstadoAcao } from "@/lib/erros";
 import { noGlossario } from "@/lib/glossario";
+import { quantos } from "@/lib/plural";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 type SupabaseUntyped = Awaited<ReturnType<typeof createClientUntyped>>;
@@ -99,48 +101,50 @@ async function notificarFaltasPlano(
   if (error && error.code !== "23505") throw new Error(error.message);
 }
 
-export async function criarPlano(formData: FormData) {
-  const u = await usuarioAtual();
-  const nome = String(formData.get("nome") ?? "").trim() || "Plano sem nome";
-  const data_inicio_prevista = texto(formData, "data_inicio_prevista");
-  const data_fim_prevista = texto(formData, "data_fim_prevista");
-  const data_alvo = texto(formData, "data_alvo") ?? data_fim_prevista;
-  const projeto_id = numeroOpcional(formData, "projeto_id");
-  const prioridade = texto(formData, "prioridade") ?? "normal";
-  const responsavel = texto(formData, "responsavel");
-  const supabase = await createClientUntyped();
-  let { data, error } = await supabase
-    .from("planejamento")
-    .insert({
-      nome,
-      data_alvo,
-      data_inicio_prevista,
-      data_fim_prevista,
-      projeto_id,
-      prioridade,
-      responsavel,
-      planejado_por: u?.nome ?? u?.email ?? null,
-      origem_planejamento: "manual",
-    })
-    .select("id")
-    .single();
-  if (erroSchemaCache(error)) {
-    const retry = await supabase
+export async function criarPlano(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    const u = await usuarioAtual();
+    const nome = String(formData.get("nome") ?? "").trim() || "Plano sem nome";
+    const data_inicio_prevista = texto(formData, "data_inicio_prevista");
+    const data_fim_prevista = texto(formData, "data_fim_prevista");
+    const data_alvo = texto(formData, "data_alvo") ?? data_fim_prevista;
+    const projeto_id = numeroOpcional(formData, "projeto_id");
+    const prioridade = texto(formData, "prioridade") ?? "normal";
+    const responsavel = texto(formData, "responsavel");
+    const supabase = await createClientUntyped();
+    let { data, error } = await supabase
       .from("planejamento")
       .insert({
         nome,
         data_alvo,
+        data_inicio_prevista,
+        data_fim_prevista,
         projeto_id,
+        prioridade,
         responsavel,
+        planejado_por: u?.nome ?? u?.email ?? null,
+        origem_planejamento: "manual",
       })
       .select("id")
       .single();
-    data = retry.data;
-    error = retry.error;
-  }
-  if (error) throw new Error(error.message);
-  if (!data) throw new Error("Não foi possível criar o planejamento.");
-  redirect(`/planejamento/${data.id}`);
+    if (erroSchemaCache(error)) {
+      const retry = await supabase
+        .from("planejamento")
+        .insert({
+          nome,
+          data_alvo,
+          projeto_id,
+          responsavel,
+        })
+        .select("id")
+        .single();
+      data = retry.data;
+      error = retry.error;
+    }
+    if (error) return falha(mensagemDoBanco(error));
+    if (!data) return falha("Não foi possível criar o planejamento.");
+    redirect(`/planejamento/${data.id}`);
+  });
 }
 
 async function validarEquipamentosDoPlano(
@@ -179,7 +183,7 @@ async function validarEquipamentosDoPlano(
   }
   const faltantes = requeridos.filter((equipamentoId) => !cobertos.has(equipamentoId));
   return faltantes.length > 0
-    ? `Não é possível iniciar: ${faltantes.length} equipamento(s) exigido(s) pela análise não têm unidade operacional reservada para este plano.`
+    ? `Não é possível iniciar: ${quantos(faltantes.length, "equipamento exigido", "equipamentos exigidos")} pela análise sem unidade operacional reservada para este plano.`
     : null;
 }
 
@@ -516,7 +520,7 @@ export async function reservarPlano(
     ok: true,
     message:
       faltasPlano.length > 0
-        ? `Reservado com ${faltasPlano.length} insumo(s) em falta — veja a coluna Falta.`
+        ? `Reservado com ${quantos(faltasPlano.length, "insumo")} em falta: veja a coluna Falta.`
         : "Insumos reservados.",
   };
 }
@@ -547,7 +551,7 @@ export async function iniciarPlano(
     revalidatePath("/notificacoes");
     return {
       ok: false,
-      message: `Não é possível iniciar: ${faltasAntesDaBaixa.length} insumo(s) ainda têm falta. Gere pedido, receba/libere lote ou replaneje antes da baixa.`,
+      message: `Não é possível iniciar: ${quantos(faltasAntesDaBaixa.length, "insumo")} ainda em falta. Gere pedido, receba/libere lote ou replaneje antes da baixa.`,
     };
   }
 
@@ -582,7 +586,7 @@ export async function iniciarPlano(
     ok: true,
     message:
       shortfalls.length > 0
-        ? `Baixa concluída, mas ${shortfalls.length} insumo(s) ficaram sem estoque suficiente.`
+        ? `Baixa concluída, mas ${shortfalls.length === 1 ? "1 insumo ficou" : `${shortfalls.length} insumos ficaram`} sem estoque suficiente.`
         : "Análise iniciada — baixa definitiva concluída (FEFO).",
   };
 }
@@ -663,7 +667,7 @@ export async function excluirPlano(_prev: FormState, formData: FormData): Promis
   const liberadas = Number((data as { reservas_liberadas?: unknown }).reservas_liberadas ?? 0);
   return {
     ok: true,
-    message: liberadas > 0 ? `Plano excluído; ${liberadas} reserva(s) liberada(s).` : "Plano excluído.",
+    message: liberadas > 0 ? `Plano excluído; ${quantos(liberadas, "reserva liberada", "reservas liberadas")}.` : "Plano excluído.",
   };
 }
 

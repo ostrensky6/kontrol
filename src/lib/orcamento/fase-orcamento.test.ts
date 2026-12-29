@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { faseDoOrcamento, resumirFases, valorDoOrcamento, type LinhaFase } from "./fase-orcamento";
+import { faseDoOrcamento, nomeDaFase, resumirFases, valorDoOrcamento, type LinhaFase } from "./fase-orcamento";
 
 const modulo = (status: string, grupo: LinhaFase["grupo"], total = 0): LinhaFase => ({ origem: "laboratorio", status, grupo, total, criadoEm: "2026-09-01" });
 const versao = (status: string, total: number, criadoEm = "2026-09-10"): LinhaFase => ({ origem: "final", status, grupo: "emitidos", total, criadoEm });
@@ -59,5 +59,15 @@ describe("valor mostrado na lista", () => {
 
   it("sem nada, sem valor", () => {
     expect(valorDoOrcamento([])).toEqual({ valor: null, origem: null });
+  });
+});
+
+describe("nomeDaFase (selo do orçamento aberto)", () => {
+  it("fala a mesma língua da lista", () => {
+    expect(nomeDaFase({ statusDemanda: "em_analise", versoes: [], emRevisao: false })).toBe("Em elaboração");
+    expect(nomeDaFase({ statusDemanda: "orcada", versoes: [], emRevisao: true })).toBe("Em revisão");
+    expect(nomeDaFase({ statusDemanda: "orcada", versoes: [{ status: "enviado", valido_ate: "2999-01-01" }], emRevisao: true })).toBe("Emitida");
+    expect(nomeDaFase({ statusDemanda: "orcada", versoes: [{ status: "enviado", valido_ate: "2020-01-01" }], emRevisao: false })).toBe("Emitida");
+    expect(nomeDaFase({ statusDemanda: null, versoes: [{ status: "aprovado" }], emRevisao: false })).toBe("Aprovada");
   });
 });

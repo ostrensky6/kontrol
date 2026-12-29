@@ -33,7 +33,7 @@ describe("fecharCicloInventario", () => {
     const resultado = await fecharCicloInventario({ ok: false }, formulario());
 
     expect(rpc).toHaveBeenCalledWith("fechar_ciclo_inventario", { p_ciclo_id: 7 });
-    expect(resultado).toEqual({ ok: true, message: "Contagem fechada: 5 item(ns) contado(s), 2 ajuste(s) aplicado(s)." });
+    expect(resultado).toEqual({ ok: true, message: "Contagem fechada: 5 itens contados, 2 ajustes aplicados." });
     expect(revalidatePath).toHaveBeenCalledWith("/estoque/inventario");
   });
 
@@ -49,7 +49,7 @@ describe("fecharCicloInventario", () => {
     expect(resultado.ok).toBe(false);
     expect(resultado.message).toContain("sem ajuste aplicado");
     // a regra é do banco; na tela, as palavras do glossário (10.5): Contagem e item contado
-    expect(resultado.message).toContain("Há 1 item(ns) contado(s) com diferença");
+    expect(resultado.message).toContain("Há 1 item contado com diferença");
     expect(resultado.message).toContain("antes de fechar a contagem");
     expect(resultado.message).not.toMatch(/campanha/i);
     expect(revalidatePath).not.toHaveBeenCalled();

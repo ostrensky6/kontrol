@@ -1,3 +1,5 @@
+import { acertarPlurais } from "@/lib/plural";
+
 /**
  * Glossário da revisão de 11/11 (seção 10.5, decisão 6): uma palavra para
  * cada coisa. As telas já usam as palavras novas; mensagens que vêm prontas
@@ -51,5 +53,5 @@ export function noGlossario(texto: string | null): string | null;
 export function noGlossario(texto: string | null | undefined): string | null | undefined;
 export function noGlossario(texto: string | null | undefined): string | null | undefined {
   if (!texto) return texto;
-  return TROCAS.reduce((atual, [antiga, nova]) => atual.replace(antiga, nova), texto);
+  return acertarPlurais(TROCAS.reduce((atual, [antiga, nova]) => atual.replace(antiga, nova), texto));
 }
