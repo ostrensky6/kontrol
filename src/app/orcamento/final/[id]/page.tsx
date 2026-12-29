@@ -114,7 +114,7 @@ export default async function OrcamentoFinalPage({
   const versaoId = Number(id);
   const operacaoDuplicacaoId = randomUUID();
   const operacaoReemissaoId = randomUUID();
-  const [podeDuplicar, podeCancelar, podeEmitir, podeParametros, podePlanejar, podePessoalOrcamento, podeSalarioTecnicos] =
+  const [podeDuplicar, podeCancelar, podeEmitir, podeParametros, podePlanejar, podePessoalOrcamento, podeSalarioTecnicos, podeClassificar] =
     await Promise.all([
       podeOrcamento("duplicar_final"),
       podeOrcamento("cancelar_documento"),
@@ -123,6 +123,7 @@ export default async function OrcamentoFinalPage({
       temPermissao("planejamento.editar"),
       temPermissao("orcamentos.pessoal"),
       temPermissao("tecnicos.salario.ver"),
+      podeOrcamento("classificar_final"),
     ]);
   // DC8: sem a permissão de pessoal, PE aparece como XXX e a planilha interna não é oferecida.
   const podeVerPessoal = podePessoalOrcamento || podeSalarioTecnicos;
@@ -396,7 +397,7 @@ export default async function OrcamentoFinalPage({
           <RespostasDoCliente
             versaoId={versao.id}
             viva={viva}
-            classificar={podeEmitir ? classificarVersaoFinal : undefined}
+            classificar={podeClassificar ? classificarVersaoFinal : undefined}
             respostas={(respostasRaw ?? []).flatMap((r) =>
               ehTipoResposta(r.tipo) ? [{ id: r.id, tipo: r.tipo, nome: r.nome, mensagem: r.mensagem, em: r.respondido_em }] : [],
             )}

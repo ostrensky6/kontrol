@@ -1945,6 +1945,14 @@ function responderOrcamentoPublicoMock(args: Row) {
   return { registrada: true, repetida: false, versao_id: alvo.versao.id };
 }
 
+/** transicionar_orcamento_final: só a troca de situação; as regras de transição são do banco. */
+function transicionarOrcamentoFinalMock(args: Row) {
+  const versao = store.orcamento_final_versoes.find((row) => valoresIguais(row.id, args.p_versao_id));
+  if (!versao) throw new Error("Proposta não encontrada.");
+  versao.status = args.p_status_destino;
+  return { id: versao.id, status: versao.status };
+}
+
 function hojeMock() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -3804,6 +3812,13 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
       if (fn === "transicionar_orcamento_projeto") {
         try {
           return { data: transicionarOrcamentoProjeto(args), error: null };
+        } catch (error) {
+          return { data: null, error: { message: error instanceof Error ? error.message : "Erro na RPC" } };
+        }
+      }
+      if (fn === "transicionar_orcamento_final") {
+        try {
+          return { data: transicionarOrcamentoFinalMock(args), error: null };
         } catch (error) {
           return { data: null, error: { message: error instanceof Error ? error.message : "Erro na RPC" } };
         }

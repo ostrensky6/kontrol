@@ -22,6 +22,8 @@ export function caminhoNotificacao(entidadeTipo: string | null, entidadeId: numb
     case "demanda":
       return id ? `/orcamento/demandas/${id}` : "/orcamento/demandas";
     case "proposta_final":
+    // nome que o banco usa nos avisos do link público (0139 e 0202)
+    case "orcamento_final":
       return id ? `/orcamento/final/${id}` : "/orcamento/historico";
     case "orcamento":
       return id ? `/orcamento/${id}` : "/orcamento";

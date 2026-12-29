@@ -73,7 +73,7 @@ export async function classificarVersaoFinal(_estado: EstadoAcao, formData: Form
   });
   if (error) return falha(mensagemDoBanco(error));
   revalidarProposta(id);
-  return sucesso(status === "aprovado" ? "Proposta aprovada. O planejamento foi criado em rascunho." : "Situação registrada.");
+  return sucesso(status === "aprovado" ? "Proposta aprovada. Crie o planejamento pelo botão 'Gerar planejamento desta proposta'." : "Situação registrada.");
 }
 
 /** Mantida com `(formData)`: o formulário de duplicação é idempotente pelo operacao_id do render. */

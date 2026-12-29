@@ -16,7 +16,7 @@ export function RespostasDoCliente({
   /** Registra a situação da versão; ausente quando a pessoa não pode. */
   classificar?: (estado: EstadoAcao, formData: FormData) => Promise<EstadoAcao>;
 }) {
-  const [ultima, ...anteriores] = respostas;
+  const [ultima, ...anteriores] = [...respostas].sort((a, b) => b.id - a.id);
   if (!ultima) return null;
   return (
     <section aria-label="Resposta do cliente" className="mt-2 rounded-md border border-warning-strong/30 bg-warning-soft px-3 py-2 text-sm text-warning-strong">

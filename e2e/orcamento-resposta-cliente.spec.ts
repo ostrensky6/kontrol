@@ -8,9 +8,15 @@ test("cliente pede ajuste e depois recusa pelo link; a equipe vê e registra", a
   test.setTimeout(90_000);
 
   await page.goto("/orcamento/demandas/1?etapa=final");
+  // outro roteiro pode já ter emitido uma versão deste orçamento: abre a que nasce aqui
+  const abrir = page.getByRole("link", { name: /Abrir versão emitida/ });
+  await expect(page.getByRole("button", { name: "Emitir versão final" })).toBeEnabled();
+  const anterior = (await abrir.count()) > 0 ? await abrir.innerText() : "";
   await page.getByRole("button", { name: "Emitir versão final" }).click();
   await page.getByRole("dialog", { name: "Emitir versão final?" }).getByRole("button", { name: "Emitir", exact: true }).click();
-  await page.getByRole("link", { name: /Abrir versão emitida/ }).click();
+  await expect(abrir).toBeVisible();
+  if (anterior) await expect(abrir).not.toHaveText(anterior);
+  await abrir.click();
   await expect(page).toHaveURL(/\/orcamento\/final\/\d+$/);
   const proposta = page.url();
   await expect(page.getByRole("region", { name: "Resposta do cliente" })).toHaveCount(0);
@@ -45,7 +51,6 @@ test("cliente pede ajuste e depois recusa pelo link; a equipe vê e registra", a
   await recusa.getByLabel("Seu nome").fill("Maria Cliente");
   await recusa.getByRole("button", { name: "Enviar resposta" }).click();
   await expect(resposta.getByText(/^Você informou que não vai seguir com a proposta em /)).toBeVisible();
-  await visitante.close();
 
   await page.goto(proposta);
   await expect(paraEquipe.getByText(/^Maria Cliente recusou a proposta pelo link em /)).toBeVisible();
@@ -53,4 +58,9 @@ test("cliente pede ajuste e depois recusa pelo link; a equipe vê e registra", a
   await paraEquipe.getByRole("button", { name: "Registrar como recusada" }).click();
   await expect(page.getByRole("main").getByText("Recusada", { exact: true }).first()).toBeVisible();
   await expect(paraEquipe.getByRole("button", { name: "Registrar como recusada" })).toHaveCount(0);
+
+  await cliente.reload();
+  await expect(resposta.getByText("A equipe encerrou esta proposta. Se mudar de ideia, fale com o responsável.")).toBeVisible();
+  await expect(resposta.getByRole("button", { name: "Aprovar proposta" })).toHaveCount(0);
+  await visitante.close();
 });

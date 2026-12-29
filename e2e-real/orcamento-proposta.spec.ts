@@ -10,7 +10,7 @@ import { ADMIN, clienteDoUsuario, entrarComo } from "./apoio";
  * Tudo pelos botões da tela. As RPCs de custos, de revisão e de emissão só
  * existem no banco; o modo simulado não prova que elas gravam.
  */
-test("orçamento de projeto vira proposta emitida, com o documento do cliente", async ({ page }) => {
+test("orçamento de projeto vira proposta emitida, com o documento do cliente", async ({ page, browser }) => {
   test.setTimeout(240_000);
   page.setDefaultTimeout(30_000);
   const sufixo = Date.now();
@@ -105,10 +105,49 @@ test("orçamento de projeto vira proposta emitida, com o documento do cliente", 
   // o documento é do cliente: custo, gross-up e lucro não aparecem
   await expect(folha).not.toContainText(/custo unit|gross-up|lucro/i);
 
-  // ---- 7. a lista de orçamentos mostra a fase e o valor da proposta emitida
+  // ---- 7. pelo link, sem login, o cliente pede ajuste; a proposta mostra e não muda de situação (0202)
+  await page.goto(`/orcamento/final/${versao.id}`);
+  await page.getByText("Link de aprovação do cliente:").click();
+  await page.getByRole("button", { name: "Criar link de aprovação" }).click();
+  const endereco = await page.getByLabel("Endereço do link de aprovação").inputValue();
+  const visitante = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const pagina = await visitante.newPage();
+  await pagina.goto(new URL(new URL(endereco).pathname, page.url()).href);
+  await pagina.getByText("Pedir um ajuste").click();
+  const ajuste = pagina.getByRole("form", { name: "Pedir um ajuste" });
+  await ajuste.getByLabel("Seu nome").fill("Cliente do roteiro");
+  await ajuste.getByLabel("O que precisa mudar?").fill("Entregar em março");
+  await ajuste.getByRole("button", { name: "Enviar pedido" }).click();
+  await expect(pagina.getByText(/^Pedido de ajuste enviado em /)).toBeVisible();
+  const { data: respostas, error: erroRespostas } = await banco
+    .from("orcamento_respostas_cliente")
+    .select("tipo, nome, mensagem")
+    .eq("orcamento_final_versao_id", versao.id);
+  expect(erroRespostas).toBeNull();
+  expect(respostas).toEqual([{ tipo: "ajuste", nome: "Cliente do roteiro", mensagem: "Entregar em março" }]);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Resposta do cliente" })).toContainText("Entregar em março");
+
+  // ---- 8. a lista de orçamentos mostra a fase e o valor da proposta emitida
   await page.goto("/orcamento/demandas");
   await page.getByLabel("Buscar orçamento, cliente ou projeto").fill(titulo);
   const linha = page.getByRole("row").filter({ hasText: titulo });
   await expect(linha).toContainText("Emitida");
   await expect(linha).toContainText("R$ 4.285,71");
+
+  // ---- 9. o cliente recusa; a equipe registra com um clique e o link deixa de aceitar aprovação
+  await pagina.getByText("Não vou seguir com a proposta").click();
+  const recusa = pagina.getByRole("form", { name: "Não vou seguir com a proposta" });
+  await recusa.getByLabel("Seu nome").fill("Cliente do roteiro");
+  await recusa.getByRole("button", { name: "Enviar resposta" }).click();
+  await expect(pagina.getByText(/^Você informou que não vai seguir com a proposta em /)).toBeVisible();
+  await page.goto(`/orcamento/final/${versao.id}`);
+  await page.getByRole("button", { name: "Registrar como recusada" }).click();
+  await expect(page.getByRole("button", { name: "Registrar como recusada" })).toHaveCount(0);
+  const { data: final } = await banco.from("orcamento_final_versoes").select("status").eq("id", versao.id).single();
+  expect(final).toEqual({ status: "recusado" });
+  await pagina.reload();
+  await expect(pagina.getByText("A equipe encerrou esta proposta. Se mudar de ideia, fale com o responsável.")).toBeVisible();
+  await expect(pagina.getByRole("button", { name: "Aprovar proposta" })).toHaveCount(0);
+  await visitante.close();
 });
