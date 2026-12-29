@@ -525,6 +525,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "O coordenador do projeto da verba (sem projeto, a Supervisão) dá a última das três aprovações com 'Aprovar pedido'.",
           "O pedido volta para quem pediu fazer a cotação: no quadro 'Cotação: 3 orçamentos', registra 3 orçamentos de fornecedores diferentes, cada um com o documento, e usa 'Enviar cotação ao financeiro'. Sem escolha, fica o de menor valor.",
           "Com a inteligência artificial ligada, escolha o documento e clique em 'Ler e preencher': o Kontrol preenche fornecedor, valor, prazo, validade e condições, e avisa se falta item, se a quantidade difere, se o frete é à parte ou se a soma não bate. Confira com o documento e corrija antes de registrar. Para o provedor vão o arquivo e a lista de itens do pedido (nome e quantidade).",
+          "Com dois ou mais orçamentos com documento, 'Comparar' lê cada um e põe os fornecedores lado a lado, item por item: valor, preço por unidade, menor preço, item que falta, quantidade ou produto diferente e frete. A leitura fica guardada no pedido e todos que veem o pedido veem a tabela. Ela ajuda a conferir; quem escolhe o orçamento continua sendo a pessoa.",
           "O financeiro confere a cotação e usa 'Liberar a compra'; pode trocar o escolhido, com justificativa, ou usar 'Devolver a cotação' para quem pediu corrigir (as três aprovações continuam valendo). Liberar cria a compra.",
           "O financeiro faz a compra com o fornecedor ou com a instituição, fora do sistema, e registra no pedido com 'Registrar compra feita'. Quando o material chega, 'Registrar chegada'; serviço pede 'Confirmar entrega (serviço prestado)'.",
           "O pagamento vem depois da entrega: quem paga anexa a nota fiscal e conclui a compra.",
@@ -1190,6 +1191,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         itens: [
           "O símbolo colorido de brilho marca todo botão, título e resultado que passa pela inteligência artificial.",
           "Ler orçamento do fornecedor: no pedido, em 'Cotação: 3 orçamentos', botão 'Ler e preencher'.",
+          "Comparar os orçamentos item por item: no mesmo quadro, com dois ou mais orçamentos com documento, botão 'Comparar'.",
           "Cadastrar insumo por foto ou descrição: em Cadastros → Insumos, 'Novo insumo', e em 'Cadastrar insumo', no item novo do pedido.",
           "Redigir textos do termo de referência: na ficha do insumo, botão 'Redigir textos'.",
           "Pedir em texto livre: em 'Novo pedido', botão 'Montar itens'.",

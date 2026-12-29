@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   anexarDocumentoOrcamento,
   escolherOrcamento,
@@ -33,6 +34,7 @@ export function PedidoOrcamentos({
   fluxoNovo = false,
   podeEscolherNaAprovacao = false,
   podeLerComIa = false,
+  comparacao,
 }: {
   pedidoId: number;
   status: string;
@@ -48,6 +50,8 @@ export function PedidoOrcamentos({
   podeEscolherNaAprovacao?: boolean;
   /** a leitura por IA está ligada em Configurações e a pessoa pode usá-la */
   podeLerComIa?: boolean;
+  /** quadro da comparação item por item, abaixo da lista */
+  comparacao?: ReactNode;
 }) {
   if (orcamentos == null) {
     return (
@@ -204,6 +208,8 @@ export function PedidoOrcamentos({
           })}
         </ul>
       )}
+
+      {comparacao}
 
       {podeGerir && aberto && (
         <FormComMensagem

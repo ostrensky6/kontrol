@@ -126,7 +126,7 @@ export default async function ConfiguracoesPage({
                 Cada consulta à IA conta aqui, inclusive as que falharam e os testes de chave. O gasto é estimado pelo preço
                 do modelo e pelo dólar informado acima; vale a fatura do provedor.
               </p>
-              <p>O Kontrol não guarda o conteúdo enviado nem a resposta.</p>
+              <p>O Kontrol não guarda o conteúdo enviado nem a resposta. A exceção é a leitura dos documentos do pedido, que fica no próprio pedido para a comparação.</p>
             </HelpTip>
           </div>
           <form action="/governanca/configuracoes" method="get" className="flex items-center gap-2">

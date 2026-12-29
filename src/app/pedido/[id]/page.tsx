@@ -517,6 +517,7 @@ export default async function PedidoInternoDetalhe({
             fornecedores={fornecedores}
             anexoRowsBase={anexoRowsBase}
             aguardandoChegada={aguardandoChegada}
+            linhas={linhas}
           />
 
           <PedidoResumo

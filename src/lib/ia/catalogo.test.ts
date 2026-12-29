@@ -57,8 +57,8 @@ describe("chave colada", () => {
   });
 });
 
-describe("o app e a migration 0197 falam das mesmas coisas", () => {
-  const sql = readFileSync("supabase/migrations/0197_configuracoes_ia.sql", "utf8");
+describe("o app e as migrations 0197 e 0199 falam das mesmas coisas", () => {
+  const sql = ["0197_configuracoes_ia", "0199_novas_funcoes_ia"].map((nome) => readFileSync(`supabase/migrations/${nome}.sql`, "utf8")).join("\n");
 
   it("motores, modelos iniciais e funções", () => {
     for (const provedor of PROVEDORES) {

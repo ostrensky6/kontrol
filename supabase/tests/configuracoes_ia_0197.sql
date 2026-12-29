@@ -35,7 +35,7 @@ begin
   if not exists (select 1 from public.ia_configuracao where id = 1 and not ligada and provedor = 'deepseek')
      or exists (select 1 from public.ia_provedores where segredo_id is not null)
      or (select count(*) from public.ia_provedores) <> 3
-     or (select count(*) from public.ia_funcoes) <> 5 then
+     or (select count(*) from public.ia_funcoes) <> 12 then
     raise exception '0197: estado inicial divergente';
   end if;
   if exists (select 1 from public.permissoes_categorias where permissoes ->> 'ia.usar' = 'true') then
