@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, Camera, Keyboard, Loader2, ScanLine } from "lucide-react";
 
 import { HelpTip } from "@/components/common/HelpTip";
+import { LerRotuloComIa } from "@/components/estoque/LerRotuloComIa";
 import {
   Dialog,
   DialogContent,
@@ -193,6 +194,12 @@ export function ScannerRecebimentoCompra({
           return;
         }
         setOperacaoId(crypto.randomUUID());
+        // a próxima entrega é outro lote: nada desta pode sobrar no formulário
+        setCodigoLote("");
+        setValidade("");
+        setCodigoScanner("");
+        setResultadoScanner(null);
+        setAplicacaoMessage(null);
         pararCamera();
         setAberto(false);
         router.refresh();
@@ -364,6 +371,7 @@ export function ScannerRecebimentoCompra({
           <input type="hidden" name="item_id" value={item.id} />
           <input type="hidden" name="pedido_id" value={item.pedidoId} />
           <input type="hidden" name="operacao_id" value={operacaoId} />
+          <LerRotuloComIa insumoId={item.insumoId} />
           <div className="col-span-1">
             <label htmlFor={`${uid}-quantidade`} className="block text-xs font-medium text-muted-foreground">
               {item.emFrascos ? `${nomeEmbalagemMaiusculo(item.tipoEmbalagem)} que chegaram` : "Quantidade"}

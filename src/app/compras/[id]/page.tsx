@@ -11,6 +11,8 @@ import { PedidoAcoes } from "@/components/compras/PedidoAcoes";
 import { FormComMensagem } from "@/components/pedido/FormComMensagem";
 import { SubmitButton } from "@/components/common/SubmitButton";
 import { ScannerRecebimentoCompra } from "@/components/compras/ScannerRecebimentoCompra";
+import { LeituraDeRotulo } from "@/components/estoque/LerRotuloComIa";
+import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { HelpTip } from "@/components/common/HelpTip";
 import { listarEventos } from "@/lib/actions/eventos";
@@ -31,6 +33,8 @@ import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export const dynamic = "force-dynamic";
+// ler o rótulo pela IA pode levar quase um minuto
+export const maxDuration = 60;
 
 const STATUS: Record<string, string> = {
   solicitado: "Solicitado",
@@ -171,6 +175,7 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
     pedido.data_prevista_entrega != null &&
     pedido.data_prevista_entrega < hoje;
   const recebivel = compraAceitaChegada(pedido.status) && podeReceber;
+  const podeLerRotulo = recebivel && (await funcaoIaDisponivel("ler_rotulo"));
   const forn = (pedido.fornecedores as { nome: string | null } | null)?.nome;
   const total = (itens ?? []).reduce(
     (a, it) => a + Number(it.quantidade) * Number(it.custo_unitario_estimado ?? 0),
@@ -472,24 +477,26 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
                             </FormComMensagem>
                           )}
                           {recebivel && Number(it.quantidade_recebida ?? 0) < Number(it.quantidade) && (
-                            <ScannerRecebimentoCompra
-                              item={{
-                                id: it.id,
-                                pedidoId,
-                                quantidade: Number(it.quantidade),
-                                quantidadeRecebida: Number(it.quantidade_recebida ?? 0),
-                                insumoId: it.insumo_id,
-                                insumoDescricao: ins?.especificacao ?? null,
-                                unidade: ins?.unidade ?? null,
-                                emFrascos: emFrascos(it),
-                                conteudoEmbalagem: it.conteudo_embalagem == null ? null : Number(it.conteudo_embalagem),
-                                tipoEmbalagem: ins?.tipo_embalagem ?? null,
-                              }}
-                              locais={((locais ?? []) as { id: number; nome: string | null }[]).map((local) => ({
-                                id: Number(local.id),
-                                nome: local.nome ?? `Local #${local.id}`,
-                              }))}
-                            />
+                            <LeituraDeRotulo ligada={podeLerRotulo}>
+                              <ScannerRecebimentoCompra
+                                item={{
+                                  id: it.id,
+                                  pedidoId,
+                                  quantidade: Number(it.quantidade),
+                                  quantidadeRecebida: Number(it.quantidade_recebida ?? 0),
+                                  insumoId: it.insumo_id,
+                                  insumoDescricao: ins?.especificacao ?? null,
+                                  unidade: ins?.unidade ?? null,
+                                  emFrascos: emFrascos(it),
+                                  conteudoEmbalagem: it.conteudo_embalagem == null ? null : Number(it.conteudo_embalagem),
+                                  tipoEmbalagem: ins?.tipo_embalagem ?? null,
+                                }}
+                                locais={((locais ?? []) as { id: number; nome: string | null }[]).map((local) => ({
+                                  id: Number(local.id),
+                                  nome: local.nome ?? `Local #${local.id}`,
+                                }))}
+                              />
+                            </LeituraDeRotulo>
                           )}
                         </TableCell>
                       )}

@@ -13,3 +13,11 @@ export async function ligarIa(page: Page) {
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByText("Salvo. Motor em uso: DeepSeek.")).toBeVisible();
 }
+
+/** Liga ou desliga uma função em Configurações, pelo nome dela. */
+export async function mudarFuncaoIa(page: Page, funcao: string, ligar: boolean) {
+  await page.goto("/governanca/configuracoes");
+  await page.getByLabel(`${funcao}: ligada`).setChecked(ligar);
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByText("Salvo. Motor em uso: DeepSeek.")).toBeVisible();
+}

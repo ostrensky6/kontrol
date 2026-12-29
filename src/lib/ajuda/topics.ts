@@ -334,6 +334,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         titulo: "Chegada de lote (Registrar chegada)",
         itens: [
           "Na linha do insumo, clique em 'Registrar chegada' e informe quantidade, validade e o número do lote do fabricante.",
+          "Com a inteligência artificial ligada, tire uma foto do rótulo e clique em 'Ler rótulo': o Kontrol preenche o código do lote e a validade, e avisa se o código do fabricante ou o conteúdo não bate com o cadastro. Rótulo só com mês e ano vale até o último dia do mês. Confira com o rótulo antes de confirmar. Vale também para a chegada de compras.",
           "O número do lote também pode ser informado no cadastro do insumo (Cadastros → Insumos → Lotes em estoque → 'Registrar chegada').",
           "O lote entra disponível na hora. Material com validade vencida não entra.",
         ],
@@ -1190,6 +1191,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "O símbolo colorido de brilho marca todo botão, título e resultado que passa pela inteligência artificial.",
           "Ler orçamento do fornecedor: no pedido, em 'Cotação: 3 orçamentos', botão 'Ler e preencher'.",
           "Comparar os orçamentos item por item: no mesmo quadro, com dois ou mais orçamentos com documento, botão 'Comparar'.",
+          "Ler o rótulo na chegada do material: em 'Registrar chegada' (Recebimento, pedido, compra e Saldo e lotes), botão 'Ler rótulo'.",
           "Cadastrar insumo por foto ou descrição: em Cadastros → Insumos, 'Novo insumo', e em 'Cadastrar insumo', no item novo do pedido.",
           "Redigir textos do termo de referência: na ficha do insumo, botão 'Redigir textos'.",
           "Pedir em texto livre: em 'Novo pedido', botão 'Montar itens'.",
