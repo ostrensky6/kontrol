@@ -93,7 +93,7 @@ const validade: Responder = async (supabase, { termo, ate }, hoje) => {
     .map((lote) => ({ lote, insumo: um(lote.insumos), data: validadeDoLote(lote) }))
     .filter((linha): linha is typeof linha & { data: string } => linha.data !== null && linha.data <= limite);
   const { achados, exato } = procurar(noPrazo, termo, ({ insumo }) => textosDoInsumo(insumo));
-  if (!achados.length) return naoAchei(titulo, "Nenhum lote com saldo vence até essa data.", mais);
+  if (!achados.length) return naoAchei(titulo, `Nenhum lote${termo ? ` de “${termo}”` : ""} com saldo vence até essa data.`, mais);
   achados.sort((a, b) => a.data.localeCompare(b.data));
   const vencidos = achados.filter(({ data }) => data < hoje).length;
   const aVencer = achados.length - vencidos;

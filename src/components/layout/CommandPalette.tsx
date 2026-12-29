@@ -70,11 +70,11 @@ export function CommandPalette({ groups }: { groups: NavGroup[] }) {
     );
   }
 
-  /** Enter pergunta quando a frase termina em "?" ou quando a busca não achou nada. */
+  /** Enter pergunta quando a frase termina em "?" ou quando não há tela achada à vista. */
   function aoTeclar(e: React.KeyboardEvent<HTMLElement>) {
     if (e.key !== "Enter" || e.nativeEvent.isComposing || !comPerguntas || !busca.trim() || resposta?.fase === "lendo") return;
     if (!(e.target instanceof HTMLInputElement)) return;
-    const achou = e.currentTarget.querySelector("[cmdk-item]");
+    const achou = !resposta && e.currentTarget.querySelector("[cmdk-item]");
     if (achou && !busca.trim().endsWith("?")) return;
     e.preventDefault();
     void perguntar(busca);
