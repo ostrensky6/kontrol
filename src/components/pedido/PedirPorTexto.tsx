@@ -3,6 +3,7 @@
 import { useId, useRef, useState, useTransition } from "react";
 
 import { BotaoIa } from "@/components/ia/BotaoIa";
+import { IconeIa } from "@/components/ia/IconeIa";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { lerPedidoComIa } from "@/lib/actions/ia-pedido";
@@ -70,8 +71,11 @@ export function PedirPorTexto({
         {resultado && "erro" in resultado && <p className="font-medium text-danger-strong">{resultado.erro}</p>}
         {resultado && "itens" in resultado && (
           <div className="grid gap-1 rounded-md bg-muted/50 px-3 py-2">
-            <p className="font-medium">
-              {resultado.itens.length === 1 ? "Adicionei 1 item à lista." : `Adicionei ${resultado.itens.length} itens à lista.`} Confira antes de enviar.
+            <p className="flex items-start gap-1.5 font-medium">
+              <IconeIa className="mt-px size-3.5 shrink-0" />
+              <span>
+                {resultado.itens.length === 1 ? "Adicionei 1 item à lista." : `Adicionei ${resultado.itens.length} itens à lista.`} Confira antes de enviar.
+              </span>
             </p>
             <ul className="grid list-disc gap-0.5 pl-4">
               {resultado.itens.map(({ trecho, campos, avisos }, indice) => (

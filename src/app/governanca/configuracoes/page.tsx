@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { HelpTip } from "@/components/common/HelpTip";
 import { ConfiguracaoIa, type ConfiguracaoNaTela } from "@/components/governanca/ConfiguracaoIa";
+import { IconeIa } from "@/components/ia/IconeIa";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHead } from "@/components/ui/table";
@@ -116,6 +117,7 @@ export default async function ConfiguracoesPage({
       <section aria-labelledby="uso-ia" className="rounded-lg border border-border bg-card p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-1">
+            <IconeIa className="size-4 shrink-0" />
             <h2 id="uso-ia" className="text-sm font-semibold">
               Uso e gasto
             </h2>

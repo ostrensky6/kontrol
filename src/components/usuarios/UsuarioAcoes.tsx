@@ -39,6 +39,7 @@ import { PERMISSOES, PAPEIS, normalizePermissions } from "@/lib/auth/permissions
 import type { FormState } from "@/lib/actions/cadastros";
 import { AssinaturaUsuarioForm } from "./AssinaturaUsuarioForm";
 import { HelpTip } from "@/components/common/HelpTip";
+import { IconeIa } from "@/components/ia/IconeIa";
 import type { UsuarioRow } from "./UsuariosTable";
 import { enviarSemReset, formularioSemPerda } from "@/lib/formulario-sem-perda";
 import { SenhaProvisoriaGerada } from "./SenhaProvisoriaGerada";
@@ -209,7 +210,10 @@ function EditarDialog({
                             className="mt-0.5"
                           />
                           <span>
-                            <span className="block font-semibold text-foreground">{permissao.label}</span>
+                            <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                              {permissao.key === "ia.usar" && <IconeIa className="size-3.5 shrink-0" />}
+                              {permissao.label}
+                            </span>
                             <span className="block leading-4 text-muted-foreground">{permissao.descricao}</span>
                           </span>
                         </label>

@@ -1188,6 +1188,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
       {
         titulo: "Onde a inteligência artificial aparece",
         itens: [
+          "O símbolo colorido de brilho marca todo botão, título e resultado que passa pela inteligência artificial.",
           "Ler orçamento do fornecedor: no pedido, em 'Cotação: 3 orçamentos', botão 'Ler e preencher'.",
           "Cadastrar insumo por foto ou descrição: em Cadastros → Insumos, 'Novo insumo', e em 'Cadastrar insumo', no item novo do pedido.",
           "Redigir textos do termo de referência: na ficha do insumo, botão 'Redigir textos'.",

@@ -7,6 +7,12 @@ const CHAVE = "sk-inventada-para-teste-0000AB12";
 test("Configurações: cola a chave, testa, liga, troca de motor e vê o uso", async ({ page }) => {
   await page.goto("/governanca/configuracoes");
   await expect(page.getByRole("heading", { level: 1, name: "Configurações" })).toBeVisible();
+  // símbolo da IA colorido (pedido de 29/12): título, uso e botão de teste, cada um com o seu gradiente
+  const simbolos = page.locator("svg[data-icone-ia]");
+  await expect(simbolos).toHaveCount(3);
+  const tracos = await simbolos.evaluateAll((svgs) => svgs.map((svg) => getComputedStyle(svg).stroke));
+  expect(new Set(tracos).size).toBe(3);
+  for (const traco of tracos) expect(traco).toMatch(/^url\(/);
   const deepseek = page.getByRole("row", { name: /DeepSeek/ }).first();
   await expect(deepseek).toContainText("Sem chave");
   await expect(deepseek.getByRole("button", { name: "Testar DeepSeek" })).toBeDisabled();
