@@ -14,7 +14,13 @@ import { montarVisaoInterna } from "@/lib/orcamento/visao-interna";
 import { temPermissao } from "@/lib/auth/permissao-efetiva";
 import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import { podeOrcamento } from "@/lib/orcamento/governanca";
-import { padroesDeParametrosGlobais, resolverParametrosProposta } from "@/lib/orcamento/parametros-proposta";
+import {
+  avisoPercentuaisZerados,
+  padroesDeParametrosGlobais,
+  percentuaisZerados,
+  resolverParametrosProposta,
+} from "@/lib/orcamento/parametros-proposta";
+import { analisesComCustoIncompleto, mensagemCustoIncompleto } from "@/lib/orcamento/proveniencia-custo";
 import {
   montarEtapasProposta,
   ORDEM_ETAPAS,
@@ -97,7 +103,7 @@ export default async function DemandaDetalhe({
       leitura.de("projetos", supabase.from("projetos").select("id, nome").order("nome")),
       leitura.de("orçamentos de laboratório", supabase
         .from("orcamentos")
-        .select("id, status, data_orcamento, orcamento_itens(id, codigo_analise, n_amostras, custo_unitario, preco_unitario)")
+        .select("id, status, data_orcamento, custo_snapshot, orcamento_itens(id, codigo_analise, n_amostras, custo_unitario, preco_unitario, valor_snapshot)")
         .eq("demanda_id", demandaId)
         .order("id")),
       leitura.de("orçamentos de projeto", supabase
@@ -260,9 +266,10 @@ export default async function DemandaDetalhe({
   // DC8: sem a permissão de pessoal, os valores de PE da visão interna aparecem como XXX.
   const podeVerPessoal = podePessoalOrcamento || podeSalarioTecnicos;
   // Dados completos só são cobrados aqui, na emissão (dono, 28/09).
-  const podeEmitir = orcamentoFinal.pronto && !temCustoZeroSemJustificativa && completudeDemanda.completa;
-  // Σ% = 0 (ex.: "Apenas análises", sem módulo de projeto para guardar parâmetros).
-  const semParametros = orcamentoFinal.somaPercentual <= 0;
+  // Mesma conferência do servidor, para o aviso aparecer antes do último botão.
+  const analisesIncompletas = itensLaboratorioFlat.length > 0 ? analisesComCustoIncompleto(orcamentosAnalises) : [];
+  const podeEmitir =
+    orcamentoFinal.pronto && !temCustoZeroSemJustificativa && completudeDemanda.completa && analisesIncompletas.length === 0;
   const versaoEmitidaVigente = (versoesFinais ?? []).find((v) => v.status === "emitido");
 
   // --- Idempotência/UI dos módulos (Fase 5) ---
@@ -452,7 +459,10 @@ export default async function DemandaDetalhe({
           demandaId={demandaId}
           operacaoEmissaoId={operacaoEmissaoId}
           podeEmitir={podeEmitir}
-          semParametros={semParametros}
+          percentuaisZerados={percentuaisZerados(parametrosProposta.rates)}
+          avisoZerados={avisoPercentuaisZerados(parametrosProposta.rates)}
+          custoIncompleto={analisesIncompletas.length > 0 ? mensagemCustoIncompleto(analisesIncompletas) : null}
+          hrefLaboratorio={`/orcamento/${orcamentosAnalises.at(-1)?.id ?? ""}`}
           demanda={demanda}
           versaoReformulada={versaoReformulada}
           temCustoZeroSemJustificativa={temCustoZeroSemJustificativa}

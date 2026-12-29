@@ -94,3 +94,20 @@ export function resolverParametrosProposta(args: {
   }
   return { origem: "padrao", rates: { ...padroes } };
 }
+
+/** Imposto ou lucro em 0% costuma ser esquecimento: a emissão pede confirmação de cada um. */
+export type PercentualZerado = "imposto" | "lucro";
+
+export function percentuaisZerados(rates: RatesProposta): PercentualZerado[] {
+  const zerados: PercentualZerado[] = [];
+  if (!(num(rates.impostos_legacy) > 0)) zerados.push("imposto");
+  if (!(num(rates.lucro) > 0)) zerados.push("lucro");
+  return zerados;
+}
+
+export function avisoPercentuaisZerados(rates: RatesProposta): string | null {
+  const zerados = percentuaisZerados(rates);
+  if (zerados.length === 0) return null;
+  if (zerados.length === 2) return "Imposto e lucro estão em 0%.";
+  return zerados[0] === "imposto" ? "Imposto está em 0%." : "Lucro está em 0%.";
+}

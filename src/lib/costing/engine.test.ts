@@ -7,6 +7,7 @@ import {
   horasBancadaPorAmostra,
   insumosSelecionados,
   insumosSemCusto,
+  insumosSemVinculo,
   reagentesPorAmostra,
   reagentesTotal,
   calcularAnalise,
@@ -150,6 +151,14 @@ describe("insumosSelecionados", () => {
       ins({ especificacao_insumo: "zero", custo_unitario: 0 }),
       ins({ especificacao_insumo: "naoUsado", custo_unitario: null, quantidade_por_amostra: 0 }),
     ])).toEqual(["semPreco", "zero"]);
+  });
+
+  it("separa os insumos da receita que não estão ligados ao cadastro", () => {
+    expect(insumosSemVinculo([
+      ins({ especificacao_insumo: "ligadoSemPreco", custo_unitario: null, insumo_id: 9 }),
+      ins({ especificacao_insumo: "solto", custo_unitario: null, insumo_id: null }),
+      ins({ especificacao_insumo: "soltoNaoUsado", custo_unitario: null, insumo_id: null, quantidade_por_amostra: 0 }),
+    ])).toEqual(["solto"]);
   });
 
   it("respeita a escolha explícita do grupo", () => {
