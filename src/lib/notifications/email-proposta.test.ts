@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const sendMail = vi.fn();
 const verify = vi.fn();
@@ -11,8 +11,11 @@ const env = (valores: Record<string, string>) => valores as unknown as NodeJS.Pr
 const conta = contaDaProposta(env({ PROPOSTA_SMTP_USER: " propostas@empresa.com ", PROPOSTA_SMTP_PASS: "abcd efgh ijkl mnop" }))!;
 
 beforeEach(() => {
+  // a CI liga o modo de teste para tudo; aqui o envio de verdade é o que se confere
+  vi.stubEnv("PLAYWRIGHT_MOCK_SUPABASE", "");
   for (const mock of [sendMail, verify, createTransport]) mock.mockClear();
 });
+afterEach(() => vi.unstubAllEnvs());
 
 describe("conta que envia a proposta", () => {
   it("lê o endereço e a senha de app, com os espaços que o Google mostra", () => {
@@ -47,6 +50,12 @@ describe("envio", () => {
     expect(envio.text).toContain("https://kontrol.exemplo/aprovar/abc");
     expect(envio.text).not.toContain("[link da proposta]");
     expect(envio.html).toContain('href="https://kontrol.exemplo/aprovar/abc"');
+  });
+  it("no modo de teste nada sai para o cliente", async () => {
+    vi.stubEnv("PLAYWRIGHT_MOCK_SUPABASE", "1");
+    await conferirContaDaProposta(conta);
+    await enviarEmailDaProposta(conta, { para: "cliente@cliente.com", empresa: "E", mensagem: { assunto: "a", corpo: "b" }, link: "https://x" });
+    expect(createTransport).not.toHaveBeenCalled();
   });
   it("texto digitado não vira código no e-mail", () => {
     expect(htmlDaMensagem("a <b>&\nc", "https://x")).toContain("a &lt;b&gt;&amp;<br>c");
