@@ -23,6 +23,8 @@ test("orçamento de projeto vira proposta emitida, com o documento do cliente", 
   await page.goto("/orcamento/demandas/nova");
   await page.getByLabel(/^Título/).fill(titulo);
   await page.getByRole("radiogroup", { name: "Modalidade" }).getByText("Projeto sem análises", { exact: true }).click();
+  // em nome de quem a proposta sai: sem a empresa escolhida a emissão não libera (auditoria de 30/12)
+  await page.getByLabel(/^Empresa emissora/).selectOption({ label: "GIA / UFPR" });
   await page.getByLabel("Nome do cliente").fill(cliente);
   await page.getByLabel(/^Descrição do orçamento/).fill("Levantamento de campo do roteiro automático.");
   await page.getByRole("button", { name: "Criar orçamento" }).click();
@@ -33,11 +35,11 @@ test("orçamento de projeto vira proposta emitida, com o documento do cliente", 
   const banco = await clienteDoUsuario(ADMIN);
   const { data: demanda, error: erroDemanda } = await banco
     .from("demandas_propostas")
-    .select("id, titulo, modalidade, cliente_nome")
+    .select("id, titulo, modalidade, cliente_nome, instituicao")
     .eq("id", demandaId)
     .single();
   expect(erroDemanda).toBeNull();
-  expect(demanda).toMatchObject({ titulo, modalidade: "projeto", cliente_nome: cliente });
+  expect(demanda).toMatchObject({ titulo, modalidade: "projeto", cliente_nome: cliente, instituicao: "GIA / UFPR" });
 
   // ---- 2. custos do projeto: uma linha de serviço de terceiros (2 x R$ 1.500,00)
   await page.getByRole("link", { name: /^3\. Custos do projeto/ }).click();
