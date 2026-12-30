@@ -217,7 +217,7 @@ export default async function ComprasPage({
               </Link>
             </div>
             <PrazoReposicao className="mt-1" />
-            <ul className="mt-2 space-y-1 text-xs text-warning-strong">
+            <ul className="mt-2 max-w-2xl space-y-1 text-xs text-warning-strong">
               {sugestoes.map((s, i) => (
                 <li key={i} className="flex justify-between gap-4">
                   <span className="truncate">

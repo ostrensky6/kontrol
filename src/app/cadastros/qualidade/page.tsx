@@ -190,7 +190,7 @@ function Painel({ id, titulo, vazio, ajuda, children }: { id: string; titulo: st
 function Tabela({ cabecalhos, linhas }: { cabecalhos: string[]; linhas: ReactNode[][] }) {
   return (
     <div className="mt-3 overflow-x-auto rounded-lg border border-border">
-      <Table><TableHeader className="bg-muted/60"><TableRow className="hover:bg-transparent">{cabecalhos.map((cabecalho) => <TableHead key={cabecalho}>{cabecalho}</TableHead>)}</TableRow></TableHeader><TableBody>{linhas.map((linha, index) => <TableRow key={index}>{linha.map((celula, coluna) => <TableCell key={coluna}>{celula}</TableCell>)}</TableRow>)}</TableBody></Table>
+      <Table cartaoNoCelular><TableHeader className="bg-muted/60"><TableRow className="hover:bg-transparent">{cabecalhos.map((cabecalho) => <TableHead key={cabecalho}>{cabecalho}</TableHead>)}</TableRow></TableHeader><TableBody>{linhas.map((linha, index) => <TableRow key={index}>{linha.map((celula, coluna) => <TableCell key={coluna} data-label={cabecalhos[coluna]}>{celula}</TableCell>)}</TableRow>)}</TableBody></Table>
     </div>
   );
 }

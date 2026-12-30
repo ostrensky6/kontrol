@@ -4,12 +4,12 @@ import { Copy } from "lucide-react";
 import { CLASSE_BOTAO_ICONE, IconeAcao } from "@/components/common/IconeAcao";
 import { HelpTip } from "@/components/common/HelpTip";
 import { formatDate, formatDateTime } from "@/lib/formatters";
-import { MODALIDADES, ROTULO_PRIORIDADE, type DemandaDetalhe } from "@/lib/orcamento/demanda-detalhe";
+import { ROTULO_PRIORIDADE, type DemandaDetalhe } from "@/lib/orcamento/demanda-detalhe";
+import { nomeModalidade } from "@/lib/orcamento/orcamento-economico";
 import type { avaliarCompletudeDemanda } from "@/lib/orcamento/demanda-completude";
 
 type Props = {
   demanda: DemandaDetalhe;
-  modalidadeCanonica: "analises" | "projeto_com_analises" | "projeto";
   completudeDemanda: ReturnType<typeof avaliarCompletudeDemanda>;
   /** a mesma situação que a lista de orçamentos mostra */
   fase: string;
@@ -18,7 +18,6 @@ type Props = {
 /** Cabeçalho compacto do orçamento: título, cliente e situação. */
 export function DemandaCabecalho({
   demanda,
-  modalidadeCanonica,
   completudeDemanda,
   fase,
 }: Props) {
@@ -32,7 +31,7 @@ export function DemandaCabecalho({
         <p className="mt-0.5 text-sm text-muted-foreground">
           {[
             demanda.cliente_nome || "Cliente não informado",
-            MODALIDADES[modalidadeCanonica] ?? MODALIDADES[demanda.modalidade] ?? demanda.modalidade,
+            nomeModalidade(demanda.modalidade),
             demanda.data_solicitacao ? `solicitado em ${formatDate(demanda.data_solicitacao)}` : null,
             demanda.prazo_esperado ? `prazo ${formatDate(demanda.prazo_esperado)}` : null,
             demanda.responsavel_interno ? `resp. ${demanda.responsavel_interno}` : null,

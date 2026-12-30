@@ -2,6 +2,11 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import { dispatchPendingNotificationEmails } from "@/lib/notifications/email";
 import { gerarResumoSemanal, type ClienteResumo } from "@/lib/notifications/resumo-semanal";
+import { registrarErro } from "@/lib/monitoramento/erros";
+
+const ROTA = "/api/cron/reposicao-suprimentos";
+
+const mensagemDe = (erro: unknown) => (erro instanceof Error ? erro.message : "falha");
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,23 +36,34 @@ export async function GET(request: Request) {
     },
   });
 
-  const { data, error } = await supabase.rpc("gerar_reposicao_automatica");
+  // As três partes são independentes: a falha de uma fica em Erros do app e não
+  // impede as outras (antes, reposição com erro deixava o dia sem nenhum e-mail).
+  const falhas: string[] = [];
+  const registrarFalha = async (parte: string, mensagem: string) => {
+    falhas.push(mensagem);
+    await registrarErro({ origem: "servidor", rota: ROTA, mensagem: `${parte}: ${mensagem}` });
+  };
 
-  if (error) {
-    return Response.json({ ok: false, error: error.message }, { status: 500 });
-  }
+  const { data, error } = await supabase.rpc("gerar_reposicao_automatica");
+  if (error) await registrarFalha("Reposição automática", error.message);
 
   // Segunda-feira: resumo da semana para Coordenador ou acima (vai junto no e-mail abaixo).
   let resumoSemanal: { gerado: boolean; motivo?: string };
   try {
     resumoSemanal = await gerarResumoSemanal(supabase as unknown as ClienteResumo);
   } catch (erro) {
-    resumoSemanal = { gerado: false, motivo: erro instanceof Error ? erro.message : "falha" };
+    resumoSemanal = { gerado: false, motivo: mensagemDe(erro) };
+    await registrarFalha("Resumo da semana", mensagemDe(erro));
   }
 
-  const email = await dispatchPendingNotificationEmails(
-    supabase as unknown as Parameters<typeof dispatchPendingNotificationEmails>[0],
-  );
+  let email: Awaited<ReturnType<typeof dispatchPendingNotificationEmails>> | null = null;
+  try {
+    email = await dispatchPendingNotificationEmails(
+      supabase as unknown as Parameters<typeof dispatchPendingNotificationEmails>[0],
+    );
+  } catch (erro) {
+    await registrarFalha("Envio de e-mails", mensagemDe(erro));
+  }
 
   revalidatePath("/");
   revalidatePath("/suprimentos");
@@ -56,12 +72,16 @@ export async function GET(request: Request) {
   revalidatePath("/estoque/situacao");
   revalidatePath("/notificacoes");
 
-  return Response.json({
-    ok: true,
-    job: "reposicao-suprimentos",
-    executed_at: new Date().toISOString(),
-    result: data ?? null,
-    resumo_semanal: resumoSemanal,
-    email,
-  });
+  return Response.json(
+    {
+      ok: falhas.length === 0,
+      ...(falhas.length > 0 ? { error: falhas.join("; ") } : {}),
+      job: "reposicao-suprimentos",
+      executed_at: new Date().toISOString(),
+      result: data ?? null,
+      resumo_semanal: resumoSemanal,
+      email,
+    },
+    { status: falhas.length === 0 ? 200 : 500 },
+  );
 }

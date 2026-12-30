@@ -161,7 +161,8 @@ export function LinhaDoTempo({ projetos, hoje }: { projetos: ProjetoNaLinhaDoTem
                 return (
                   <div key={m.pos} className={`absolute top-0 ${alinhar}`} style={{ left: `${m.pos}%` }}>
                     <div className={`h-1.5 w-px bg-muted-foreground ${i === 0 ? "" : m.pos > 92 ? "ml-auto" : "mx-auto"}`} />
-                    <span className="block whitespace-nowrap text-xs text-muted-foreground">{m.rotulo}</span>
+                    {/* no celular, um mês sim e outro não: todos juntos se encostavam */}
+                    <span className={`block whitespace-nowrap text-xs text-muted-foreground ${i % 2 === 1 ? "max-sm:invisible" : ""}`}>{m.rotulo}</span>
                   </div>
                 );
               })}

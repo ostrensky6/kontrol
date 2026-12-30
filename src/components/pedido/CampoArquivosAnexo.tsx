@@ -16,6 +16,7 @@ export function CampoArquivosAnexo({
   label,
   multiple = false,
   somaNoFormulario = false,
+  aceitaLink = true,
   className,
 }: {
   id: string;
@@ -24,6 +25,8 @@ export function CampoArquivosAnexo({
   multiple?: boolean;
   /** o formulário tem mais de um campo de arquivo: o limite vale para a soma */
   somaNoFormulario?: boolean;
+  /** o formulário também aceita um link no lugar do arquivo */
+  aceitaLink?: boolean;
   className?: string;
 }) {
   const [erro, setErro] = useState<string | null>(null);
@@ -44,7 +47,7 @@ export function CampoArquivosAnexo({
       campo.form?.querySelectorAll<HTMLInputElement>("input[type=file][data-anexo-pedido]") ?? [campo],
     );
     const arquivos = campos.flatMap((c) => Array.from(c.files ?? []));
-    const motivo = motivoArquivosRecusados(arquivos);
+    const motivo = motivoArquivosRecusados(arquivos, { aceitaLink });
     for (const c of campos) {
       if (c === campo) continue;
       c.setCustomValidity("");

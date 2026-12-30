@@ -832,7 +832,8 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
       {
         titulo: "Boas práticas",
         itens: [
-          "Confira os totais por rubrica antes de concluir a revisão: custos revisados não voltam para edição nesta versão.",
+          "Confira os totais por rubrica antes de concluir a revisão: ela trava a edição. Para mudar depois, use \"Reabrir revisão\".",
+          "Em \"Anexos\", guarde as cotações e os documentos que explicam os custos. São internos: não entram na proposta do cliente.",
           "Nas viagens, salvar as entradas recalcula as quantidades automáticas e substitui ajustes manuais dessas linhas.",
         ],
       },

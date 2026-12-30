@@ -41,6 +41,7 @@ import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { modalidadeExigeProjeto } from "@/lib/orcamento/orcamento-economico";
+import { cn } from "@/lib/utils";
 import { quantos } from "@/lib/plural";
 
 export const dynamic = "force-dynamic";
@@ -348,26 +349,25 @@ export default async function OrcamentoDetalhe({
           </div>
 
           {/* Dados comerciais vêm do orçamento (demanda); editar pelo botão do topo. */}
-          {/* 3 colunas (4 em telas muito largas); os dois campos longos ocupam 2 e o dense fecha as lacunas. */}
+          {/* 3 colunas (4 em telas muito largas); os dois campos longos ocupam 2 e o dense fecha as lacunas.
+              Campo sem valor não aparece: o que falta se preenche em "Dados do cliente e do orçamento", abaixo. */}
           <dl className="mt-3 grid grid-flow-row-dense grid-cols-1 gap-x-6 gap-y-1 border-t border-border pt-3 text-sm sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             <Campo rotulo="Cliente">
               <span className="font-medium">{orc.cliente_nome ?? "—"}</span>
             </Campo>
-            <Campo rotulo="CNPJ">{orc.cliente_cnpj ?? "—"}</Campo>
-            <Campo rotulo="Contato">{orc.cliente_contato ?? "—"}</Campo>
-            <Campo rotulo="Orçamento" className="lg:col-span-2">
-              {demanda ? (
+            {orc.cliente_cnpj && <Campo rotulo="CNPJ">{orc.cliente_cnpj}</Campo>}
+            {orc.cliente_contato && <Campo rotulo="Contato">{orc.cliente_contato}</Campo>}
+            {demanda && (
+              <Campo rotulo="Orçamento" className="lg:col-span-2">
                 <Link href={`/orcamento/demandas/${demanda.id}`} className="font-medium text-primary hover:underline">
                   nº {demanda.id} · {demanda.titulo}
                 </Link>
-              ) : (
-                "—"
-              )}
-            </Campo>
-            <Campo rotulo="Responsável">{orc.responsavel ?? "—"}</Campo>
-            <Campo rotulo="Endereço" className="lg:col-span-2">{orc.cliente_endereco ?? "—"}</Campo>
-            <Campo rotulo="Matriz/amostra">{demanda?.matriz_amostra ?? "—"}</Campo>
-            <Campo rotulo="Projeto">{projetoNome ?? "—"}</Campo>
+              </Campo>
+            )}
+            {orc.responsavel && <Campo rotulo="Responsável">{orc.responsavel}</Campo>}
+            {orc.cliente_endereco && <Campo rotulo="Endereço" className="lg:col-span-2">{orc.cliente_endereco}</Campo>}
+            {demanda?.matriz_amostra && <Campo rotulo="Matriz/amostra">{demanda.matriz_amostra}</Campo>}
+            {projetoNome && <Campo rotulo="Projeto">{projetoNome}</Campo>}
             <Campo rotulo="Fonte dos insumos">
               {orc.fonte_custo_insumos === "custo_medio_ponderado" ? "Média ponderada dos lotes liberados" : "Custo padrão aprovado"}
             </Campo>
@@ -440,12 +440,12 @@ export default async function OrcamentoDetalhe({
               </span>
             </div>
           <div className="mt-2 overflow-x-auto rounded-lg border border-border">
-            <Table className="text-right">
+            <Table className="text-right max-md:not-print:[--tabela-borda:0.625rem] max-md:not-print:[--tabela-px:0.25rem]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Análise</TableHead>
-                  <TableHead>Matriz</TableHead>
-                  <TableHead className="text-right">
+                  <TableHead className={soNoComputador}>Matriz</TableHead>
+                  <TableHead className={cn("text-right", soNoComputador)}>
                     <span className="inline-flex items-center gap-1">
                       Lote
                       <HelpTip title="Lote da análise" className="no-print">
@@ -455,12 +455,12 @@ export default async function OrcamentoDetalhe({
                     </span>
                   </TableHead>
                   <TableHead className="text-right">Amostras</TableHead>
-                  <TableHead className="text-right no-print">Reagentes</TableHead>
-                  <TableHead className="text-right">Equip.</TableHead>
-                  <TableHead className="text-right">Mão obra</TableHead>
-                  <TableHead className="text-right">Overhead</TableHead>
+                  <TableHead className={cn("text-right no-print", soNoComputador)}>Reagentes</TableHead>
+                  <TableHead className={cn("text-right", soNoComputador)}>Equip.</TableHead>
+                  <TableHead className={cn("text-right", soNoComputador)}>Mão obra</TableHead>
+                  <TableHead className={cn("text-right", soNoComputador)}>Overhead</TableHead>
                   <TableHead className="text-right">Custo</TableHead>
-                  <TableHead>Origem do valor</TableHead>
+                  <TableHead className={soNoComputador}>Origem do valor</TableHead>
                   <TableHead className="no-print"></TableHead>
                 </TableRow>
               </TableHeader>
@@ -471,28 +471,28 @@ export default async function OrcamentoDetalhe({
                       <p>{linha.codigo}</p>
                       <p className="text-xs font-normal text-muted-foreground">{linha.nome ?? "—"}</p>
                     </TableCell>
-                    <TableCell className="text-left text-muted-foreground">{demanda?.matriz_amostra ?? "—"}</TableCell>
-                    <TableCell className="tabular-nums">{linha.lote ?? "—"}</TableCell>
+                    <TableCell className={cn("text-left text-muted-foreground", soNoComputador)}>{demanda?.matriz_amostra ?? "—"}</TableCell>
+                    <TableCell className={cn("tabular-nums", soNoComputador)}>{linha.lote ?? "—"}</TableCell>
                     <TableCell className="tabular-nums">
                       {linha.quantidade}
                       <p className="ml-auto max-w-28 text-xs font-normal text-muted-foreground">{resumoCorridas(linha.quantidade, linha.lote, linha.dividida)}</p>
                     </TableCell>
-                    <TableCell className="tabular-nums text-muted-foreground no-print">
+                    <TableCell className={cn("tabular-nums text-muted-foreground no-print", soNoComputador)}>
                       {brl(linha.reagentes)}
                     </TableCell>
-                    <TableCell className="tabular-nums">{brl(linha.equipamentos)}</TableCell>
-                    <TableCell className="tabular-nums">{brl(linha.maoObra)}</TableCell>
-                    <TableCell className="tabular-nums">{brl(linha.overhead)}</TableCell>
+                    <TableCell className={cn("tabular-nums", soNoComputador)}>{brl(linha.equipamentos)}</TableCell>
+                    <TableCell className={cn("tabular-nums", soNoComputador)}>{brl(linha.maoObra)}</TableCell>
+                    <TableCell className={cn("tabular-nums", soNoComputador)}>{brl(linha.overhead)}</TableCell>
                     <TableCell className="font-semibold tabular-nums">
                       {brl(linha.custo)}
-                      <p className="whitespace-nowrap text-xs font-normal text-muted-foreground">
+                      <p className="whitespace-nowrap text-xs font-normal text-muted-foreground max-md:not-print:whitespace-normal">
                         {brl(linha.custoUnitario)} por amostra
                         {linha.custoLoteCheio != null && linha.custoUnitario - linha.custoLoteCheio > 0.005 && (
                           <span className="no-print block">lote cheio {brl(linha.custoLoteCheio)}</span>
                         )}
                       </p>
                     </TableCell>
-                    <TableCell className="text-left text-xs text-muted-foreground">{linha.origem}</TableCell>
+                    <TableCell className={cn("text-left text-xs text-muted-foreground", soNoComputador)}>{linha.origem}</TableCell>
                     <TableCell className="no-print">
                       {!bloqueado && (
                         <FormEstado action={salvarItemOrcamento} mensagemClassName="text-xs">
@@ -526,17 +526,17 @@ export default async function OrcamentoDetalhe({
                 <TableFooter className="border-t border-border bg-transparent">
                   <TableRow>
                     <TableCell className="text-left font-medium">Total</TableCell>
-                    <TableCell></TableCell>
-                    <TableCell></TableCell>
+                    <TableCell className={soNoComputador}></TableCell>
+                    <TableCell className={soNoComputador}></TableCell>
                     <TableCell className="tabular-nums">{totalAmostras}</TableCell>
-                    <TableCell className="tabular-nums text-muted-foreground no-print">{brl(totais.reagentes)}</TableCell>
-                    <TableCell className="tabular-nums">{brl(totais.equipamentos)}</TableCell>
-                    <TableCell className="tabular-nums">{brl(totais.maoObra)}</TableCell>
-                    <TableCell className="tabular-nums">{brl(totais.overhead)}</TableCell>
+                    <TableCell className={cn("tabular-nums text-muted-foreground no-print", soNoComputador)}>{brl(totais.reagentes)}</TableCell>
+                    <TableCell className={cn("tabular-nums", soNoComputador)}>{brl(totais.equipamentos)}</TableCell>
+                    <TableCell className={cn("tabular-nums", soNoComputador)}>{brl(totais.maoObra)}</TableCell>
+                    <TableCell className={cn("tabular-nums", soNoComputador)}>{brl(totais.overhead)}</TableCell>
                     <TableCell className="text-base font-semibold tabular-nums text-brand-700 dark:text-brand-300">
                       {brl(totalCusto)}
                     </TableCell>
-                    <TableCell></TableCell>
+                    <TableCell className={soNoComputador}></TableCell>
                     <TableCell className="no-print"></TableCell>
                   </TableRow>
                 </TableFooter>
@@ -805,6 +805,12 @@ export default async function OrcamentoDetalhe({
 }
 
 /** Par rótulo: valor do cabeçalho (dl denso em colunas). */
+/**
+ * Coluna de detalhe: no celular sai da tabela (os blocos de custo estão no quadro
+ * logo acima). `not-print`: a folha A4 é mais estreita que o corte e deve sair inteira.
+ */
+const soNoComputador = "max-md:not-print:hidden";
+
 function Campo({ rotulo, children, className = "" }: { rotulo: string; children: ReactNode; className?: string }) {
   return (
     <div className={`flex min-w-0 gap-1.5 ${className}`}>
@@ -866,7 +872,7 @@ function TabelaResumoTecnico({
 }) {
   return (
     <div className="mb-1.5 mt-2 overflow-x-auto rounded-lg border border-border">
-      <Table>
+      <Table cartaoNoCelular>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             {colunas.map((coluna) => (
@@ -881,7 +887,7 @@ function TabelaResumoTecnico({
             linhas.map((linha, index) => (
               <TableRow key={index}>
                 {linha.map((celula, celulaIndex) => (
-                  <TableCell key={celulaIndex} className="max-w-lg text-foreground">
+                  <TableCell key={celulaIndex} data-label={colunas[celulaIndex]} className="max-w-lg text-foreground">
                     {celula}
                   </TableCell>
                 ))}

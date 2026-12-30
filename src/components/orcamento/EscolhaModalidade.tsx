@@ -3,6 +3,7 @@
 import { FlaskConical, FolderKanban, Layers, type LucideIcon } from "lucide-react";
 
 import { EscolhaCartoes } from "@/components/common/EscolhaCartoes";
+import { NOMES_MODALIDADE } from "@/lib/orcamento/orcamento-economico";
 
 const ICONE_MODALIDADE: Record<string, LucideIcon> = {
   analises: FlaskConical,
@@ -13,9 +14,9 @@ const ICONE_MODALIDADE: Record<string, LucideIcon> = {
 };
 
 export const OPCOES_MODALIDADE_ORCAMENTO: [string, string][] = [
-  ["analises", "Análises laboratoriais"],
-  ["projeto", "Projeto sem análises"],
-  ["projeto_com_analises", "Projeto com análises"],
+  ["analises", NOMES_MODALIDADE.analises],
+  ["projeto", NOMES_MODALIDADE.projeto],
+  ["projeto_com_analises", NOMES_MODALIDADE.projeto_com_analises],
 ];
 
 export const OPCOES_PRIORIDADE_ORCAMENTO = [

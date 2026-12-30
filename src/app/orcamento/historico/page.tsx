@@ -20,7 +20,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 import { MODALIDADES_SELECIONAVEIS } from "@/lib/orcamento/demanda-detalhe";
 import { dadosDaVersao, repartirPreco, versaoAtendeFiltros } from "@/lib/orcamento/historico-filtro";
-import { rotuloModalidade } from "@/lib/orcamento/orcamento-economico";
+import { nomeModalidade } from "@/lib/orcamento/orcamento-economico";
 import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { hojeCalendario, rotuloStatusVersaoFinal, statusEfetivoVersaoFinal } from "@/lib/orcamento/rotulos-status";
 import { podeOrcamento } from "@/lib/orcamento/governanca";
@@ -405,7 +405,7 @@ export default async function HistoricoOrcamentosPage({
                           </dl>
                         </div>
                         <div className="space-y-1 text-sm">
-                          <p><span className="text-muted-foreground">Modalidade: </span>{rotuloModalidade(snapshot.demanda?.modalidade ?? item.demandas_propostas?.modalidade)}</p>
+                          <p><span className="text-muted-foreground">Modalidade: </span>{nomeModalidade(snapshot.demanda?.modalidade ?? item.demandas_propostas?.modalidade)}</p>
                           <p><span className="text-muted-foreground">Responsável: </span>{snapshot.demanda?.responsavel_interno ?? item.demandas_propostas?.responsavel_interno ?? item.criado_por ?? "—"}</p>
                           <p><span className="text-muted-foreground">Emitida em: </span>{formatDateTime(item.criado_em)} ({item.validade_dias} dias)</p>
                           {(item.classificado_em || item.cancelado_em) && (

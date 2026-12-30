@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import { CellCheck, CellInput, Field, dangerIconButtonClass, editButtonClass, editablePanelClass, iconButtonClass } from "@/components/analises/CamposFicha";
 import { ConfirmActionButton } from "@/components/common/ConfirmActionButton";
 import { FormAcao } from "@/components/common/FormAcao";
 import { adicionarEtapa, atualizarEtapa, removerEtapa } from "@/lib/actions/receita";
@@ -22,19 +23,8 @@ export type EtapaEditRowData = {
   materiais?: number;
 };
 
-const iconButtonClass = "inline-flex h-7 w-7 items-center justify-center rounded-md border border-blue-300 bg-blue-600 text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-blue-700";
-const editButtonClass = "inline-flex h-7 w-7 items-center justify-center rounded-md border border-blue-300 bg-background text-blue-700 shadow-sm hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950/30";
-const dangerIconButtonClass = "inline-flex h-7 w-7 items-center justify-center rounded-md border border-danger-strong/30 bg-background text-danger-strong hover:bg-danger-soft focus:outline-none focus:ring-2 focus:ring-danger-strong/20";
-const labelClass = "text-xs font-medium text-blue-700 dark:text-blue-300";
-const inputClass = "mt-0.5 h-7 w-full rounded-md border border-blue-300 bg-blue-50/70 px-2 py-0.5 text-[11px] font-medium text-blue-950 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-100";
-const editablePanelClass = "rounded-md border border-blue-200 bg-blue-50/35 p-2 dark:border-blue-900 dark:bg-blue-950/15";
-
 function formId(id: number) {
   return `etapa-form-${id}`;
-}
-
-function fmtInput(value: number | null | undefined) {
-  return value == null ? "" : String(value);
 }
 
 export function EtapasEditTable({
@@ -126,28 +116,28 @@ function EtapaRow({
       <TableCell>
         <input type="hidden" form={id} name="codigo_analise" value={codigo} />
         <input type="hidden" form={id} name="id" value={etapa.id} />
-        <CellInput formId={id} name="nome_etapa" defaultValue={etapa.nome_etapa} editing={editing} />
+        <CellInput formId={id} name="nome_etapa" rotulo="Etapa" defaultValue={etapa.nome_etapa} editing={editing} />
       </TableCell>
       <TableCell>
-        <CellInput formId={id} name="nome_atividade" defaultValue={etapa.nome_atividade} editing={editing} />
+        <CellInput formId={id} name="nome_atividade" rotulo="Atividade" defaultValue={etapa.nome_atividade} editing={editing} />
       </TableCell>
       <TableCell>
-        <CellInput formId={id} name="execucoes_por_dia" defaultValue={fmtInput(etapa.execucoes_por_dia)} type="number" step="0.0001" editing={editing} numeric />
+        <CellInput formId={id} name="execucoes_por_dia" rotulo="Execuções por dia" defaultValue={etapa.execucoes_por_dia} step="0.0001" editing={editing} numeric />
       </TableCell>
       <TableCell>
-        <CellInput formId={id} name="amostras_por_execucao" defaultValue={fmtInput(etapa.amostras_por_execucao)} type="number" step="0.0001" editing={editing} numeric />
+        <CellInput formId={id} name="amostras_por_execucao" rotulo="Amostras por execução" defaultValue={etapa.amostras_por_execucao} step="0.0001" editing={editing} numeric />
       </TableCell>
       <TableCell>
-        <CellInput formId={id} name="tempo_maquina_h" defaultValue={fmtInput(etapa.tempo_maquina_h)} type="number" step="0.0001" editing={editing} numeric />
+        <CellInput formId={id} name="tempo_maquina_h" rotulo="Horas de máquina" defaultValue={etapa.tempo_maquina_h} step="0.0001" editing={editing} numeric />
       </TableCell>
       <TableCell>
-        <CellInput formId={id} name="tempo_bancada_h" defaultValue={fmtInput(etapa.tempo_bancada_h)} type="number" step="0.0001" editing={editing} numeric />
+        <CellInput formId={id} name="tempo_bancada_h" rotulo="Horas de bancada" defaultValue={etapa.tempo_bancada_h} step="0.0001" editing={editing} numeric />
       </TableCell>
       <TableCell>
-        <CellInput formId={id} name="tipo_limitacao" defaultValue={etapa.tipo_limitacao ?? ""} editing={editing} />
+        <CellInput formId={id} name="tipo_limitacao" rotulo="Limitação" defaultValue={etapa.tipo_limitacao} editing={editing} />
       </TableCell>
       <TableCell className="text-center">
-        <input form={id} type="checkbox" name="atividade_opcional" defaultChecked={Boolean(etapa.atividade_opcional)} disabled={!editing} />
+        <CellCheck formId={id} name="atividade_opcional" rotulo="Etapa opcional" marcado={Boolean(etapa.atividade_opcional)} editing={editing} />
       </TableCell>
       {podeEditar && (
       <TableCell className="whitespace-nowrap">
@@ -187,42 +177,6 @@ function EtapaRow({
   );
 }
 
-function CellInput({
-  formId,
-  name,
-  defaultValue,
-  editing,
-  type = "text",
-  step,
-  numeric = false,
-}: {
-  formId: string;
-  name: string;
-  defaultValue?: string | number | null;
-  editing: boolean;
-  type?: string;
-  step?: string;
-  numeric?: boolean;
-}) {
-  return (
-    <input
-      form={formId}
-      name={name}
-      type={type}
-      step={step}
-      defaultValue={defaultValue ?? ""}
-      disabled={!editing}
-      className={`h-7 rounded-sm px-1.5 text-[11px] font-medium ${
-        numeric ? "w-20 text-right tabular-nums" : "w-36"
-      } ${
-        editing
-          ? "border border-blue-300 bg-blue-50/70 text-blue-950 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500/30 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-100"
-          : "border border-transparent bg-transparent text-foreground disabled:opacity-100"
-      }`}
-    />
-  );
-}
-
 function AdicionarEtapaForm({ codigo }: { codigo: string }) {
   return (
     <div className="mt-6 border-t border-border pt-5">
@@ -247,23 +201,3 @@ function AdicionarEtapaForm({ codigo }: { codigo: string }) {
   );
 }
 
-function Field({
-  name,
-  label,
-  type = "text",
-  step,
-  defaultValue,
-}: {
-  name: string;
-  label: string;
-  type?: string;
-  step?: string;
-  defaultValue?: string | number | null;
-}) {
-  return (
-    <label className="block">
-      <span className={labelClass}>{label}</span>
-      <input name={name} type={type} step={step} defaultValue={defaultValue ?? ""} className={inputClass} />
-    </label>
-  );
-}

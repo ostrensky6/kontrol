@@ -79,7 +79,9 @@ describe("removerAnexoProjeto", () => {
     anexo = { data: null, error: { message: "JSON object requested, multiple (or no) rows returned" } };
     const { removerAnexoProjeto } = await import("./orcamento-projetos");
 
-    await expect(removerAnexoProjeto(anexoForm())).rejects.toThrow("Anexo não encontrado");
+    const retorno = await removerAnexoProjeto(anexoForm());
+    expect(retorno.ok).toBe(false);
+    expect(retorno.message).toContain("Anexo não encontrado");
     expect(storageRemove).not.toHaveBeenCalled();
     expect(deleteRow).not.toHaveBeenCalled();
   });
@@ -88,7 +90,9 @@ describe("removerAnexoProjeto", () => {
     storageRemove.mockResolvedValue({ data: null, error: { message: "storage indisponível" } });
     const { removerAnexoProjeto } = await import("./orcamento-projetos");
 
-    await expect(removerAnexoProjeto(anexoForm())).rejects.toThrow("Nada foi removido");
+    const retorno = await removerAnexoProjeto(anexoForm());
+    expect(retorno.ok).toBe(false);
+    expect(retorno.message).toContain("Nada foi removido");
     expect(deleteRow).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();
   });
@@ -97,7 +101,25 @@ describe("removerAnexoProjeto", () => {
     removidos = { data: [], error: null };
     const { removerAnexoProjeto } = await import("./orcamento-projetos");
 
-    await expect(removerAnexoProjeto(anexoForm())).rejects.toThrow("Remova de novo");
+    const retorno = await removerAnexoProjeto(anexoForm());
+    expect(retorno.ok).toBe(false);
+    expect(retorno.message).toContain("Remova de novo");
+  });
+});
+
+describe("adicionarAnexoProjeto", () => {
+  it("recusa sem arquivo e arquivo grande demais, dizendo o motivo, antes de enviar", async () => {
+    const { adicionarAnexoProjeto } = await import("./orcamento-projetos");
+    const vazio = new FormData();
+    vazio.set("orcamento_projeto_id", "77");
+    expect(await adicionarAnexoProjeto(vazio)).toMatchObject({ ok: false, message: "Escolha o arquivo antes de anexar." });
+
+    const grande = new FormData();
+    grande.set("orcamento_projeto_id", "77");
+    grande.set("arquivo", new File([new Uint8Array(4 * 1024 * 1024)], "cotacao.pdf", { type: "application/pdf" }));
+    const retorno = await adicionarAnexoProjeto(grande);
+    expect(retorno.ok).toBe(false);
+    expect(retorno.message).toContain("Reduza o PDF antes de enviar");
   });
 });
 

@@ -22,6 +22,7 @@ import { mensagemConclusaoCatalogo } from "@/lib/project-budget/catalogo-vivo";
 import { registrarVersaoParametrosEconomicos } from "@/lib/orcamento/parametros-versionamento";
 import { exigirPapelOrcamento } from "@/lib/orcamento/governanca";
 import { recusaSemPermissao } from "@/lib/orcamento/permissao-acao";
+import { motivoArquivosRecusados } from "@/lib/pedido/anexos";
 import { moduloBloqueadoParaEdicao } from "@/lib/orcamento/ciclo-vida-modulo";
 import { falha, mensagemDoBanco, sucesso, type EstadoAcao } from "@/lib/erros";
 import { avisoDeLeitura, garantirLeitura } from "@/lib/supabase/conferir-leitura";
@@ -316,7 +317,7 @@ export async function salvarParametrosEconomicosProjeto(formData: FormData) {
 async function adicionarAnaliseProjetoInterno(): Promise<void> {
   await exigirPapelOrcamento("preencher_custos");
   throw new Error(
-    "Análises entram pela etapa Laboratório: use o tipo “Projeto com análises laboratoriais”. As análises já lançadas aqui continuam valendo.",
+    "Análises entram pela etapa Laboratório: use o tipo “Projeto com análises”. As análises já lançadas aqui continuam valendo.",
   );
 }
 
@@ -1118,11 +1119,18 @@ export async function duplicarTemplateProjeto(formData: FormData): Promise<Estad
 const BUCKET_ANEXOS = "orcamento-anexos";
 
 /** Faz upload de um anexo do orçamento de projeto para o bucket privado. */
-export async function adicionarAnexoProjeto(formData: FormData) {
+export async function adicionarAnexoProjeto(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(() => gravarAnexoProjeto(formData), "Arquivo anexado.");
+}
+
+async function gravarAnexoProjeto(formData: FormData): Promise<EstadoAcao | void> {
   await exigirPapelOrcamento("preencher_custos");
   const id = numero(formData, "orcamento_projeto_id");
+  if (!id) return falha("Orçamento de projeto não encontrado. Recarregue a página.");
   const arquivo = formData.get("arquivo");
-  if (!id || !(arquivo instanceof File) || arquivo.size === 0) return;
+  if (!(arquivo instanceof File) || arquivo.size === 0) return falha("Escolha o arquivo antes de anexar.");
+  const recusa = motivoArquivosRecusados([arquivo], { aceitaLink: false });
+  if (recusa) return falha(recusa);
 
   const supabase = await createClient();
   const {
@@ -1135,7 +1143,7 @@ export async function adicionarAnexoProjeto(formData: FormData) {
   const { error: upErr } = await supabase.storage
     .from(BUCKET_ANEXOS)
     .upload(path, arquivo, { contentType: arquivo.type || undefined, upsert: false });
-  if (upErr) throw new Error(upErr.message);
+  if (upErr) return falha(mensagemDoBanco(upErr, "Falha no envio do arquivo. Tente de novo."));
 
   const { error } = await supabase.from("orcamento_projeto_anexos").insert({
     orcamento_projeto_id: id,
@@ -1148,16 +1156,20 @@ export async function adicionarAnexoProjeto(formData: FormData) {
   if (error) {
     // rollback do objeto se o metadado falhar
     await supabase.storage.from(BUCKET_ANEXOS).remove([path]);
-    throw new Error(error.message);
+    return falha(mensagemDoBanco(error));
   }
   revalidarEtapaProjeto(demandaDe(await carregarProjeto(supabase, id), formData));
 }
 
-export async function removerAnexoProjeto(formData: FormData) {
+export async function removerAnexoProjeto(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(() => apagarAnexoProjeto(formData), "Anexo removido.");
+}
+
+async function apagarAnexoProjeto(formData: FormData): Promise<EstadoAcao | void> {
   await exigirPapelOrcamento("preencher_custos");
   const id = numero(formData, "orcamento_projeto_id");
   const anexoId = numero(formData, "anexo_id");
-  if (!id || !anexoId) return;
+  if (!id || !anexoId) return falha("Anexo não encontrado neste orçamento.");
 
   const supabase = await createClient();
   const { data: anexo, error: anexoError } = await supabase
@@ -1166,13 +1178,13 @@ export async function removerAnexoProjeto(formData: FormData) {
     .eq("id", anexoId)
     .eq("orcamento_projeto_id", id)
     .single();
-  if (anexoError || !anexo) throw new Error("Anexo não encontrado neste orçamento.");
+  if (anexoError || !anexo) return falha("Anexo não encontrado neste orçamento.");
 
   // Arquivo primeiro: se o registro falhar depois, remover de novo conclui
   // (o Storage não reclama de arquivo que já não existe).
   if (anexo.path) {
     const { error: arquivoError } = await supabase.storage.from(BUCKET_ANEXOS).remove([anexo.path]);
-    if (arquivoError) throw new Error("Não foi possível apagar o arquivo do anexo. Nada foi removido; tente novamente.");
+    if (arquivoError) return falha("Não foi possível apagar o arquivo do anexo. Nada foi removido; tente novamente.");
   }
   const { data: removidos, error } = await supabase
     .from("orcamento_projeto_anexos")
@@ -1180,7 +1192,7 @@ export async function removerAnexoProjeto(formData: FormData) {
     .eq("id", anexoId)
     .select("id");
   if (error || (removidos?.length ?? 0) === 0) {
-    throw new Error("O arquivo foi apagado, mas o anexo continua na lista. Remova de novo para concluir.");
+    return falha("O arquivo foi apagado, mas o anexo continua na lista. Remova de novo para concluir.");
   }
   revalidarEtapaProjeto(demandaDe(await carregarProjeto(supabase, id), formData));
 }

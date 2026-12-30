@@ -46,8 +46,12 @@ export function textoResumo(d: DadosResumo) {
   if (d.pedidosEmValidacao > 0) {
     linhas.push(`${d.pedidosEmValidacao} ${d.pedidosEmValidacao === 1 ? "pedido interno aguardando" : "pedidos internos aguardando"} validação`);
   }
-  if (d.equipamentosVencidos > 0) linhas.push(`${d.equipamentosVencidos} manutenção/calibração vencida sem encaminhamento`);
-  if (d.equipamentosProximos > 0) linhas.push(`${d.equipamentosProximos} manutenção/calibração perto de vencer sem encaminhamento`);
+  if (d.equipamentosVencidos > 0) {
+    linhas.push(`${d.equipamentosVencidos} ${d.equipamentosVencidos === 1 ? "manutenção ou calibração vencida" : "manutenções ou calibrações vencidas"} sem encaminhamento`);
+  }
+  if (d.equipamentosProximos > 0) {
+    linhas.push(`${d.equipamentosProximos} ${d.equipamentosProximos === 1 ? "manutenção ou calibração" : "manutenções ou calibrações"} perto de vencer sem encaminhamento`);
+  }
   return linhas.length === 0 ? "Nada pendente nesta semana." : `${linhas.join("; ")}.`;
 }
 

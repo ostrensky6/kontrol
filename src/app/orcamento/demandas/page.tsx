@@ -8,19 +8,11 @@ import { carregarLinhasOrcamentos, type OrcamentoFila } from "@/lib/orcamento/or
 import { FASES, faseDoOrcamento, resumirFases, valorDoOrcamento } from "@/lib/orcamento/fase-orcamento";
 import { PageShell } from "@/components/app/PageShell";
 import { PageHeader } from "@/components/app/PageHeader";
+import { nomeModalidade } from "@/lib/orcamento/orcamento-economico";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura } from "@/lib/supabase/leitura";
 
 export const dynamic = "force-dynamic";
-
-// Rótulos de exibição (inclui legados para leitura de dados antigos).
-const MODALIDADES: Record<string, string> = {
-  analises: "Apenas análises",
-  projeto: "Apenas projeto",
-  projeto_com_analises: "Projeto com análises",
-  analises_projeto: "Análises dentro de projeto",
-  projeto_analises_custos: "Projeto com análises e custos próprios",
-};
 
 const STATUS: Record<string, string> = {
   nova: "Nova",
@@ -66,7 +58,7 @@ export default async function DemandasPage({
       titulo: d.titulo ?? "Orçamento sem título",
       cliente: d.cliente_nome ?? "—",
       modalidade: d.modalidade,
-      modalidadeLabel: MODALIDADES[d.modalidade] ?? d.modalidade,
+      modalidadeLabel: nomeModalidade(d.modalidade),
       projeto: d.projeto_id ? projetoNome.get(d.projeto_id) ?? "—" : "—",
       prazo: formatDate(d.prazo_esperado),
       prioridade: d.prioridade ?? "—",

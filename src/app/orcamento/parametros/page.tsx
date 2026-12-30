@@ -352,20 +352,20 @@ export default async function ParametrosEconomicosPage() {
                   <TableRow className="hover:bg-transparent">
                     <TableHead>Análise</TableHead>
                     <TableHead className="text-right">Custo total</TableHead>
-                    <TableHead className="text-right">Fatores</TableHead>
+                    <TableHead className="text-right max-sm:hidden">Fatores</TableHead>
                     <TableHead className="text-right">Preço</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {analisesPreview.map((b) => (
                     <TableRow key={b.codigo}>
-                      <TableCell className="max-w-64 truncate text-left font-medium" title={b.codigo}>
+                      <TableCell className="max-w-64 truncate text-left font-medium max-sm:max-w-28" title={b.codigo}>
                         {b.codigo}
                       </TableCell>
                       <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">
                         {brl(b.custoTotal)}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">
+                      <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground max-sm:hidden">
                         {pct(b.fatores * 100)}
                       </TableCell>
                       <TableCell className="whitespace-nowrap font-semibold tabular-nums text-brand-700 dark:text-brand-300">
@@ -404,7 +404,7 @@ export default async function ParametrosEconomicosPage() {
                     const itens = projeto.analisesCount + projeto.custosCount;
                     return (
                       <TableRow key={projeto.id}>
-                        <TableCell className="max-w-56">
+                        <TableCell className="max-w-56 max-sm:max-w-28">
                           <Link
                             href={projeto.href}
                             className="block truncate font-medium text-brand-700 hover:underline dark:text-brand-300"
@@ -600,7 +600,7 @@ function TabelaParametros({
           <TableRow className="hover:bg-transparent">
             <TableHead>Campo</TableHead>
             <TableHead className="text-right">Valor</TableHead>
-            <TableHead>Versão</TableHead>
+            <TableHead className="max-sm:hidden">Versão</TableHead>
             <TableHead className="text-right">Impacto</TableHead>
           </TableRow>
         </TableHeader>
@@ -609,7 +609,7 @@ function TabelaParametros({
             <TableRow key={linha[0]}>
               <TableCell className="font-medium">{linha[0]}</TableCell>
               <TableCell className="whitespace-nowrap text-right tabular-nums text-muted-foreground">{linha[1]}</TableCell>
-              <TableCell className="whitespace-nowrap text-muted-foreground">{linha[2]}</TableCell>
+              <TableCell className="whitespace-nowrap text-muted-foreground max-sm:hidden">{linha[2]}</TableCell>
               <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{linha[3]}</TableCell>
             </TableRow>
           ))}

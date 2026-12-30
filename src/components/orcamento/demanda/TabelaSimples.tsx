@@ -12,7 +12,7 @@ export function TabelaSimples({
 }) {
   return (
     <div className="mt-4 overflow-x-auto rounded-md border border-border">
-      <Table>
+      <Table cartaoNoCelular>
         <TableHeader className="bg-muted/60">
           <TableRow className="hover:bg-transparent">
             {colunas.map((coluna) => (
@@ -27,7 +27,7 @@ export function TabelaSimples({
             linhas.map((linha, index) => (
               <TableRow key={index} className="align-top">
                 {linha.map((celula, celulaIndex) => (
-                  <TableCell key={celulaIndex} className="max-w-sm text-foreground">
+                  <TableCell key={celulaIndex} data-label={colunas[celulaIndex]} className="max-w-sm text-foreground">
                     {celula}
                   </TableCell>
                 ))}

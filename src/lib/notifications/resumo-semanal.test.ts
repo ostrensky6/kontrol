@@ -23,8 +23,8 @@ function cliente(opcoes: { jaTem?: number } = {}) {
 
 describe("resumo semanal", () => {
   it("texto lista só o que está pendente", () => {
-    expect(textoResumo({ alertas: { reposicao: 1, vencido: 2 }, pedidosEmValidacao: 3, equipamentosVencidos: 0, equipamentosProximos: 1 }))
-      .toBe("1 insumo abaixo do mínimo; 2 insumos vencidos; 3 pedidos internos aguardando validação; 1 manutenção/calibração perto de vencer sem encaminhamento.");
+    expect(textoResumo({ alertas: { reposicao: 1, vencido: 2 }, pedidosEmValidacao: 3, equipamentosVencidos: 2, equipamentosProximos: 1 }))
+      .toBe("1 insumo abaixo do mínimo; 2 insumos vencidos; 3 pedidos internos aguardando validação; 2 manutenções ou calibrações vencidas sem encaminhamento; 1 manutenção ou calibração perto de vencer sem encaminhamento.");
     expect(textoResumo({ alertas: {}, pedidosEmValidacao: 0, equipamentosVencidos: 0, equipamentosProximos: 0 })).toBe("Nada pendente nesta semana.");
   });
 

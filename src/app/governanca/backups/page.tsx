@@ -205,6 +205,8 @@ export default async function BackupsPage() {
           <div className="border-b border-border/70 px-4 py-3">
             <h2 className="text-sm font-semibold">Versões do aplicativo</h2>
           </div>
+          {/* a lista rola dentro do quadro: são duas cópias por dia e a página ficava com dez telas no celular */}
+          <div role="region" aria-label="Versões do aplicativo" tabIndex={0} className="max-h-[26rem] overflow-y-auto">
           <Table>
             <TableHeader className="bg-muted/60">
               <TableRow className="hover:bg-transparent">
@@ -217,7 +219,7 @@ export default async function BackupsPage() {
               {resumo.appBackups.length ? (
                 resumo.appBackups.map((backup) => (
                   <TableRow key={backup.path}>
-                    <TableCell className="max-w-0 truncate font-medium" title={backup.name}>
+                    <TableCell className="w-full max-w-0 truncate font-medium" title={backup.name}>
                       {backup.name}
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground">
@@ -233,6 +235,7 @@ export default async function BackupsPage() {
               )}
             </TableBody>
           </Table>
+          </div>
         </div>
 
         <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
@@ -242,6 +245,8 @@ export default async function BackupsPage() {
               <p className="text-xs text-muted-foreground">As 80 mais recentes de {resumo.dbBackups.length}.</p>
             )}
           </div>
+          {/* a lista rola dentro do quadro: são duas cópias por dia e a página ficava com dez telas no celular */}
+          <div role="region" aria-label="Cópias do banco" tabIndex={0} className="max-h-[26rem] overflow-y-auto">
           <Table>
             <TableHeader className="bg-muted/60">
               <TableRow className="hover:bg-transparent">
@@ -254,7 +259,7 @@ export default async function BackupsPage() {
               {resumo.dbBackups.length ? (
                 resumo.dbBackups.slice(0, 80).map((backup) => (
                   <TableRow key={backup.path}>
-                    <TableCell className="max-w-0 truncate font-medium" title={backup.name}>
+                    <TableCell className="w-full max-w-0 truncate font-medium" title={backup.name}>
                       {backup.name}
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground">
@@ -270,6 +275,7 @@ export default async function BackupsPage() {
               )}
             </TableBody>
           </Table>
+          </div>
         </div>
       </section>
         </>

@@ -42,6 +42,7 @@ import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { HelpTip } from "@/components/common/HelpTip";
 import { ExportProjetoButtons } from "@/components/orcamento/ExportProjetoButtons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AnexosProjeto } from "./AnexosProjeto";
 import { AdicionarItemProjeto, type ItemCatalogo } from "./AdicionarItemProjeto";
 import { EditarCustoDialog } from "./EditarCustoDialog";
 import { SalvarModeloDialog, UsarModeloDialog, type ModeloResumo } from "./ModelosProjetoDialogs";
@@ -180,6 +181,7 @@ export async function EditorCustosProjeto({
     podeSalario,
     { data: modelosData },
     { data: aprovadaData },
+    { data: anexosData },
   ] =
     await Promise.all([
       supabase.from("orcamento_projetos").select("*").eq("id", orcamentoProjetoId).single(),
@@ -214,6 +216,11 @@ export async function EditorCustosProjeto({
         .order("versao", { ascending: false })
         .limit(1)
         .maybeSingle()),
+      leitura.de("anexos", supabase
+        .from("orcamento_projeto_anexos")
+        .select("id, nome_arquivo, tamanho, criado_em")
+        .eq("orcamento_projeto_id", orcamentoProjetoId)
+        .order("id")),
     ]);
 
   // Falha de leitura não pode virar "orçamento sem custos": o editor mostraria
@@ -478,7 +485,7 @@ export async function EditorCustosProjeto({
           <HelpTip title="Análises lançadas no projeto">
             <p>
               Lançadas antes da mudança: entram em MC pelo <b>custo técnico</b> e continuam valendo. Análises novas entram pela
-              etapa <b>Laboratório</b>, com o tipo “Projeto com análises laboratoriais”.
+              etapa <b>Laboratório</b>, com o tipo “Projeto com análises”.
             </p>
           </HelpTip>
           <span className="ml-auto text-xs tabular-nums text-muted-foreground">{brl(totalAnalises)}</span>
@@ -594,7 +601,8 @@ export async function EditorCustosProjeto({
       </ul>
 
       <Tabs defaultValue="PE">
-        <TabsList className="h-auto flex-wrap" aria-label="Rubricas do projeto">
+        {/* pointer-coarse:h-auto: sem ele o toque voltava a altura fixa e as abas da 2ª linha caíam em cima da lista */}
+        <TabsList className="h-auto flex-wrap pointer-coarse:h-auto" aria-label="Rubricas do projeto">
           {rubricas.map((r) => (
             <TabsTrigger key={r.codigo} value={r.codigo}>
               {r.codigo} · {r.nome} ({r.itens})
@@ -675,6 +683,13 @@ export async function EditorCustosProjeto({
           </TabsContent>
         ))}
       </Tabs>
+
+      <AnexosProjeto
+        anexos={anexosData ?? []}
+        orcamentoProjetoId={orcamentoProjetoId}
+        demandaId={demandaId}
+        podeAnexar={podePreencher}
+      />
 
       {/* Exportação e conclusão da revisão */}
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-md border border-border p-3">

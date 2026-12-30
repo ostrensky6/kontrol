@@ -317,7 +317,7 @@ export default async function InventarioPage() {
             <h2 className="text-sm font-semibold text-muted-foreground">Itens contados recentes</h2>
           </div>
           <div className="overflow-x-auto">
-            <Table>
+            <Table cartaoNoCelular>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Contagem</TableHead>
@@ -343,30 +343,30 @@ export default async function InventarioPage() {
                   );
                   return (
                     <TableRow key={contagem.id}>
-                      <TableCell>
+                      <TableCell data-label="Contagem">
                         {ciclo?.nome ?? `#${contagem.ciclo_id}`}
                         <span className="block text-xs text-muted-foreground">{formatDate(contagem.contado_em)}</span>
                       </TableCell>
-                      <TableCell className="max-w-xs truncate" title={alvo.insumo ?? ""}>
+                      <TableCell data-titulo="" className="max-w-xs truncate" title={alvo.insumo ?? ""}>
                         {alvo.lote}
                         {alvo.insumo ? ` · ${alvo.insumo}` : ""}
                       </TableCell>
-                      <TableCell>{local?.nome ?? "—"}</TableCell>
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell data-label="Local">{local?.nome ?? "—"}</TableCell>
+                      <TableCell data-label="Sistema" className="text-right tabular-nums">
                         {formatNumber(contagem.quantidade_sistema)}
                         {alvo.unidade && <span className="block text-xs text-muted-foreground">{alvo.unidade}</span>}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{formatNumber(contagem.quantidade_contada)}</TableCell>
-                      <TableCell
+                      <TableCell data-label="Contado" className="text-right tabular-nums">{formatNumber(contagem.quantidade_contada)}</TableCell>
+                      <TableCell data-label="Diferença"
                         className={`whitespace-nowrap text-right tabular-nums ${divergente ? "font-medium text-warning-strong" : "text-brand-700 dark:text-brand-300"}`}
                         title={diferenca.frase}
                       >
                         {diferenca.curta}
                       </TableCell>
-                      <TableCell className="max-w-xs truncate" title={contagem.justificativa ?? ""}>
+                      <TableCell data-label="Justificativa" className="max-w-xs truncate" title={contagem.justificativa ?? ""}>
                         {contagem.justificativa ?? "—"}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell data-label="Ação" className="text-right">
                         {contagem.ajuste_aplicado ? (
                           <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs text-brand-800 dark:bg-brand-950/50 dark:text-brand-300">
                             Ajustado

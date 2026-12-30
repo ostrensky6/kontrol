@@ -45,6 +45,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura } from "@/lib/supabase/leitura";
+import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export const dynamic = "force-dynamic";
@@ -514,8 +515,8 @@ export default async function OrcamentoModelosPage({
             ))}
           </nav>
           <div tabIndex={0} aria-label="Itens do catálogo institucional" className="overflow-x-auto">
-            <Table densidade="compacta" className="min-w-[66rem] table-fixed">
-              <colgroup>
+            <Table densidade="compacta" className="table-fixed md:min-w-[66rem]">
+              <colgroup className="max-md:hidden">
                 <col className="w-[5.5rem]" />
                 {mostrarRubrica && <col className="w-[4.25rem]" />}
                 <col className="w-[12%]" />
@@ -526,7 +527,8 @@ export default async function OrcamentoModelosPage({
                 <col className="w-[7.5rem]" />
                 <col className="w-[10.5rem]" />
               </colgroup>
-              <TableHeader className={cabecalhoTabela}>
+              {/* no celular cada item vira um cartão: descrição e custo em cima, ações na linha de baixo */}
+              <TableHeader className={cn(cabecalhoTabela, soNoComputador)}>
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Código</TableHead>
                   {mostrarRubrica && <TableHead>Rubrica</TableHead>}
@@ -539,14 +541,20 @@ export default async function OrcamentoModelosPage({
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className="max-md:block">
                 {catalogoFiltrado.map((item) => (
-                  <TableRow key={item.id} className={item.id === itemHistorico?.id ? "bg-muted/40" : undefined}>
-                    <TableCell className="truncate font-medium" title={item.id}>{item.id}</TableCell>
-                    {mostrarRubrica && <TableCell><Badge>{item.rubrica}</Badge></TableCell>}
-                    <TableCell className="truncate text-muted-foreground" title={item.categoria ?? undefined}>{item.categoria ?? "—"}</TableCell>
-                    <TableCell className="truncate" title={item.descricao}>
+                  <TableRow
+                    key={item.id}
+                    className={cn("max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto]", item.id === itemHistorico?.id && "bg-muted/40")}
+                  >
+                    <TableCell className={cn("truncate font-medium", soNoComputador)} title={item.id}>{item.id}</TableCell>
+                    {mostrarRubrica && <TableCell className={soNoComputador}><Badge>{item.rubrica}</Badge></TableCell>}
+                    <TableCell className={cn("truncate text-muted-foreground", soNoComputador)} title={item.categoria ?? undefined}>{item.categoria ?? "—"}</TableCell>
+                    <TableCell className="max-md:break-words max-md:whitespace-normal md:truncate" title={item.descricao}>
                       {item.descricao}
+                      <span className="block text-xs text-muted-foreground md:hidden">
+                        {[item.id, item.categoria].filter(Boolean).join(" · ")}
+                      </span>
                       {item.substituido_por && (
                         <span className="block text-[11px] text-muted-foreground">Unificado em {item.substituido_por}</span>
                       )}
@@ -562,7 +570,7 @@ export default async function OrcamentoModelosPage({
                         </span>
                       )}
                     </TableCell>
-                    <TableCell className="truncate text-muted-foreground" title={item.unidade ?? "un"}>{item.unidade ?? "un"}</TableCell>
+                    <TableCell className={cn("truncate text-muted-foreground", soNoComputador)} title={item.unidade ?? "un"}>{item.unidade ?? "un"}</TableCell>
                     <TableCell className="whitespace-nowrap text-right tabular-nums">
                       {precoCatalogoMascarado(item) ? (
                         <span title={NOTA_VALOR_MASCARADO}>
@@ -572,10 +580,11 @@ export default async function OrcamentoModelosPage({
                       ) : (
                         brl(Number(item.preco_unitario ?? 0))
                       )}
+                      <span className="block truncate text-xs text-muted-foreground md:hidden">por {item.unidade ?? "un"}</span>
                     </TableCell>
-                    <TableCell><Origem origem={item.origem} /></TableCell>
+                    <TableCell className={soNoComputador}><Origem origem={item.origem} /></TableCell>
                     <TableCell
-                      className="whitespace-nowrap tabular-nums text-muted-foreground"
+                      className={cn("whitespace-nowrap tabular-nums text-muted-foreground", soNoComputador)}
                       title={`Valor de ${formatDate(dataDoValor(item))} — ${origemDoValor(item)}`}
                     >
                       {formatDate(dataDoValor(item))}
@@ -585,7 +594,7 @@ export default async function OrcamentoModelosPage({
                         </span>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right max-md:col-span-2 max-md:pt-0">
                       <div className="flex items-center justify-end gap-0.5">
                         {podeEditarCatalogo && !item.substituido_por && (
                           <ItemCatalogoDialog
@@ -658,6 +667,9 @@ export default async function OrcamentoModelosPage({
     </div>
   );
 }
+
+/** Coluna que no celular vira a segunda linha da descrição (o histórico do item traz a origem e a data). */
+const soNoComputador = "max-md:hidden";
 
 const campoCls = "h-9 rounded-md border border-input bg-card px-3 text-sm";
 
