@@ -51,7 +51,7 @@ export function EnviarPropostaEmail({
             <DialogTitle>Enviar a proposta {mensagem.numero}</DialogTitle>
             <DialogDescription>
               {remetente
-                ? `Sai de ${remetente}. O cliente recebe o link para ler e aprovar.`
+                ? `Sai de ${remetente}. O cliente recebe o link para ler, aprovar ou pedir um ajuste.`
                 : "O envio pelo Kontrol ainda não está ligado: falta a senha do e-mail na Vercel. Enquanto isso, crie o link de aprovação e mande pelo seu e-mail."}
             </DialogDescription>
           </DialogHeader>

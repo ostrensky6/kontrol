@@ -61,6 +61,36 @@ describe("PainelParametrosEconomicos — render §8.2", () => {
     expect(html).not.toMatch(/text-brand-700/);
   });
 
+  // Auditoria de 30/12: imposto e lucro ainda não informados apareciam como 0%, e o
+  // total saía calculado com esses zeros enquanto o resumo dizia "a calcular".
+  it("imposto ou lucro em branco aparecem como 'a informar', e o total fica a calcular", () => {
+    const html = render({
+      ...baseProps,
+      parametros: [
+        { key: "impostos_legacy", label: "Impostos", nominalRate: 0, amount: 0 },
+        { key: "reserva", label: "Reserva", nominalRate: 5, amount: 50 },
+        { key: "lucro", label: "Lucro", nominalRate: 0, amount: 0 },
+      ],
+      emBranco: ["imposto", "lucro"],
+    });
+    expect(html.match(/a informar/g)).toHaveLength(2);
+    expect(html).not.toContain(">0%<");
+    expect(html).toContain("5%");
+    // total de parâmetros (duas vezes) e total final
+    expect(html.match(/a calcular/g)).toHaveLength(3);
+  });
+
+  it("0% informado de propósito continua aparecendo como 0%, com o total calculado", () => {
+    const html = render({
+      ...baseProps,
+      parametros: [{ key: "impostos_legacy", label: "Impostos", nominalRate: 0, amount: 0 }],
+      emBranco: [],
+    });
+    expect(html).toContain(">0%<");
+    expect(html).not.toContain("a informar");
+    expect(html).not.toContain("a calcular");
+  });
+
   it("exibe alertas anti-dupla-incidência quando fornecidos", () => {
     const html = render({
       ...baseProps,

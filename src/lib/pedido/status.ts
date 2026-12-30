@@ -158,16 +158,6 @@ export function pedidoInternoSituacao(
 }
 
 /**
- * Etapa 11 — "Compra recebida". É uma marca paralela (coluna `recebido_em`),
- * não um status do fluxo: pode ser registrada a qualquer momento após a
- * aprovação da compra, sem interferir no andamento de pagamento/NF.
- */
-export const PEDIDO_INTERNO_ETAPA_RECEBIDA = {
-  label: "Compra recebida",
-  etapa: "Produto ou serviço entregue",
-} as const;
-
-/**
  * Status em que a compra já foi aprovada e o pedido aguarda a chegada do
  * produto/serviço — base da subaba de síntese e do gatilho da etapa 11.
  */
@@ -183,17 +173,6 @@ export const PEDIDO_INTERNO_AGUARDANDO_CHEGADA: PedidoInternoStatus[] = [
 export function podeMarcarRecebida(status: string) {
   return PEDIDO_INTERNO_AGUARDANDO_CHEGADA.includes(status as PedidoInternoStatus);
 }
-
-/** 0188: ordem nova dos pedidos (fluxo 2). */
-export const PEDIDO_INTERNO_FLUXO_NOVO: PedidoInternoStatus[] = [
-  "rascunho",
-  "aguardando_area",
-  "aguardando_financeiro",
-  "aguardando_projeto",
-  "aguardando_cotacao",
-  "aguardando_conferencia",
-  "aprovado_para_compra",
-];
 
 /**
  * Decisões da ordem nova, na ordem em que acontecem: as três aprovações (0188)
@@ -231,19 +210,6 @@ export function naConferenciaFluxoNovo(status: string | null | undefined): boole
 export function pedidoDoFluxoNovo(pedido: { fluxo?: number | null } | null | undefined): boolean {
   return Number(pedido?.fluxo ?? 1) === 2;
 }
-
-export const PEDIDO_INTERNO_FLUXO: PedidoInternoStatus[] = [
-  "rascunho",
-  "em_validacao",
-  "validado",
-  "formalizado",
-  "analise_administrativa",
-  "aprovado_compra",
-  "orcamentos",
-  "orcamentos_recebidos",
-  "aguardando_aprovacao_final",
-  "aprovado_para_compra",
-];
 
 export function pedidoInternoStatus(status: string | null | undefined) {
   return PEDIDO_INTERNO_STATUS[(status ?? "rascunho") as PedidoInternoStatus] ?? PEDIDO_INTERNO_STATUS.rascunho;

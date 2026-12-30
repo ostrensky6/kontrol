@@ -28,6 +28,8 @@ import {
   type OrigemAtencao,
   type PedidoCompraInicioDb,
 } from "@/lib/inicio/atencao-hoje";
+import { HREF_PROPOSTAS_COM_O_CLIENTE } from "@/lib/inicio/orcamentos-inicio";
+import { lerOrcamentosDoInicio } from "@/lib/inicio/orcamentos-inicio-dados";
 import { lerACaminho } from "@/lib/suprimentos/a-caminho";
 import { hojeIso } from "@/lib/estoque/baixa";
 import { contarSinaisEstoque } from "@/lib/estoque/controle-dados";
@@ -50,10 +52,6 @@ type Previsao = {
 };
 
 type DashboardExecutivo = {
-  orcamentos_rascunho: number | null;
-  orcamentos_enviados: number | null;
-  orcamentos_aprovados: number | null;
-  orcamentos_perdidos: number | null;
   compras_abertas_valor: number | null;
   gasto_por_projeto_mes: unknown;
 };
@@ -121,8 +119,11 @@ export default async function Home() {
   const verPlanejamento = pode("planejamento.ver");
   const verSuprimentos = verEstoque || verCompras;
 
+  // Gráficos só para quem decide, e só o gráfico que tem dado (8.1 da revisão).
+  const decide = efetivas.admin || papel === "supervisor";
+
   const hoje = hojeIso();
-  const semTipo = verEstoque || verCompras ? await createClientUntyped() : null;
+  const semTipo = verEstoque || verCompras || verOrcamentos ? await createClientUntyped() : null;
   const [
     aguardando,
     situacaoEstoque,
@@ -133,6 +134,7 @@ export default async function Home() {
     { data: dashboardRaw, error: erroDashboard },
     { data: notificacoesRaw, error: erroNotificacoes },
     { data: propostasRaw, error: erroPropostas },
+    orcamentosInicio,
   ] = await Promise.all([
     // a função do banco mais lotes em quarentena, disputas, códigos e manutenção vencida (F8)
     carregarPendencias(),
@@ -157,10 +159,11 @@ export default async function Home() {
       : semErro,
     // prazo dos itens que ainda faltam chegar: a mesma leitura do quadro "A caminho"
     semTipo && verCompras ? lerACaminho(semTipo, hoje) : null,
-    verOrcamentos || verCompras
+    // só o valor das compras e os gastos: os números de Orçamentos vêm das propostas, mais abaixo
+    verCompras
       ? supabase
           .from("v_dashboard_executivo")
-          .select("orcamentos_rascunho, orcamentos_enviados, orcamentos_aprovados, orcamentos_perdidos, compras_abertas_valor, gasto_por_projeto_mes")
+          .select("compras_abertas_valor, gasto_por_projeto_mes")
           .maybeSingle()
       : vazio,
     supabase
@@ -177,6 +180,8 @@ export default async function Home() {
           .gte("valido_ate", dataIsoEmDias(-DIAS_DEPOIS_DE_VENCER))
           .order("valido_ate")
       : semErro,
+    // propostas que esperam o cliente e, para quem decide, um orçamento por fase
+    semTipo && verOrcamentos ? lerOrcamentosDoInicio(semTipo, { comFunil: decide, hoje }) : null,
   ]);
 
   const previsao = ((previsaoRaw ?? []) as Previsao[]).filter((p) => Number(p.qtd_sugerida_compra ?? 0) > 0);
@@ -203,14 +208,7 @@ export default async function Home() {
       : verCompras
         ? []
         : null;
-  const funil = verOrcamentos && !erroDashboard
-    ? [
-        { status: "Rascunho", total: Number(dashboard?.orcamentos_rascunho ?? 0) },
-        { status: "Enviado", total: Number(dashboard?.orcamentos_enviados ?? 0) },
-        { status: "Aprovado", total: Number(dashboard?.orcamentos_aprovados ?? 0) },
-        { status: "Perdido", total: Number(dashboard?.orcamentos_perdidos ?? 0) },
-      ]
-    : null;
+  const funil = orcamentosInicio?.funil ?? null;
 
   // Cinco números, sem repetição, cada um levando à lista que o explica. Sem estoque e
   // Vencidos ou vencendo são problemas diferentes, com ações diferentes: ficam separados.
@@ -255,13 +253,14 @@ export default async function Home() {
     });
   }
   if (verOrcamentos) {
-    const enviados = Number(dashboard?.orcamentos_enviados ?? 0);
+    // emitidas, enviadas ou reenviadas que ainda valem; o link abre o Histórico só com elas
+    const comOCliente = orcamentosInicio?.comOCliente ?? null;
     indicadores.push({
-      href: "/orcamento/emitidos",
+      href: HREF_PROPOSTAS_COM_O_CLIENTE,
       label: "Propostas com o cliente",
-      value: erroDashboard ? "sem dado" : enviados,
-      detail: erroDashboard ? "a leitura dos indicadores não respondeu" : "enviadas aguardando resposta",
-      tone: !erroDashboard && enviados ? "info" : "neutral",
+      value: comOCliente == null ? "sem dado" : comOCliente,
+      detail: comOCliente == null ? "a leitura das propostas não respondeu" : "emitidas ou enviadas, aguardando resposta",
+      tone: comOCliente ? "info" : "neutral",
     });
   }
 
@@ -316,9 +315,10 @@ export default async function Home() {
       ? "Estoque: sem dado. A leitura da previsão de compra não respondeu; abra Compras para conferir."
       : null,
     erroPedidos ? "Compras: sem dado. A leitura das compras não respondeu." : null,
-    erroDashboard && (verOrcamentos || verCompras)
-      ? "Indicadores: sem dado. A leitura de propostas e gastos não respondeu."
+    erroDashboard && verCompras
+      ? "Indicadores: sem dado. A leitura dos gastos e do valor das compras não respondeu."
       : null,
+    orcamentosInicio?.erro ? "Orçamentos: sem dado. A leitura das propostas e dos orçamentos não respondeu." : null,
     !erroPedidos && aCaminho?.erro
       ? "Compras: prazos estimados sem dado. Só as datas informadas nas compras foram usadas para dizer o que está atrasado."
       : null,
@@ -328,12 +328,10 @@ export default async function Home() {
   const listas = [
     ...(verEstoque ? [{ rotulo: "Situação do estoque", href: HREF_SITUACAO_ESTOQUE }] : []),
     ...(verCompras ? [{ rotulo: "Compras", href: "/compras" }] : []),
-    ...(verOrcamentos ? [{ rotulo: "Propostas com o cliente", href: "/orcamento/emitidos" }] : []),
+    ...(verOrcamentos ? [{ rotulo: "Propostas com o cliente", href: HREF_PROPOSTAS_COM_O_CLIENTE }] : []),
     { rotulo: "Notificações", href: "/notificacoes" },
   ];
 
-  // Gráficos só para quem decide, e só o gráfico que tem dado (8.1 da revisão).
-  const decide = efetivas.admin || papel === "supervisor";
   const gastosComDado = decide && gastos && gastos.length > 0 ? gastos : null;
   const funilComDado = decide && funil && funil.some((f) => f.total > 0) ? funil : null;
 

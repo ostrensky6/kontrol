@@ -353,7 +353,7 @@ describe("actions de orcamento de projetos", () => {
 
     formData.set("quantidade", "1");
     single.mockResolvedValue({ data: { status: "enviado", demanda_id: 5 }, error: null });
-    await expect(atualizarCustoProjeto(formData)).resolves.toMatchObject({ ok: false, message: expect.stringContaining("situação “Enviado”") });
+    await expect(atualizarCustoProjeto(formData)).resolves.toMatchObject({ ok: false, message: expect.stringContaining("situação “Revisado”") });
     expect(update).not.toHaveBeenCalled();
   });
 

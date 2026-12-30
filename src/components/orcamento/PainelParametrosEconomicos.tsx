@@ -30,6 +30,10 @@ export type ParametroAplicadoView = {
 
 const pct = (v: number) => formatPercent(v, 2);
 
+/** Percentual que o orçamento ainda não informou: em branco não é zero. */
+export type PercentualEmBranco = "imposto" | "lucro";
+const CHAVE_EM_BRANCO: Record<string, PercentualEmBranco> = { impostos_legacy: "imposto", lucro: "lucro" };
+
 function Bloco({ titulo, ajuda, children }: { titulo: string; ajuda?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="rounded-md border border-border bg-muted/40 p-3">
@@ -67,6 +71,7 @@ export function PainelParametrosEconomicos({
   totalFinal,
   parametros,
   alertas = [],
+  emBranco = [],
 }: {
   custoLaboratorio: number;
   precoLaboratorio: number;
@@ -76,7 +81,12 @@ export function PainelParametrosEconomicos({
   totalFinal: number;
   parametros: ParametroAplicadoView[];
   alertas?: string[];
+  /** imposto e lucro ainda não informados: aparecem como "a informar" e o total fica a calcular */
+  emBranco?: readonly PercentualEmBranco[];
 }) {
+  const falta = (chave: string) => emBranco.includes(CHAVE_EM_BRANCO[chave]);
+  const aCalcular = emBranco.length > 0;
+  const total = (valor: number) => (aCalcular ? "a calcular" : brl(valor));
   return (
     <div className="mt-4">
       <div className="grid gap-3 lg:grid-cols-3">
@@ -112,15 +122,21 @@ export function PainelParametrosEconomicos({
           ) : (
             parametros.map((p) => (
               <Linha key={p.key} rotulo={p.label}>
-                <ValorEntrada>{pct(p.nominalRate)}</ValorEntrada>{" "}
-                <span className="text-muted-foreground/80">·</span>{" "}
-                <ValorCalculado>{brl(p.amount)}</ValorCalculado>
+                {falta(p.key) ? (
+                  <span className="text-xs font-medium text-warning-strong">a informar</span>
+                ) : (
+                  <>
+                    <ValorEntrada>{pct(p.nominalRate)}</ValorEntrada>{" "}
+                    <span className="text-muted-foreground/80">·</span>{" "}
+                    <ValorCalculado>{brl(p.amount)}</ValorCalculado>
+                  </>
+                )}
               </Linha>
             ))
           )}
           {parametros.length > 0 && (
             <Linha rotulo="Total de parâmetros" forte>
-              <ValorCalculado estado="bloqueado">{brl(totalParametros)}</ValorCalculado>
+              <ValorCalculado estado="bloqueado">{total(totalParametros)}</ValorCalculado>
             </Linha>
           )}
         </Bloco>
@@ -131,11 +147,11 @@ export function PainelParametrosEconomicos({
             <ValorCalculado>{brl(subtotalTecnico)}</ValorCalculado>
           </Linha>
           <Linha rotulo="Total de parâmetros">
-            <ValorCalculado>{brl(totalParametros)}</ValorCalculado>
+            <ValorCalculado>{total(totalParametros)}</ValorCalculado>
           </Linha>
           <Linha rotulo="Total final" forte>
             <ValorCalculado estado="bloqueado" className="text-base">
-              {brl(totalFinal)}
+              {total(totalFinal)}
             </ValorCalculado>
           </Linha>
         </Bloco>

@@ -38,7 +38,7 @@ export function mensagemDaProposta(dados: {
       nome ? `Olá, ${nome}.` : "Olá.",
       `Segue a nossa proposta ${dados.numero}${titulo ? `, ${titulo}` : ""}. Você pode ler o documento completo e aprovar por este link, sem precisar de cadastro:`,
       dados.endereco,
-      `${validade}Se quiser ajustar alguma coisa, é só responder a esta mensagem.`,
+      `${validade}Se quiser ajustar alguma coisa, peça pelo mesmo link ou responda a esta mensagem.`,
       dados.empresa,
     ].join("\n\n"),
   };

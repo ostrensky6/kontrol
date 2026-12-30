@@ -107,7 +107,7 @@ export async function enviarPropostaPorEmail(_estado: EstadoAcao, formData: Form
     });
     if (erroSituacao) {
       relatar(erroSituacao);
-      aviso = " A situação não mudou sozinha: registre “Enviada ao cliente” no Histórico.";
+      aviso = " A situação não mudou sozinha: registre “Enviada ao cliente” em “Registrar retorno do cliente”, nesta página.";
     }
   } else {
     await registrarEvento("orcamento_final", versaoId, versao.status, versao.status, registro);

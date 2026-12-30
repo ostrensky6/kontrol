@@ -59,7 +59,7 @@ test("novo orçamento permite remover grupo de amostras sem repetir nomes", asyn
 
 test("página inicial não aponta para rotas que só redirecionam", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator('a[href="/orcamento/projetos"], a[href="/orcamento/revisao"], a[href="/orcamento"]')).toHaveCount(0);
+  await expect(page.locator('a[href="/orcamento/projetos"], a[href="/orcamento/revisao"], a[href="/orcamento"], a[href="/orcamento/emitidos"]')).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: "Início" })).toBeVisible();
 });
 

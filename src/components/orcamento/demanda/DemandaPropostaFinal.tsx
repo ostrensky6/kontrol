@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { emitirOrcamentoFinalDaDemanda, salvarParametrosEconomicosDaDemanda } from "@/lib/actions/demandas";
 import { VALIDADE_MAXIMA_DIAS } from "@/lib/orcamento/numero-digitado";
-import { rotuloStatusVersaoFinal } from "@/lib/orcamento/rotulos-status";
+import { rotuloStatusVersaoFinal, statusEfetivoVersaoFinal } from "@/lib/orcamento/rotulos-status";
+import { rotuloAbrirVersao, type SituacaoVigente } from "@/lib/orcamento/versao-vigente";
 import { HelpTip } from "@/components/common/HelpTip";
 import { DocumentoProposta } from "@/components/orcamento/documento/DocumentoProposta";
 import { PainelInterno } from "@/components/orcamento/interno/PainelInterno";
@@ -36,7 +37,8 @@ type Props = {
   classePasso: string;
   statusFinal: StatusPropostaFinal;
   orcamentoFinal: ReturnType<typeof consolidarOrcamentoFinal>;
-  versaoEmitidaVigente: VersaoFinalResumo | undefined;
+  /** a versão que vale hoje (emitida, enviada, aprovada, recusada ou vencida), com a situação dela */
+  vigente: { versao: VersaoFinalResumo; situacao: SituacaoVigente } | null;
   autorizadoEmitir: boolean;
   demandaId: number;
   operacaoEmissaoId: string;
@@ -50,6 +52,10 @@ type Props = {
   pendencias: PendenciaEmissao[];
   demanda: DemandaDetalhe;
   versaoReformulada: VersaoFinalResumo | null;
+  /** proposta aprovada sem reformulação aberta: o banco não emite outra por cima dela */
+  aprovadaSegurando: VersaoFinalResumo | null;
+  /** o orçamento tem custos de projeto, que é por onde a aprovada se reformula */
+  temProjeto: boolean;
   erroEmissao: string | undefined;
   composicaoFinal: ComposicaoReconciliada;
   custosZero: ItemCustoZero[];
@@ -74,7 +80,7 @@ export function DemandaPropostaFinal({
   classePasso,
   statusFinal,
   orcamentoFinal,
-  versaoEmitidaVigente,
+  vigente,
   autorizadoEmitir,
   demandaId,
   operacaoEmissaoId,
@@ -85,6 +91,8 @@ export function DemandaPropostaFinal({
   pendencias,
   demanda,
   versaoReformulada,
+  aprovadaSegurando,
+  temProjeto,
   erroEmissao,
   composicaoFinal,
   custosZero,
@@ -127,15 +135,15 @@ export function DemandaPropostaFinal({
             )}
           </div>
           <div className="flex flex-wrap items-end gap-2">
-            {versaoEmitidaVigente && (
+            {vigente && (
               <Link
-                href={`/orcamento/final/${versaoEmitidaVigente.id}`}
+                href={`/orcamento/final/${vigente.versao.id}`}
                 className="rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted"
               >
-                Abrir versão emitida ({versaoEmitidaVigente.numero})
+                {rotuloAbrirVersao(vigente.situacao, vigente.versao.numero)}
               </Link>
             )}
-            {!autorizadoEmitir ? (
+            {aprovadaSegurando ? null : !autorizadoEmitir ? (
               <p className="text-xs text-muted-foreground">
                 A emissão é feita por coordenador ou superior, ou por quem tem a permissão “Orçamentos: Emitir proposta”.
               </p>
@@ -173,7 +181,24 @@ export function DemandaPropostaFinal({
             {versaoReformulada.numero}, que fica no histórico.
           </p>
         )}
-        {!podeEmitir && (
+        {aprovadaSegurando && (
+          <p role="note" className="mt-2 rounded-md bg-muted px-3 py-1.5 text-xs">
+            A proposta {aprovadaSegurando.numero} está aprovada e é a que vale. Para mudar o que foi combinado,{" "}
+            {temProjeto && (
+              <>
+                <Link href={`/orcamento/demandas/${demandaId}?etapa=projeto`} className="font-medium underline">
+                  reformule pelos custos de projeto
+                </Link>{" "}
+                ou{" "}
+              </>
+            )}
+            <Link href={`/orcamento/final/${aprovadaSegurando.id}`} className="font-medium underline">
+              cancele a aprovação
+            </Link>
+            {temProjeto ? "." : " e emita de novo."}
+          </p>
+        )}
+        {!podeEmitir && !aprovadaSegurando && (
           <p className="mt-2 text-right text-xs text-warning-strong">
             Emissão bloqueada:{" "}
             {quantos(Math.max(pendencias.length, 1), "pendência")}{" "}
@@ -307,7 +332,7 @@ export function DemandaPropostaFinal({
                 {versao.numero}
               </Link>
               <span>v{versao.versao}</span>
-              <span>{rotuloStatusVersaoFinal(versao.status)}</span>
+              <span>{rotuloStatusVersaoFinal(statusEfetivoVersaoFinal(versao))}</span>
               <span>{versao.valido_ate ? `válida até ${formatDate(versao.valido_ate)}` : "sem validade"}</span>
               <span className="font-semibold tabular-nums md:text-right">{brl(Number(versao.total_final ?? 0))}</span>
             </div>

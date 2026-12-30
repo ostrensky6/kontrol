@@ -12,7 +12,6 @@ import { avisoDeLeitura, garantirLeitura } from "@/lib/supabase/conferir-leitura
 import type { FormState } from "./cadastros";
 import { dataIsoEmDias } from "@/lib/formatters";
 import { COMPRA_ACEITA_FORNECEDOR } from "@/lib/pedido/compra-do-pedido";
-import { quantos } from "@/lib/plural";
 
 const SEM_PERMISSAO: FormState = {
   ok: false,
@@ -35,30 +34,6 @@ function leadTimeEfetivo(
 function dataPrevistaPorPrazo(prazoDias: number | null): string | null {
   if (!(prazoDias && prazoDias > 0)) return null;
   return dataIsoEmDias(prazoDias);
-}
-
-export async function gerarRascunhosReposicao(_prev: FormState): Promise<FormState> {
-  void _prev;
-  if (!(await pode("compras.solicitar"))) return SEM_PERMISSAO;
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("gerar_reposicao_automatica");
-  if (error) return { ok: false, message: mensagemDoBanco(error) };
-
-  const resultado = data as {
-    pedidos_criados?: number;
-    itens_criados?: number;
-    notificacoes_criadas?: number;
-  } | null;
-  revalidatePath("/compras");
-  revalidatePath("/suprimentos");
-  revalidatePath("/estoque");
-  revalidatePath("/estoque/situacao");
-  revalidatePath("/notificacoes");
-  revalidatePath("/");
-  return {
-    ok: true,
-    message: `Gerados: ${quantos(resultado?.pedidos_criados ?? 0, "rascunho")}, ${quantos(resultado?.itens_criados ?? 0, "item", "itens")} de reposição e ${quantos(resultado?.notificacoes_criadas ?? 0, "aviso")}.`,
-  };
 }
 
 /**

@@ -24,7 +24,9 @@ test("troca a função na lista e remove o usuário guardando o histórico", asy
   await page.locator("#novo-usuario-email").fill(email);
   await expect(page.locator("#novo-usuario-papel option", { hasText: "Administrativo" })).toHaveCount(1);
   await page.getByRole("button", { name: "Cadastrar usuário" }).click();
-  await expect(page.getByText(/senha provisória/i).first()).toBeVisible();
+  // o texto "senha provisória" já está na tela antes do cadastro (no formulário e na lista);
+  // a senha gerada só aparece quando a conta existe, e é ela que o roteiro espera
+  await expect(page.getByTestId("senha-provisoria-gerada")).toBeVisible();
 
   await page.goto("/usuarios");
   const funcao = page.getByRole("combobox", { name: "Função de Pessoa Lab E2E" });

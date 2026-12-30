@@ -34,6 +34,20 @@ export type FiltrosHistorico = {
   valor_max?: string;
 };
 
+/** Situação do filtro que junta o que espera a resposta do cliente. */
+export const STATUS_AGUARDANDO = "aguardando";
+/** Proposta viva: emitida, enviada ou reenviada (a vencida já chega aqui como "vencido"). */
+export const STATUS_COM_O_CLIENTE: readonly string[] = ["emitido", "enviado", "alterado_reenviado"];
+
+/** Opções do filtro de situação do Histórico, com as mesmas palavras da tabela. */
+export const OPCOES_STATUS_HISTORICO: ReadonlyArray<readonly [string, string]> = [
+  ["", "Todas as situações"],
+  [STATUS_AGUARDANDO, "Aguardando o cliente"],
+  ...["emitido", "enviado", "alterado_reenviado", "aprovado", "rejeitado", "recusado", "vencido", "substituido", "cancelado", "convertido_projeto"].map(
+    (status) => [status, rotuloStatusVersaoFinal(status)] as const,
+  ),
+];
+
 export function dadosDaVersao(congelados?: DadosDaVersao | null, atuais?: DadosDaVersao | null): DadosDaVersao {
   return {
     titulo: congelados?.titulo ?? atuais?.titulo,
@@ -66,7 +80,8 @@ export function versaoAtendeFiltros(versao: VersaoFiltravel, dados: DadosDaVersa
       ],
       filtros.texto,
     ) &&
-    (semLimite(filtros.status) || versao.status === filtros.status) &&
+    (semLimite(filtros.status) ||
+      (filtros.status === STATUS_AGUARDANDO ? STATUS_COM_O_CLIENTE.includes(versao.status) : versao.status === filtros.status)) &&
     contemBusca(dados.cliente_nome, filtros.cliente) &&
     contemBusca(dados.responsavel_interno ?? versao.criado_por, filtros.responsavel) &&
     (semLimite(filtros.modalidade) || normalizarModalidadeOrcamento(dados.modalidade) === filtros.modalidade) &&

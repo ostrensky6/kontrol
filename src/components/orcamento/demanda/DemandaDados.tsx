@@ -1,5 +1,6 @@
 import { OPCOES_INSTITUICAO, opcaoInstituicao } from "@/lib/orcamento/identidade-institucional";
 import { HelpTip } from "@/components/common/HelpTip";
+import { MarcaCampo } from "@/components/orcamento/MarcaCampo";
 import { EscolhaModalidade, EscolhaPrioridade } from "@/components/orcamento/EscolhaModalidade";
 import { SalvarDemandaForm } from "@/components/orcamento/SalvarDemandaForm";
 import {
@@ -22,7 +23,8 @@ const legenda =
   "float-left mb-2 w-full border-b border-foreground/15 pb-1 text-xs font-semibold text-brand-700 dark:text-brand-300";
 const grade = "clear-both grid grid-cols-6 gap-x-2 gap-y-1.5";
 const hydrationSafe = { suppressHydrationWarning: true } as const;
-const obrigatorio = <span className="text-danger-strong">*</span>;
+// só o título é exigido para salvar; o resto é cobrado na emissão
+const naEmissao = <MarcaCampo naEmissao />;
 
 type Props = {
   /** "hidden" quando a etapa não é a que está aberta */
@@ -68,13 +70,13 @@ export function DemandaDados({
             <legend className={legenda}>Identificação</legend>
             <div className={grade}>
               <div className="col-span-6">
-                <label htmlFor="d-titulo" className={lbl}>Título {obrigatorio}</label>
+                <label htmlFor="d-titulo" className={lbl}>Título <MarcaCampo /></label>
                 <input {...hydrationSafe} id="d-titulo" name="titulo" defaultValue={demanda.titulo ?? ""} className={campo} />
               </div>
               <EscolhaModalidade id="d-modalidade" name="modalidade" empilhado={false} colunas={2} opcoes={opcoesModalidade} valorInicial={demanda.modalidade ?? "analises"} className="col-span-6" />
               <EscolhaPrioridade id="d-prioridade" name="prioridade" valorInicial={demanda.prioridade ?? "normal"} className="col-span-6" />
               <div className="col-span-3">
-                <label htmlFor="orcamento-instituicao" className={lbl}>Empresa emissora</label>
+                <label htmlFor="orcamento-instituicao" className={lbl}>Empresa emissora {naEmissao}</label>
                 <select {...hydrationSafe} id="orcamento-instituicao" name="instituicao" defaultValue={opcaoInstituicao(demanda.instituicao)} className={campo}>
                   <option value="">Escolha…</option>
                   {OPCOES_INSTITUICAO.map((opcao) => <option key={opcao.valor} value={opcao.valor}>{opcao.rotulo}</option>)}
@@ -114,7 +116,7 @@ export function DemandaDados({
                 />
               </div>
               <div className="col-span-4">
-                <label htmlFor="d-cliente-nome" className={lbl}>Razão social / nome {obrigatorio}</label>
+                <label htmlFor="d-cliente-nome" className={lbl}>Razão social / nome {naEmissao}</label>
                 <input {...hydrationSafe} id="d-cliente-nome" name="cliente_nome" defaultValue={demanda.cliente_nome ?? ""} className={campo} />
               </div>
               <div className="col-span-2">
@@ -144,11 +146,11 @@ export function DemandaDados({
             <legend className={legenda}>Amostras e prazos</legend>
             <div className={`${grade} lg:grid-cols-12 2xl:grid-cols-6`}>
               <div className="col-span-6 lg:col-span-4 2xl:col-span-6">
-                <label htmlFor="d-matriz" className={lbl}>Matriz ou tipo de amostra {exigeAnalises && obrigatorio}</label>
+                <label htmlFor="d-matriz" className={lbl}>Matriz ou tipo de amostra {exigeAnalises && naEmissao}</label>
                 <input {...hydrationSafe} id="d-matriz" name="matriz_amostra" defaultValue={demanda.matriz_amostra ?? ""} className={campo} />
               </div>
               <div className="col-span-3 lg:col-span-2 2xl:col-span-3">
-                <label htmlFor="d-qtd" className={lbl}>Qtd. de amostras {exigeAnalises && obrigatorio}</label>
+                <label htmlFor="d-qtd" className={lbl}>Qtd. de amostras {exigeAnalises && naEmissao}</label>
                 <input {...hydrationSafe} id="d-qtd" name="quantidade_amostras_estimada" type="number" min="1" step="1" defaultValue={demanda.quantidade_amostras_estimada ?? ""} className={`${campo} text-right tabular-nums`} />
               </div>
               <div className="col-span-3 lg:col-span-2 2xl:col-span-3">
@@ -170,12 +172,12 @@ export function DemandaDados({
             <legend className={legenda}>Textos</legend>
             <div className="clear-both grid gap-x-2.5 gap-y-1.5 md:grid-cols-3">
               <div>
-                <label htmlFor="d-descricao" className={lbl}>Descrição {obrigatorio} <span className="font-normal">(esta ou o escopo)</span></label>
+                <label htmlFor="d-descricao" className={lbl}>Descrição {naEmissao} <span className="font-normal">(esta ou o escopo)</span></label>
                 <textarea {...hydrationSafe} id="d-descricao" name="descricao" rows={2} defaultValue={demanda.descricao ?? ""} className={areaTexto} />
               </div>
               <div>
                 <label htmlFor="d-escopo" className={lbl}>
-                  Escopo preliminar {obrigatorio} <span className="font-normal">(texto inicial da proposta)</span>
+                  Escopo preliminar {naEmissao} <span className="font-normal">(texto inicial da proposta)</span>
                 </label>
                 <textarea {...hydrationSafe} id="d-escopo" name="escopo_preliminar" rows={2} defaultValue={demanda.escopo_preliminar ?? ""} className={areaTexto} />
               </div>

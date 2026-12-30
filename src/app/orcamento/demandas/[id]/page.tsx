@@ -29,6 +29,7 @@ import {
   type EtapaId,
 } from "@/lib/orcamento/etapas-proposta";
 import { nomeDaFase } from "@/lib/orcamento/fase-orcamento";
+import { aprovadaQueSeguraEmissao, versaoVigente } from "@/lib/orcamento/versao-vigente";
 import { NavegacaoEtapas } from "@/components/orcamento/NavegacaoEtapas";
 import {
   detectarCustosZero,
@@ -198,6 +199,8 @@ export default async function DemandaDetalhe({
     moduloProjeto.status === "preenchido" ? "revisar custos de projeto" : null,
   ].filter(Boolean) as string[];
   const podeConsolidar = modulosPendentes.length === 0;
+  // A proposta que vale hoje: emitida, enviada, aprovada, recusada ou vencida (auditoria de 30/12).
+  const vigente = versaoVigente(versoesFinais ?? []);
   const etapas = montarEtapasProposta({
     demandaId,
     modalidade: demanda.modalidade,
@@ -210,6 +213,7 @@ export default async function DemandaDetalhe({
     parametrosLiberados: podeConsolidar,
     parametrosEmBranco: avisoEmBranco != null,
     orcamentoFinalPronto: orcamentoFinal.pronto && completudeDemanda.completa, // dados completos só contam aqui (emissão)
+    situacaoProposta: vigente?.situacao ?? null,
     versoesFinais: versoesFinais?.length ?? 0,
   });
   // §2.7/2.8: a query string ?etapa= controla a etapa exibida, na ordem fixa.
@@ -249,7 +253,6 @@ export default async function DemandaDetalhe({
     projetoTemJustificativa,
   });
   const temCustoZeroSemJustificativa = custosZero.length > 0;
-  const ultimaVersaoFinal = versoesFinais?.[0];
   const statusFinal: StatusPropostaFinal = statusPropostaFinal({
     demandaCompleta: completudeDemanda.completa,
     laboratorioExigido: exigeAnalises,
@@ -259,7 +262,8 @@ export default async function DemandaDetalhe({
     parametrosValidos: orcamentoFinal.economia.valido,
     temCustoZeroSemJustificativa,
     versoesEmitidas: versoesFinais?.length ?? 0,
-    ultimaVersaoStatus: ultimaVersaoFinal?.status ?? null,
+    ultimaVersaoStatus: versoesFinais?.[0]?.status ?? null,
+    situacaoVigente: vigente?.situacao ?? null,
   });
   const [autorizadoEmitir, autorizadoParametros, podePessoalOrcamento, podeSalarioTecnicos] = await Promise.all([
     podeOrcamento("emitir_final"),
@@ -286,7 +290,6 @@ export default async function DemandaDetalhe({
     custoIncompleto: analisesIncompletas.length > 0 ? mensagemCustoIncompleto(analisesIncompletas) : null,
     hrefLaboratorio: `/orcamento/${orcamentosAnalises.at(-1)?.id ?? ""}`,
   });
-  const versaoEmitidaVigente = (versoesFinais ?? []).find((v) => v.status === "emitido");
 
   // --- Idempotência/UI dos módulos (Fase 5) ---
   const planoModulosUi = planejarModulosProposta({
@@ -307,6 +310,22 @@ export default async function DemandaDetalhe({
       ? `Para liberar os parâmetros, falta: ${modulosPendentes.join("; ")}.`
       : null;
   const operacaoEmissaoId = randomUUID();
+  // a mesma fase no selo do cabeçalho e na linha do orçamento em Histórico e auditoria
+  const faseNome = nomeDaFase({
+    statusDemanda: demanda.status,
+    versoes: versoesFinais ?? [],
+    emRevisao: [...orcamentosAnalises, ...orcamentosProjeto].some((o) => o.status === "enviado") || moduloAnalises.status === "preenchido" || moduloProjeto.status === "preenchido",
+  });
+  // Depois de emitir, o resumo diz qual proposta vale e se os valores mudaram desde então.
+  const totalAtual = orcamentoFinal.economia.valido && !avisoEmBranco ? orcamentoFinal.totalFinal : null;
+  const propostaNoResumo = vigente
+    ? {
+        numero: vigente.versao.numero,
+        situacao: vigente.situacao,
+        href: `/orcamento/final/${vigente.versao.id}`,
+        valoresMudaram: totalAtual != null && Math.abs(totalAtual - Number(vigente.versao.total_final ?? 0)) >= 0.01,
+      }
+    : null;
 
   // --- Etapa Proposta (28/09): as mesmas abas da proposta emitida, com valores vivos ---
   const abaProposta = abaParam === "documento" ? "documento" : "interno";
@@ -358,11 +377,7 @@ export default async function DemandaDetalhe({
           <DemandaCabecalho
             demanda={demanda}
             completudeDemanda={completudeDemanda}
-            fase={nomeDaFase({
-              statusDemanda: demanda.status,
-              versoes: versoesFinais ?? [],
-              emRevisao: [...orcamentosAnalises, ...orcamentosProjeto].some((o) => o.status === "enviado") || moduloAnalises.status === "preenchido" || moduloProjeto.status === "preenchido",
-            })}
+            fase={faseNome}
           />
         </div>
 
@@ -371,8 +386,9 @@ export default async function DemandaDetalhe({
           {etapaAtiva !== "final" && (
             <ResumoOrcamento
               custo={orcamentoFinal.subtotalTecnico}
-              total={orcamentoFinal.economia.valido && !avisoEmBranco ? orcamentoFinal.totalFinal : null}
+              total={totalAtual}
               pendencias={pendencias}
+              proposta={propostaNoResumo}
               avisoPercentuais={avisoEmBranco ? null : avisoPercentuaisZerados(parametrosProposta.rates)}
               hrefParametros={`/orcamento/demandas/${demandaId}?etapa=parametros`}
             />
@@ -437,7 +453,7 @@ export default async function DemandaDetalhe({
           classePasso={passo("final")}
           statusFinal={statusFinal}
           orcamentoFinal={orcamentoFinal}
-          versaoEmitidaVigente={versaoEmitidaVigente}
+          vigente={vigente}
           autorizadoEmitir={autorizadoEmitir}
           demandaId={demandaId}
           operacaoEmissaoId={operacaoEmissaoId}
@@ -448,6 +464,8 @@ export default async function DemandaDetalhe({
           pendencias={pendencias}
           demanda={demanda}
           versaoReformulada={versaoReformulada}
+          aprovadaSegurando={aprovadaQueSeguraEmissao(versoesFinais ?? [], reformulacaoDeId)}
+          temProjeto={exigeProjeto}
           erroEmissao={erroEmissao}
           composicaoFinal={composicaoFinal}
           custosZero={custosZero}
@@ -474,6 +492,7 @@ export default async function DemandaDetalhe({
           todosOrcamentosProjeto={todosOrcamentosProjeto}
           demanda={demanda}
           completudeDemanda={completudeDemanda}
+          fase={faseNome}
         />
         {etapaAtiva !== "demanda" && (
           <NavegacaoEtapas

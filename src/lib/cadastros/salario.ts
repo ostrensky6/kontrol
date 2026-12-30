@@ -18,8 +18,6 @@ import { lerTudo } from "@/lib/supabase/ler-tudo";
 type Row = Record<string, unknown>;
 type Remuneracao = { id: number | string; valor_mes: number | string | null };
 type ErroLeitura = { message: string } | null;
-
-export const PERMISSAO_SALARIO = "tecnicos.salario.ver" as const;
 export const CAMPO_SALARIO = "valor_mes";
 
 /** Colunas de tecnicos liberadas a authenticated (sem valor_mes; `ativo` desde a 0129). */

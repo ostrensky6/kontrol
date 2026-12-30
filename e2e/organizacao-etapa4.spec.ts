@@ -38,7 +38,7 @@ test("Início: Aguardando você, cinco números, tabela e gráficos, nessa ordem
   const nomes = await links.evaluateAll((els) => els.map((el) => (el.getAttribute("aria-label") ?? "").split(":")[0]));
   expect(nomes).toEqual(["Sem estoque", "Vencidos ou vencendo", "Repor", "Compras abertas", "Propostas com o cliente"]);
   await expect(numeros.getByRole("link", { name: /^Compras abertas: / })).toHaveAttribute("href", "/compras");
-  await expect(numeros.getByRole("link", { name: /^Propostas com o cliente: / })).toHaveAttribute("href", "/orcamento/emitidos");
+  await expect(numeros.getByRole("link", { name: /^Propostas com o cliente: / })).toHaveAttribute("href", "/orcamento/historico?status=aguardando");
   // o rótulo comprido aparece inteiro, sem reticências
   const rotulo = numeros.getByText("Propostas com o cliente", { exact: true });
   expect(await rotulo.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

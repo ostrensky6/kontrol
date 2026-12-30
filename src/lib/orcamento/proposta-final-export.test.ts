@@ -115,7 +115,10 @@ describe("montarPropostaFinalExport — composição reconciliada", () => {
       demanda: { ...demanda, instituicao: null, modalidade: "analises" },
     });
     expect(ex.info.identidade.id).not.toBe("ATGC");
-    expect(ex.avisoIdentidade).toMatch(/Instituição emissora não informada/);
+    // o aviso usa o nome do campo na tela ("Empresa emissora") e diz o que fazer com a proposta já emitida
+    expect(ex.avisoIdentidade).toMatch(/Empresa emissora não escolhida/);
+    expect(ex.avisoIdentidade).toMatch(/emita uma nova versão/);
+    expect(ex.avisoIdentidade).not.toMatch(/Instituição/);
   });
 
   it("não emite aviso de identidade quando a instituição é reconhecida", () => {

@@ -8,7 +8,8 @@ test("resumo acompanha as etapas e diz o que falta para emitir", async ({ page }
   const resumo = page.getByRole("group", { name: "Resumo do orçamento" });
   await expect(resumo).toContainText("Custo R$ 1.240,00");
   await expect(resumo).toContainText(/Total R\$\s[\d.]+,\d{2}/);
-  await expect(resumo).toContainText("Pronto para emitir");
+  // sem proposta, diz que está pronto; se outro roteiro já emitiu, diz qual proposta vale (30/12)
+  await expect(resumo).toContainText(/Pronto para emitir|Proposta \S+ (emitida|enviada ao cliente|aprovada)/);
 
   // orçamento com os custos do projeto ainda sem revisão
   await page.goto("/orcamento/demandas/2?etapa=demanda");

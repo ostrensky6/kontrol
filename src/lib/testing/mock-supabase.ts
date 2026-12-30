@@ -936,6 +936,8 @@ const baseStore = (): Store => {
         cliente_id: 1,
         cliente_nome: "Cliente Demo",
         modalidade: "projeto_analises_custos",
+        // a empresa emissora é exigida para emitir (rodada de 30/12)
+        instituicao: "GIA / UFPR",
         projeto_id: 1,
         descricao: "Demanda de demonstração para a etapa de parâmetros.",
         escopo_preliminar: "Escopo demonstrativo com laboratório e projeto.",
@@ -1076,6 +1078,7 @@ const baseStore = (): Store => {
       cliente_id: 1,
       cliente_nome: "Cliente Demo",
       modalidade: "projeto",
+      instituicao: "GIA / UFPR",
       projeto_id: 1,
       descricao: "Proposta de demonstração para o editor de custos de projeto.",
       escopo_preliminar: "Campanha de campo com equipe e viagens.",
@@ -1959,11 +1962,62 @@ function responderOrcamentoPublicoMock(args: Row) {
   return { registrada: true, repetida: false, versao_id: alvo.versao.id };
 }
 
+const STATUS_VERSAO_VIVA = ["emitido", "enviado", "alterado_reenviado"];
+const STATUS_VERSAO_APROVADA = ["aprovado", "convertido_projeto"];
+
+/** aprovar_orcamento_publico (0126 e 0139): as mesmas recusas e os mesmos efeitos do banco. */
+function aprovarOrcamentoPublicoMock(args: Row) {
+  const recusa = (motivo: string) => ({ aprovado: false, repetido: false, motivo });
+  const alvo = linkPublicoMock(args.p_token);
+  if (!alvo) return recusa("indisponivel");
+  const { link, versao } = alvo;
+  if (link.aprovado_em) return { aprovado: true, repetido: true, versao_id: versao.id, numero: versao.numero };
+
+  const projeto =
+    link.orcamento_projeto_id == null
+      ? null
+      : (store.orcamento_projetos ?? []).find((row) => valoresIguais(row.id, link.orcamento_projeto_id));
+  if (link.orcamento_projeto_id != null && (!projeto || !["rascunho", "enviado"].includes(String(projeto.status)))) {
+    return recusa("indisponivel");
+  }
+  if (!STATUS_VERSAO_VIVA.includes(String(versao.status))) return recusa(versao.status === "vencido" ? "vencida" : "indisponivel");
+  if (String(versao.valido_ate ?? "9999") < hojeMock()) return recusa("vencida");
+  const outras = store.orcamento_final_versoes.filter(
+    (row) => valoresIguais(row.demanda_id, versao.demanda_id) && !valoresIguais(row.id, versao.id),
+  );
+  // a reformulação da aprovada pode ser aprovada pelo link e a substitui (0139)
+  const aprovada = outras.find((row) => STATUS_VERSAO_APROVADA.includes(String(row.status)));
+  if (aprovada && !valoresIguais(versao.reformulacao_de, aprovada.id)) return recusa("outra_aprovada");
+  if (outras.some((row) => Number(row.versao) > Number(versao.versao) && STATUS_VERSAO_VIVA.includes(String(row.status)))) {
+    return recusa("versao_nova");
+  }
+
+  const agora = new Date().toISOString();
+  if (projeto) projeto.status = "aprovado";
+  if (aprovada) aprovada.status = "substituido";
+  versao.status = "aprovado";
+  versao.classificado_em = agora;
+  versao.classificacao_motivo = "Aprovacao por link publico versionado.";
+  link.aprovado_em = agora;
+  link.aprovado_por = String(args.p_nome ?? "").trim() || "Aprovador externo";
+  return { aprovado: true, repetido: false, versao_id: versao.id, numero: versao.numero };
+}
+
 /** transicionar_orcamento_final: só a troca de situação; as regras de transição são do banco. */
 function transicionarOrcamentoFinalMock(args: Row) {
   const versao = store.orcamento_final_versoes.find((row) => valoresIguais(row.id, args.p_versao_id));
   if (!versao) throw new Error("Proposta não encontrada.");
+  const eraAprovada = versao.status === "aprovado";
   versao.status = args.p_status_destino;
+  // 0142: cancelada a última aprovada, o módulo de projeto volta a "enviado" e a nova versão pode ser aprovada
+  const restaAprovada = store.orcamento_final_versoes.some(
+    (row) => valoresIguais(row.demanda_id, versao.demanda_id) && STATUS_VERSAO_APROVADA.includes(String(row.status)),
+  );
+  if (eraAprovada && versao.status === "cancelado" && !restaAprovada) {
+    for (const projeto of store.orcamento_projetos ?? []) {
+      if (valoresIguais(projeto.demanda_id, versao.demanda_id) && projeto.status === "aprovado") projeto.status = "enviado";
+    }
+  }
   return { id: versao.id, status: versao.status };
 }
 
@@ -2705,8 +2759,9 @@ function emitirOrcamentoFinalTransacional(args: Row) {
   const validadeDias = Number(args.p_validade_dias ?? 30);
   const validoAte = new Date(Date.now() + validadeDias * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
+  // como o banco (0126): a nova emissão substitui todas as versões vivas ainda não aprovadas
   store.orcamento_final_versoes = (store.orcamento_final_versoes ?? []).map((row) =>
-    Number(row.demanda_id) === demandaId && row.status === "emitido"
+    Number(row.demanda_id) === demandaId && ["emitido", "enviado", "alterado_reenviado"].includes(String(row.status))
       ? { ...row, status: "substituido", substituido_em: criadoEm }
       : row,
   );
@@ -3905,6 +3960,7 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
         }
       }
       if (fn === "ler_orcamento_publico") return { data: lerOrcamentoPublicoMock(args), error: null };
+      if (fn === "aprovar_orcamento_publico") return { data: aprovarOrcamentoPublicoMock(args), error: null };
       if (fn === "responder_orcamento_publico") return { data: responderOrcamentoPublicoMock(args), error: null };
       if (fn === "salvar_item_orcamento") {
         try {

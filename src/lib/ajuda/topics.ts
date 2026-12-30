@@ -63,11 +63,11 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         titulo: "Início",
         itens: [
           "'Aguardando você' vem primeiro: é o que depende da sua decisão. O mesmo quadro abre pelo sino, em qualquer tela.",
-          "Cinco números, e cada um abre a lista que o explica: Sem estoque, Vencidos ou vencendo, Repor, Compras abertas e Propostas com o cliente. Os três do estoque são os mesmos do topo de Estoque → Situação.",
+          "Cinco números, e cada um abre a lista que o explica: Sem estoque, Vencidos ou vencendo, Repor, Compras abertas e Propostas com o cliente. Os três do estoque são os mesmos do topo de Estoque → Situação. Propostas com o cliente conta as propostas emitidas ou enviadas que ainda valem e abre o Histórico só com elas.",
           "'Precisa de atenção hoje' é uma tabela com cinco colunas: Origem, Item, Situação, Prazo e Ação. As origens são Estoque, Validade, Compras e Avisos; os botões acima da tabela filtram por origem.",
           "A tabela vai do mais grave para o menos grave: Urgente (sem estoque, lote vencido, entrega atrasada), Atenção (abaixo do mínimo, lote vencendo, aviso não lido) e Em andamento (compra dentro do prazo). Com a mesma gravidade, as origens se alternam.",
           "A tabela mostra 10 linhas; 'Ver todos' abre o resto ali mesmo. Compra só solicitada aparece como 'aguardando aprovação' e nunca como atrasada. Prazo calculado pelo sistema aparece como 'estimada'.",
-          "Os gráficos aparecem para Supervisor e Administrador, e só quando há dados.",
+          "Os gráficos aparecem para Supervisor e Administrador, e só quando há dados. O funil mostra um orçamento por fase, com a mesma regra da lista de Orçamentos.",
         ],
       },
       {
@@ -792,9 +792,10 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Emita a proposta. Depois da aprovação, o Coordenador recebe um aviso e cria o planejamento pelo botão 'Gerar planejamento desta proposta'; nada é criado sozinho.",
           "Escolha quem assina a proposta na aba 'Documento do cliente', na seção Aceite. A lista de pessoas, com cargo e registro profissional, fica em Orçamentos → Configurações → Documento da proposta.",
           "A emissão dá o número à proposta: 106/2026, 107/2026 e assim por diante. A segunda versão do mesmo orçamento sai como 106/2026-v2.",
-          "Na proposta emitida, 'Enviar por e-mail' abre a mensagem pronta: confira o endereço e o texto e envie. O cliente recebe o link para ler e aprovar, e a proposta passa a 'Enviada ao cliente'. Nada sai sem você apertar o botão.",
+          "Na proposta emitida, 'Enviar por e-mail' abre a mensagem pronta: confira o endereço e o texto e envie. O cliente recebe o link para ler, aprovar ou pedir um ajuste, e a proposta passa a 'Enviada ao cliente'. Nada sai sem você apertar o botão.",
           "Se preferir WhatsApp ou o seu próprio e-mail, abra 'Link de aprovação do cliente' e crie o link: a mesma mensagem aparece pronta para copiar.",
           "Pelo mesmo link o cliente aprova, pede um ajuste ou diz que não vai seguir. A resposta aparece no alto da proposta e a coordenação recebe um aviso. Para atender a um ajuste, mude o orçamento e emita uma nova versão; para encerrar, use 'Registrar como recusada'.",
+          "Com a proposta aprovada, não se emite outra por cima. Para mudar o combinado, use 'Reformular (reabrir)' nos custos de projeto: a nova versão, quando aprovada, substitui a anterior. Ou cancele a aprovação na própria proposta e emita de novo.",
         ],
       },
       {

@@ -1,3 +1,4 @@
+import { resolverIdentidadeInstitucional } from "./identidade-institucional";
 import { modalidadeExigeLaboratorio } from "./orcamento-economico";
 
 export type DemandaCompletudeInput = {
@@ -5,6 +6,8 @@ export type DemandaCompletudeInput = {
   cliente_id?: number | null;
   cliente_nome?: string | null;
   modalidade?: string | null;
+  /** empresa emissora da proposta: GIA / UFPR ou ATGC */
+  instituicao?: string | null;
   projeto_id?: number | null;
   descricao?: string | null;
   escopo_preliminar?: string | null;
@@ -25,6 +28,13 @@ export function avaliarCompletudeDemanda(demanda: DemandaCompletudeInput) {
   criterios.push(preenchido(demanda.titulo));
   if (!criterios.at(-1)) {
     pendencias.push("informar o título");
+  }
+
+  // Sem a empresa escolhida a proposta saía como GIA / UFPR (auditoria de 30/12):
+  // quem emite precisa dizer em nome de quem o documento vai ao cliente.
+  criterios.push(resolverIdentidadeInstitucional(demanda.instituicao) != null);
+  if (!criterios.at(-1)) {
+    pendencias.push("escolher a empresa emissora");
   }
 
   criterios.push(Boolean(demanda.cliente_id || preenchido(demanda.cliente_nome)));

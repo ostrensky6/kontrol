@@ -234,7 +234,7 @@ export async function exportOrcamentoFinalDocx(modelo: ModeloDocumentoProposta) 
 
           secao(null, "Cliente"),
           docParagraph(cliente.nome, { bold: true }),
-          ...dado("CNPJ/CPF", cliente.documento),
+          ...dado(cliente.rotuloDocumento, cliente.documento),
           ...dado("Endereço", cliente.endereco),
           ...dado("Contato", cliente.contato),
           ...dado("E-mail", cliente.email),

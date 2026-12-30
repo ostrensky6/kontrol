@@ -94,6 +94,8 @@ const demandasActions = await import("./demandas");
 const demandaCompleta = {
   id: 7,
   titulo: "Demanda",
+  // exigida para emitir desde a auditoria de 30/12: sem ela a proposta saía como GIA / UFPR
+  instituicao: "GIA / UFPR",
   cliente_nome: "Cliente",
   modalidade: "analises",
   status: "em_analise",
@@ -176,6 +178,17 @@ describe("emissão transacional", () => {
     expect(state.inserts).not.toContain("orcamento_parametros_aplicados");
     expect(state.updates).not.toContain("orcamento_final_versoes"); // sem "substituir" fora da RPC
     expect(state.updates).not.toContain("demandas_propostas"); // "orcada" só pela RPC
+  });
+
+  it("sem empresa emissora escolhida não emite, e diz o que falta", async () => {
+    state.demanda = { ...demandaCompleta, instituicao: null };
+    await expect(emitir()).rejects.toThrow(/NEXT_REDIRECT:\/orcamento\/demandas\/7\?etapa=final&erro_emissao=/);
+    await expect(emitir()).rejects.toThrow(encodeURIComponent("escolher a empresa emissora"));
+    expect(rpc).not.toHaveBeenCalled();
+    // texto antigo, de antes da lista de empresas, também não vale
+    state.demanda = { ...demandaCompleta, instituicao: "Laboratório" };
+    await expect(emitir()).rejects.toThrow(encodeURIComponent("escolher a empresa emissora"));
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("congela no snapshot o documento do cliente: nomes, empresa e textos (0135)", async () => {

@@ -55,14 +55,6 @@ export function resolverIdentidadeInstitucional(valor?: string | null) {
   return null;
 }
 
-export function exigirIdentidadeInstitucional(valor?: string | null) {
-  const identidade = resolverIdentidadeInstitucional(valor);
-  if (!identidade) {
-    throw new Error("Identidade institucional ausente ou inválida para emissão final. Informe GIA / UFPR ou ATGC na demanda.");
-  }
-  return identidade;
-}
-
 /**
  * Versão que nunca lança, para telas e exportações de versões já emitidas:
  * sem instituição reconhecida, usa GIA / UFPR e devolve um aviso para exibir.
@@ -75,7 +67,8 @@ export function resolverIdentidadeComAviso(valor?: string | null): {
   if (identidade) return { identidade, aviso: null };
   return {
     identidade: IDENTIDADES.GIA,
-    aviso: "Instituição emissora não informada no orçamento; usada GIA / UFPR. Corrija o campo Instituição (GIA / UFPR ou ATGC).",
+    aviso:
+      "Empresa emissora não escolhida neste orçamento: a proposta saiu como GIA / UFPR. Para trocar, escolha a empresa nos Dados do orçamento e emita uma nova versão.",
   };
 }
 

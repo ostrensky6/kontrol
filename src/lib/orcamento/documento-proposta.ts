@@ -62,7 +62,11 @@ export type ModeloDocumentoProposta = {
   validadeDias: number | null;
   cliente: {
     nome: string;
+    /** "Razão social" só com CNPJ; pessoa física e cliente sem documento são "Nome" */
+    rotuloNome: string;
     documento: string | null;
+    /** "CNPJ", "CPF" ou, sem saber qual é, "CNPJ/CPF" */
+    rotuloDocumento: string;
     endereco: string | null;
     contato: string | null;
     email: string | null;
@@ -170,6 +174,8 @@ export function montarDocumentoProposta(args: {
   const empresa = args.empresa ?? empresaPadrao(identidade);
   const validadeDias = inteiroPositivo(versao.validade_dias);
   const validoAte = rascunho ? null : versao.valido_ate ?? null;
+  // 14 dígitos é CNPJ, 11 é CPF; outra coisa não diz o que o cliente é
+  const digitosDoCliente = String(demanda?.cliente_cnpj ?? "").replace(/\D/g, "").length;
 
   const servicosCliente = new Map((textos.servicos ?? []).map((s) => [s.codigo, s]));
   const servicoDe = (item: ItemInterno) =>
@@ -269,7 +275,9 @@ export function montarDocumentoProposta(args: {
     validadeDias,
     cliente: {
       nome: texto(demanda?.cliente_nome) ?? "—",
+      rotuloNome: digitosDoCliente === 14 ? "Razão social" : "Nome",
       documento: texto(demanda?.cliente_cnpj),
+      rotuloDocumento: digitosDoCliente === 14 ? "CNPJ" : digitosDoCliente === 11 ? "CPF" : "CNPJ/CPF",
       endereco: texto(demanda?.cliente_endereco),
       contato: texto(demanda?.cliente_contato),
       email: texto(demanda?.cliente_email),

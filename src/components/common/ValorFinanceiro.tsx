@@ -39,33 +39,3 @@ export function ValorCalculado({
     <span className={cn(classesValor("calculado", estado), className)}>{children}</span>
   );
 }
-
-/**
- * Campo rotulado para painéis densos (§8.1): rótulo discreto + valor já tonalizado
- * conforme a convenção. `tipo` controla a cor; `estado` ajusta a ênfase do valor
- * calculado (derivado/bloqueado/snapshot).
- */
-export function CampoValor({
-  rotulo,
-  children,
-  tipo,
-  estado,
-  className,
-}: {
-  rotulo: string;
-  children: ReactNode;
-  tipo: "entrada" | "calculado";
-  estado?: EstadoCalculado;
-  className?: string;
-}) {
-  return (
-    <div className={cn("flex items-baseline justify-between gap-3 py-1.5", className)}>
-      <span className="text-xs text-muted-foreground">{rotulo}</span>
-      {tipo === "entrada" ? (
-        <ValorEntrada>{children}</ValorEntrada>
-      ) : (
-        <ValorCalculado estado={estado}>{children}</ValorCalculado>
-      )}
-    </div>
-  );
-}

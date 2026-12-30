@@ -12,6 +12,7 @@ import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { ListaParcial } from "@/components/common/ListaParcial";
 import { novaLeitura } from "@/lib/supabase/leitura";
 import { lerAbertosERecentes } from "@/lib/supabase/lista-recente";
+import { sugestoesDeReposicao } from "@/lib/compras/sugestoes-reposicao";
 import { hrefDoPedidoQueConduz, pedidoQueConduzCompra } from "@/lib/pedido/compra-do-pedido";
 import { pedidoInternoNumero } from "@/lib/pedido/status";
 
@@ -130,16 +131,7 @@ export default async function ComprasPage({
   // Sugestões de compra: a mesma fórmula da previsão de suprimentos (saídas no
   // prazo total da compra + segurança − disponível − a caminho), na unidade do saldo
   // (frascos para insumo contado em frascos). EST-7.
-  const sugestoes = (previsaoLida.data ?? [])
-    .filter((p) => Number(p.qtd_sugerida_compra ?? 0) > 0)
-    .slice(0, SUGESTOES_NA_TELA)
-    .map((p) => ({
-      especificacao: p.especificacao,
-      disponivel: Number(p.disponivel ?? 0),
-      sugerido: Number(p.qtd_sugerida_compra ?? 0),
-      unidade: p.unidade_saldo ?? p.unidade ?? "",
-      categoria: p.categoria_compra,
-    }));
+  const sugestoes = sugestoesDeReposicao(previsaoLida.data, SUGESTOES_NA_TELA);
   // o total vem do banco: a tela mostra só as primeiras
   const totalSugestoes = Math.max(Number(previsaoLida.count ?? 0), sugestoes.length);
 
@@ -221,8 +213,12 @@ export default async function ComprasPage({
               {sugestoes.map((s, i) => (
                 <li key={i} className="flex justify-between gap-4">
                   <span className="truncate">
-                    {s.categoria === "critico" && "Crítico · "}
-                    {s.especificacao}
+                    {s.critico && "Crítico · "}
+                    {s.href ? (
+                      <Link href={s.href} className="font-medium underline-offset-2 hover:underline">{s.nome}</Link>
+                    ) : (
+                      s.nome
+                    )}
                   </span>
                   <span className="shrink-0 tabular-nums">
                     disp. {fmt(s.disponivel)} · pedir ~{formatQuantidade(s.sugerido, s.unidade)}

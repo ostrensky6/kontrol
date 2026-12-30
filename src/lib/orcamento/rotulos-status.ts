@@ -49,7 +49,8 @@ const ROTULO_STATUS_MODULO: Record<string, string> = {
   pendente: "Pendente",
   preenchido: "Preenchido",
   revisado: "Revisado",
-  enviado: "Enviado",
+  // no banco, "enviado" no módulo de custos é revisão concluída; "Enviada" fica para a proposta
+  enviado: "Revisado",
   aprovado: "Aprovado",
   recusado: "Recusado",
   cancelado: "Cancelado",

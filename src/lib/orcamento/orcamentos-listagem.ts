@@ -2,8 +2,29 @@ import { itemProjetoTotal } from "@/lib/project-budget/orcamento-projeto";
 import { criarResolvedorDeTaxas, valorLaboratorioNaProposta, valorProjetoNaProposta } from "@/lib/orcamento/valores-modulos";
 import { createClient } from "@/lib/supabase/server";
 import type { Leitura } from "@/lib/supabase/leitura";
+import { etapaLaboratorio, etapaProjeto, grupoDocumento } from "@/lib/orcamento/fase-orcamento";
 import { hojeCalendario, statusEfetivoVersaoFinal } from "@/lib/orcamento/rotulos-status";
-import type { OrcamentoRow } from "@/components/orcamento/OrcamentosTable";
+
+/** Uma linha de orçamento (custos de laboratório, custos do projeto ou proposta emitida). */
+export type OrcamentoRow = {
+  key: string;
+  href: string;
+  titulo: string;
+  cliente: string;
+  projeto: string;
+  data: string;
+  tipo: string;
+  tipoLabel: string;
+  analises: number;
+  custosProjeto: number;
+  total: number;
+  status: string;
+  statusLabel: string;
+  etapaAtual?: string;
+  responsavel?: string;
+  atualizadoEm?: string;
+  proximaAcao?: string;
+};
 
 const STATUS: Record<string, string> = {
   rascunho: "Rascunho",
@@ -223,27 +244,7 @@ export function situacaoPorProposta(
   return situacao;
 }
 
-function etapaLaboratorio(status: string, statusOperacional: string) {
-  if (status === "cancelado") return "Cancelado";
-  if (["aprovado", "recusado"].includes(status)) return "Decidido";
-  if (["enviado"].includes(status) || statusOperacional === "revisado") return "Pronto para revisão";
-  if (statusOperacional === "preenchido") return "Custos preenchidos";
-  return "Custos pendentes";
-}
-
-function etapaProjeto(status: string, quantidadeItens: number) {
-  if (status === "cancelado") return "Cancelado";
-  if (["aprovado", "recusado"].includes(status)) return "Decidido";
-  if (status === "enviado") return "Pronto para revisão";
-  if (quantidadeItens > 0) return "Custos preenchidos";
-  return "Custos pendentes";
-}
-
-function grupoDocumento(status: string, etapaAtual: string): OrcamentoFila["grupo"] {
-  if (["aprovado", "recusado", "cancelado"].includes(status)) return "decididos";
-  if (status === "enviado" || etapaAtual === "Pronto para revisão") return "revisao";
-  return "em_elaboracao";
-}
+// etapaLaboratorio, etapaProjeto e grupoDocumento ficam em fase-orcamento.ts: o Início usa a mesma regra.
 
 function proximaAcaoLaboratorio(status: string, statusOperacional: string) {
   if (status === "cancelado") return "Abrir histórico";

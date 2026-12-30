@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dadosDaVersao, repartirPreco, versaoAtendeFiltros, type VersaoFiltravel } from "./historico-filtro";
+import { dadosDaVersao, OPCOES_STATUS_HISTORICO, repartirPreco, versaoAtendeFiltros, type VersaoFiltravel } from "./historico-filtro";
+import { rotuloStatusVersaoFinal } from "./rotulos-status";
 
 const versao: VersaoFiltravel = {
   numero: "ORC-7-V1",
@@ -42,6 +43,27 @@ describe("filtro do histórico de propostas", () => {
     expect(versaoAtendeFiltros(versao, dados, { valor_max: "1499.99" })).toBe(false);
     expect(versaoAtendeFiltros(versao, dados, { validade_de: "2027-01-11" })).toBe(false);
     expect(versaoAtendeFiltros(versao, dados, { status: "aprovado" })).toBe(false);
+  });
+
+  // o número "Propostas com o cliente" do Início abre o Histórico com este filtro
+  it("'aguardando' junta emitida, enviada e reenviada", () => {
+    for (const status of ["emitido", "enviado", "alterado_reenviado"]) {
+      expect(versaoAtendeFiltros({ ...versao, status }, dados, { status: "aguardando" }), status).toBe(true);
+    }
+    for (const status of ["vencido", "aprovado", "recusado", "substituido", "cancelado"]) {
+      expect(versaoAtendeFiltros({ ...versao, status }, dados, { status: "aguardando" }), status).toBe(false);
+    }
+  });
+
+  it("o filtro de situação oferece 'Aguardando o cliente' e usa as mesmas palavras da tabela", () => {
+    expect(OPCOES_STATUS_HISTORICO[0]).toEqual(["", "Todas as situações"]);
+    expect(OPCOES_STATUS_HISTORICO[1]).toEqual(["aguardando", "Aguardando o cliente"]);
+    for (const [valor, rotulo] of OPCOES_STATUS_HISTORICO.slice(2)) {
+      expect(rotulo, valor).toBe(rotuloStatusVersaoFinal(valor));
+    }
+    expect(OPCOES_STATUS_HISTORICO.map(([valor]) => valor)).toEqual([
+      "", "aguardando", "emitido", "enviado", "alterado_reenviado", "aprovado", "rejeitado", "recusado", "vencido", "substituido", "cancelado", "convertido_projeto",
+    ]);
   });
 });
 

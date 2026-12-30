@@ -8,6 +8,7 @@
 //   - padroniza o status da etapa final.
 import { roundMoney } from "@/lib/costing/pricing";
 import { itemProjetoTotal } from "@/lib/project-budget/orcamento-projeto";
+import type { SituacaoVigente } from "./versao-vigente";
 
 // ---------------------------------------------------------------------
 // Status padronizado da etapa final
@@ -18,15 +19,23 @@ export type StatusPropostaFinal =
   | "aguardando_revisao"
   | "pronta_para_emitir"
   | "emitida"
+  | "enviada"
+  | "aprovada"
+  | "recusada"
+  | "vencida"
   | "substituida"
   | "cancelada";
 
 export const LABEL_STATUS_FINAL: Record<StatusPropostaFinal, string> = {
-  bloqueada: "Bloqueada",
+  bloqueada: "Com pendências",
   em_composicao: "Em composição",
   aguardando_revisao: "Aguardando revisão",
   pronta_para_emitir: "Pronta para emitir",
   emitida: "Emitida",
+  enviada: "Enviada ao cliente",
+  aprovada: "Aprovada",
+  recusada: "Recusada",
+  vencida: "Vencida",
   substituida: "Substituída",
   cancelada: "Cancelada",
 };
@@ -41,8 +50,11 @@ export function statusPropostaFinal(args: {
   temCustoZeroSemJustificativa: boolean;
   versoesEmitidas: number;
   ultimaVersaoStatus?: string | null;
+  /** situação da versão que vale hoje (versaoVigente): enviada, aprovada, recusada e vencida também contam */
+  situacaoVigente?: SituacaoVigente | null;
 }): StatusPropostaFinal {
-  // Uma versão emitida vigente domina a exibição do estado.
+  // A versão que vale hoje domina a exibição do estado.
+  if (args.situacaoVigente) return args.situacaoVigente;
   if (args.ultimaVersaoStatus === "emitido") return "emitida";
   if (args.ultimaVersaoStatus === "substituido") return "substituida";
   if (args.ultimaVersaoStatus === "cancelado") return "cancelada";

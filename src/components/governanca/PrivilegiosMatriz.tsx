@@ -27,6 +27,9 @@ const GRUPOS = gruposDePermissoes();
 export function PrivilegiosMatriz({ permissoesPorCategoria }: { permissoesPorCategoria: PermissoesPorCategoria }) {
   const [state, action, salvando] = useActionState(salvarMatrizPrivilegios, initial);
   const [alterado, setAlterado] = useState(false);
+  // no celular cabe uma função por vez; as outras continuam no formulário, só fora da tela
+  const [papelNoCelular, setPapelNoCelular] = useState<string>(PAPEIS[0].value);
+  const foraDoCelular = (papel: string) => (papel === papelNoCelular ? undefined : "max-md:hidden");
   const botaoSalvar = (
     <Button type="submit" disabled={salvando} aria-busy={salvando || undefined}>
       {salvando ? "Salvando…" : "Salvar alterações"}
@@ -69,16 +72,41 @@ export function PrivilegiosMatriz({ permissoesPorCategoria }: { permissoesPorCat
       {/* sem isto, desmarcar tudo de uma função voltaria aos padrões do código */}
       <input type="hidden" name="permissoes_presentes" value="1" />
 
+      <div className="mt-3 flex items-center gap-2 md:hidden">
+        <label htmlFor="privilegios-funcao-celular" className="shrink-0 text-xs font-medium text-muted-foreground">Função mostrada</label>
+        <select
+          id="privilegios-funcao-celular"
+          value={papelNoCelular}
+          onChange={(evento) => {
+            // trocar a função mostrada não altera nenhum privilégio
+            evento.stopPropagation();
+            setPapelNoCelular(evento.target.value);
+          }}
+          className="h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm"
+        >
+          {PAPEIS.map((papel) => (
+            <option key={papel.value} value={papel.value}>
+              {papel.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
       <div className="mt-4 max-h-[70dvh] overflow-auto rounded-md border border-border">
         {/* cabe em 1280 px: colunas das funções estreitas, a do privilégio com largura mínima */}
-        <Table className="min-w-[900px]">
+        <Table className="md:min-w-[900px]">
           <TableHeader className="sticky top-0 z-10 bg-muted shadow-sm">
             <TableRow className="hover:bg-transparent">
-              <TableHead scope="col" className="sticky left-0 z-20 w-40 min-w-40 bg-muted sm:w-auto sm:min-w-48">
+              <TableHead scope="col" className="sticky left-0 z-20 bg-muted md:min-w-48">
                 Privilégio
               </TableHead>
               {PAPEIS.map((papel) => (
-                <TableHead key={papel.value} scope="col" className="w-[5.75rem] px-1 text-center text-xs">
+                <TableHead
+                  key={papel.value}
+                  scope="col"
+                  data-papel={papel.value}
+                  className={cn("w-[5.75rem] px-1 text-center text-xs", foraDoCelular(papel.value))}
+                >
                   {papel.label}
                 </TableHead>
               ))}
@@ -101,17 +129,17 @@ export function PrivilegiosMatriz({ permissoesPorCategoria }: { permissoesPorCat
               </TableRow>
               {permissoes.map((permissao) => (
                 <TableRow key={permissao.key}>
-                  <TableRowHead className="sticky left-0 z-[5] w-40 min-w-40 bg-card shadow-[1px_0_0_var(--border)] sm:w-auto sm:min-w-48 sm:shadow-none">
+                  <TableRowHead className="sticky left-0 z-[5] bg-card md:min-w-48">
                     <p className="flex items-center gap-1.5 font-medium text-foreground">
                       {permissao.key === "ia.usar" && <IconeIa className="size-4 shrink-0" />}
                       {permissao.label}
                     </p>
-                    <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block">{permissao.descricao}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{permissao.descricao}</p>
                   </TableRowHead>
                   {PAPEIS.map((papel) => {
                     const admin = papel.value === "admin";
                     return (
-                      <TableCell key={`${permissao.key}-${papel.value}`} className="px-1 text-center">
+                      <TableCell key={`${permissao.key}-${papel.value}`} className={cn("px-1 text-center", foraDoCelular(papel.value))}>
                         <Checkbox
                           name={`permissoes:${papel.value}`}
                           value={permissao.key}

@@ -106,7 +106,7 @@ export function ExecutiveCharts({
             <ResponsiveContainer width="100%" height={256}>
               <BarChart data={funil} margin={{ top: 8, right: 12, left: 4, bottom: 22 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="status" fontSize={12} interval={0} tickLine={MARCA_EIXO} axisLine={LINHA_EIXO} label={tituloEixoX("Situação")} />
+                <XAxis dataKey="status" fontSize={12} interval={0} tickLine={MARCA_EIXO} axisLine={LINHA_EIXO} label={tituloEixoX("Fase")} />
                 <YAxis allowDecimals={false} fontSize={12} tickLine={MARCA_EIXO} axisLine={LINHA_EIXO} width={52} label={tituloEixoY("Orçamentos")} />
                 <Tooltip formatter={(value) => [formatInteger(Number(value)), "Orçamentos"]} cursor={{ fill: "rgba(148, 163, 184, 0.12)" }} />
                 <Bar dataKey="total" radius={[4, 4, 0, 0]}>
