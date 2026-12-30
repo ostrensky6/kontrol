@@ -15,9 +15,10 @@ import {
   statusEditavel,
 } from "@/lib/planejamento/gestao";
 import type { FormState } from "./cadastros";
-import { falha, mensagemDoBanco, sucesso, type EstadoAcao } from "@/lib/erros";
+import { falha, mensagemDoBanco, relatarErroTecnico, sucesso, type EstadoAcao } from "@/lib/erros";
 import { noGlossario } from "@/lib/glossario";
 import { quantos } from "@/lib/plural";
+import { formatDate, formatQuantidade, instanteDigitadoIso } from "@/lib/formatters";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 type SupabaseUntyped = Awaited<ReturnType<typeof createClientUntyped>>;
@@ -81,7 +82,7 @@ async function notificarFaltasPlano(
   const rows = faltas.map((item) => ({
     tipo: "falta_plano",
     titulo,
-    corpo: `${item.especificacao}: falta ${item.falta} ${item.unidade ?? ""} no planejamento #${planId}.`,
+    corpo: `${item.especificacao}: falta ${formatQuantidade(item.falta, item.unidade)} no planejamento #${planId}.`,
     entidade_tipo: "planejamento",
     entidade_id: planId,
     papel_destino: "coordenador",
@@ -98,7 +99,8 @@ async function notificarFaltasPlano(
 
   if (novas.length === 0) return;
   const { error } = await supabase.from("notificacoes").insert(novas as never);
-  if (error && error.code !== "23505") throw new Error(error.message);
+  // A reserva ou a baixa já foi gravada: aviso que não entra não pode virar "erro" na tela.
+  if (error && error.code !== "23505") relatarErroTecnico({ code: error.code, message: `Aviso de falta não gravado: ${error.message}` });
 }
 
 export async function criarPlano(formData: FormData): Promise<EstadoAcao> {
@@ -155,7 +157,7 @@ async function validarEquipamentosDoPlano(
     .from("planejamento_itens")
     .select("codigo_analise")
     .eq("planejamento_id", planId);
-  if (itensError) return itensError.message;
+  if (itensError) return mensagemDoBanco(itensError);
   const codigos = [...new Set((itens ?? []).map((item) => item.codigo_analise).filter(Boolean))];
   if (codigos.length === 0) return "Adicione análises ao plano antes de iniciar.";
 
@@ -163,7 +165,7 @@ async function validarEquipamentosDoPlano(
     .from("equipamento_analise")
     .select("equipamento_id")
     .in("codigo_analise", codigos);
-  if (vinculosError) return vinculosError.message;
+  if (vinculosError) return mensagemDoBanco(vinculosError);
   const requeridos = [...new Set((vinculos ?? []).map((vinculo) => Number(vinculo.equipamento_id)).filter(Number.isFinite))];
   if (requeridos.length === 0) return null;
 
@@ -172,7 +174,7 @@ async function validarEquipamentosDoPlano(
     .select("equipamento_unidade_id, equipamento_unidades(equipamento_id, ativo, status_operacional)")
     .eq("planejamento_id", planId)
     .in("status", ["reservado", "em_uso"]);
-  if (reservasError) return reservasError.message;
+  if (reservasError) return mensagemDoBanco(reservasError);
 
   const cobertos = new Set<number>();
   for (const reserva of reservas ?? []) {
@@ -305,11 +307,10 @@ export async function reservarEquipamentoDoPlano(_prev: EstadoAcao, formData: Fo
     return falha("Informe o equipamento e o período da reserva.");
   }
 
-  const inicioDate = new Date(inicio);
-  const fimDate = new Date(fim);
-  if (Number.isNaN(inicioDate.getTime()) || Number.isNaN(fimDate.getTime()) || fimDate <= inicioDate) {
-    return falha("Período de reserva inválido.");
-  }
+  // o horário digitado é o do laboratório, não o do servidor
+  const inicioIso = instanteDigitadoIso(inicio);
+  const fimIso = instanteDigitadoIso(fim);
+  if (!inicioIso || !fimIso || fimIso <= inicioIso) return falha("Período de reserva inválido.");
 
   const supabase = await createClientUntyped();
   const [{ data: plano, error: planoError }, { data: itens, error: itensError }, { data: unidade, error: unidadeError }] = await Promise.all([
@@ -338,10 +339,11 @@ export async function reservarEquipamentoDoPlano(_prev: EstadoAcao, formData: Fo
     return falha("Defina início e fim previstos do plano antes de reservar equipamentos.");
   }
 
-  const inicioPlano = new Date(`${plano.data_inicio_prevista}T00:00:00`);
-  const fimPlano = new Date(`${plano.data_fim_prevista}T23:59:59`);
-  if (inicioDate < inicioPlano || fimDate > fimPlano) {
-    return falha("A reserva do equipamento deve ficar dentro do período previsto do plano.");
+  // O banco pede que a reserva cubra o plano inteiro (0100): os dias são os do plano, só o horário muda.
+  if (inicio.slice(0, 10) !== plano.data_inicio_prevista || fim.slice(0, 10) !== plano.data_fim_prevista) {
+    return falha(
+      `A reserva acompanha o plano: começa em ${formatDate(plano.data_inicio_prevista)} e termina em ${formatDate(plano.data_fim_prevista)}. Aqui só muda o horário.`,
+    );
   }
 
   const codigos = [...new Set((itens ?? []).map((item) => item.codigo_analise).filter(Boolean))];
@@ -360,8 +362,8 @@ export async function reservarEquipamentoDoPlano(_prev: EstadoAcao, formData: Fo
   const { error } = await supabase.rpc("reservar_equipamento_planejamento", {
     p_equipamento_unidade_id: unidadeId,
     p_planejamento_id: planId,
-    p_data_inicio: inicioDate.toISOString(),
-    p_data_fim: fimDate.toISOString(),
+    p_data_inicio: inicioIso,
+    p_data_fim: fimIso,
     p_responsavel: texto(formData, "responsavel") ?? usuario?.nome ?? usuario?.email ?? null,
     p_observacao: texto(formData, "observacao"),
   });
@@ -587,7 +589,7 @@ export async function iniciarPlano(
     message:
       shortfalls.length > 0
         ? `Baixa concluída, mas ${shortfalls.length === 1 ? "1 insumo ficou" : `${shortfalls.length} insumos ficaram`} sem estoque suficiente.`
-        : "Análise iniciada — baixa definitiva concluída (FEFO).",
+        : "Execução iniciada: os insumos reservados saíram do estoque, a começar pelos lotes que vencem primeiro.",
   };
 }
 

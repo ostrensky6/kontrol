@@ -280,7 +280,7 @@ export default async function OrcamentoModelosPage({
                   <option value="orcamento_projetos_antigo">Importada</option>
                 </select>
               </CampoFiltro>
-              <CampoFiltro label="Status">
+              <CampoFiltro label="Situação">
                 <select name="status" defaultValue={filtros.status ?? ""} className={inputCls}>
                   <option value="">Todos</option>
                   <option value="ativo">Ativo</option>
@@ -341,7 +341,7 @@ export default async function OrcamentoModelosPage({
                     <TableHead className="text-right">Itens</TableHead>
                     <TableHead>Parâmetros</TableHead>
                     <TableHead>Criado em</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead>Situação</TableHead>
                     <TableHead className="text-right">Ação</TableHead>
                   </TableRow>
                 </TableHeader>

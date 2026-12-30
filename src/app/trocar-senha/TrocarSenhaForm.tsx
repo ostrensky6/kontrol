@@ -64,7 +64,7 @@ export function TrocarSenhaForm({ recuperacao = false }: { recuperacao?: boolean
         </form>
 
         <form action={sair} className="mt-4">
-          <button className="w-full text-xs text-muted-foreground hover:text-foreground">
+          <button className="toque-texto w-full text-xs text-muted-foreground hover:text-foreground">
             Sair
           </button>
         </form>

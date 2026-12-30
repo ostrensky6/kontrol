@@ -1613,12 +1613,7 @@ export async function removerAnexoPedidoInterno(_prev: FormState, formData: Form
     .single();
   const semAnexo = avisoDeLeitura("este documento", { error: anexoError });
   if (semAnexo) return { ok: false, message: semAnexo };
-  if (anexo?.storage_bucket && anexo.storage_path) {
-    const { error: storageError } = await supabase.storage
-      .from(anexo.storage_bucket)
-      .remove([anexo.storage_path]);
-    if (storageError) return { ok: false, message: mensagemDoBanco(storageError, "Falha ao remover o arquivo. Tente de novo.") };
-  }
+  // A linha sai antes do arquivo: se o banco recusar, o documento continua inteiro.
   const { data: removidos, error } = await supabase
     .from("pedidos_internos_anexos")
     .delete()
@@ -1629,6 +1624,10 @@ export async function removerAnexoPedidoInterno(_prev: FormState, formData: Form
   revalidatePath(`/pedido/${pedidoId}`);
   if (semLinhasAfetadas(removidos)) {
     return { ok: false, message: "Nada foi removido: o documento já não está neste pedido ou você não tem permissão para removê-lo. A tela foi atualizada." };
+  }
+  if (anexo?.storage_bucket && anexo.storage_path) {
+    const { error: storageError } = await supabase.storage.from(anexo.storage_bucket).remove([anexo.storage_path]);
+    if (storageError) console.warn(`Kontrol: arquivo do documento ${anexoId} ficou no Storage:`, storageError.message);
   }
   return { ok: true, message: "Documento removido." };
 }
@@ -1680,7 +1679,7 @@ export async function cancelarPedidoInterno(_prev: FormState, formData: FormData
   revalidatePath("/pedido");
   revalidatePath(`/pedido/${pedidoId}`);
   revalidatePath("/compras");
-  return { ok: true, message: "Pedido cancelado com sincronização operacional." };
+  return { ok: true, message: "Pedido cancelado. Se havia compra ligada a ele, ela também foi cancelada." };
 }
 
 /** D2 (0171): registra um orçamento no pedido (fornecedor, valor, prazo, documento). */

@@ -21,7 +21,7 @@ import { iniciarLeitorCamera, type ScannerCameraControls } from "@/components/sc
 import { chaveCodigoBarras } from "@/lib/scanner/codigo-barras";
 import { contemBusca } from "@/lib/busca";
 import { formatDate } from "@/lib/formatters";
-import { quantos } from "@/lib/plural";
+import { quantos, unidadePara } from "@/lib/plural";
 
 export type ModoLeitura = "entrada" | "saida";
 
@@ -590,7 +590,7 @@ function CartaoIdentificado({
     <div className="mt-4 rounded-lg border border-brand-500/30 p-4 text-sm">
       <p className="text-base font-semibold">{insumo.especificacao}</p>
       <p className="mt-1 text-muted-foreground">
-        Em estoque: <b>{insumo.fechadas}</b> {insumo.unidadeSaldo} fechado(s)
+        Em estoque: <b>{insumo.fechadas}</b> {unidadePara(insumo.fechadas, insumo.unidadeSaldo)}
       </p>
 
       {modo === "saida" ? (

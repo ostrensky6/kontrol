@@ -870,7 +870,9 @@ export async function criarLinkPublico(_estado: EstadoLink, formData: FormData):
     .select("id, demanda_id, status, valido_ate")
     .eq("id", versaoId)
     .maybeSingle();
-  if (versaoError || !versao) return falha("Proposta não encontrada.");
+  const semVersao = avisoDeLeitura("esta proposta", { error: versaoError });
+  if (semVersao) return falha(semVersao);
+  if (!versao) return falha("Proposta não encontrada.");
   if (!["emitido", "enviado", "alterado_reenviado"].includes(versao.status)) {
     return falha("Link de aprovação só existe para proposta emitida ou enviada, ainda não aprovada.");
   }

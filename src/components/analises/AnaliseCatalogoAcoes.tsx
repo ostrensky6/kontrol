@@ -1,9 +1,10 @@
 "use client";
 
+import { CLASSE_BOTAO_ICONE } from "@/components/common/IconeAcao";
 import { useActionState, useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { Copy, Eye, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { HelpExample, HelpTip } from "@/components/common/HelpTip";
@@ -181,10 +182,9 @@ export function AnaliseLinhaAcoes({
 
   return (
     <span className="inline-flex items-center gap-1">
-      {/* uma ação por linha, repetida em toda a lista: contorno, não botão cheio */}
-      <Button asChild size="sm" variant="outline">
-        <Link href={href}>Abrir ficha</Link>
-      </Button>
+      <Link href={href} className={CLASSE_BOTAO_ICONE} aria-label={`Abrir ficha de ${rotulo}`} title="Abrir ficha">
+        <Eye className="size-4" aria-hidden="true" />
+      </Link>
       {podeEditar && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

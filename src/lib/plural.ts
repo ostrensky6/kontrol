@@ -37,3 +37,14 @@ export function acertarPlurais(texto: string): string {
     return `${numero} ${certas.join(" ")}`;
   });
 }
+
+/** A unidade no número certo: 1 com "pacote(s) de 200 Un" é "pacote de 200 Un"; 6, "pacotes de 200 Un". */
+export function unidadePara(quantidade: number, unidade: string | null | undefined): string {
+  const texto = (unidade ?? "").trim();
+  return texto && acertarPlurais(`${quantidade === 1 ? 1 : 2} ${texto}`).slice(2);
+}
+
+/** Opção "sem filtro" no gênero do campo: "Situação: todas", "Projeto: todos". */
+export function rotuloSemFiltro(campo: string): string {
+  return `${campo}: ${/^[^\s/]*(?:ção|ões|ade|a)(?=[\s/]|$)/i.test(campo) ? "todas" : "todos"}`;
+}

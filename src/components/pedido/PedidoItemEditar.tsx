@@ -4,6 +4,7 @@ import { Pencil } from "lucide-react";
 import { useState } from "react";
 
 import { FormAcao } from "@/components/common/FormAcao";
+import { CLASSE_BOTAO_ICONE, IconeAcao } from "@/components/common/IconeAcao";
 import { SubmitButton } from "@/components/common/SubmitButton";
 import {
   Dialog,
@@ -52,9 +53,8 @@ export function PedidoItemEditar({
   return (
     <Dialog open={aberto} onOpenChange={setAberto}>
       <DialogTrigger asChild>
-        <button className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline">
-          <Pencil className="h-3.5 w-3.5" />
-          Editar
+        <button type="button" className={CLASSE_BOTAO_ICONE}>
+          <IconeAcao icone={Pencil} rotulo="Editar item" />
         </button>
       </DialogTrigger>
       <DialogContent className="max-w-xl">

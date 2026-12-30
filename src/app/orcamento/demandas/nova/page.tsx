@@ -1,3 +1,6 @@
+import Link from "next/link";
+
+import { HelpTip } from "@/components/common/HelpTip";
 import { CopiarDeOrcamento } from "@/components/orcamento/CopiarDeOrcamento";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import {
@@ -8,6 +11,8 @@ import {
 import { calcularTodas } from "@/lib/costing/loader";
 import { createClient } from "@/lib/supabase/server";
 import { copiarOrcamento } from "@/lib/orcamento/copiar-orcamento";
+import { servicosMaisPedidos } from "@/lib/orcamento/servicos-mais-pedidos";
+import { quantos } from "@/lib/plural";
 import { calcularPrevisaoOperacionalDemanda } from "@/lib/orcamento/previsao-operacional";
 import { reagentesParaEstimativa } from "@/lib/orcamento/reagentes-estimativa";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
@@ -43,7 +48,10 @@ export default async function NovaDemandaPage({ searchParams }: { searchParams: 
     calcularTodas(),
     // A matriz do grupo referencia o cadastro (FK): só códigos cadastrados.
     leitura.de("matrizes de amostra", supabase.from("matrizes_amostras").select("codigo, nome").eq("ativo", true).order("nome")),
-    leitura.de("orçamentos anteriores", supabase.from("demandas_propostas").select("id, titulo, cliente_nome").order("id", { ascending: false }).limit(200)),
+    leitura.de("orçamentos anteriores", supabase.from("demandas_propostas")
+      .select("id, titulo, cliente_nome, status, demanda_analises(codigo_analise), orcamento_final_versoes(status)")
+      .order("id", { ascending: false })
+      .limit(200)),
     !copiarDe ? { data: null } : leitura.de("o orçamento a copiar", supabase
           .from("demandas_propostas")
           .select("titulo, modalidade, instituicao, descricao, escopo_preliminar, matriz_amostra, quantidade_amostras_estimada, prazo_tecnico_dias, demanda_grupos_amostras(id, identificacao, tipo_matriz, quantidade_amostras, unidade, observacao, ordem), demanda_analises(grupo_amostra_id, codigo_analise, quantidade_amostras, origem_quantidade), orcamentos(status, orcamento_itens(codigo_analise, n_amostras)), orcamento_projetos(status)")
@@ -91,6 +99,9 @@ export default async function NovaDemandaPage({ searchParams }: { searchParams: 
       })
     : null;
   const tinhaCustosDeProjeto = (origem?.orcamento_projetos ?? []).some((p) => p.status !== "cancelado");
+
+  const nomeDaAnalise = new Map(analisesFormulario.map((a) => [a.codigo, a.nome_simplificado?.trim() || a.nome || a.codigo]));
+  const maisPedidos = copiarDe ? [] : servicosMaisPedidos(anteriores ?? [], [...nomeDaAnalise.keys()]);
 
   const demandaNova = {
     id: 0,
@@ -152,6 +163,32 @@ export default async function NovaDemandaPage({ searchParams }: { searchParams: 
             }))}
           />
         </div>
+
+        {maisPedidos.length > 0 && (
+          <nav aria-label="Serviços mais pedidos" className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="flex items-center gap-1 text-muted-foreground">
+              Serviços mais pedidos
+              <HelpTip title="Serviços mais pedidos">
+                <p>Modelos prontos, tirados dos orçamentos que a equipe já fez: primeiro os serviços mais aprovados.</p>
+                <p>Escolher um traz as análises, as quantidades e a descrição do orçamento mais recente. O cliente fica em branco e os preços usam os custos de hoje.</p>
+              </HelpTip>
+            </span>
+            {maisPedidos.map((servico) => (
+              <Link
+                key={servico.copiarDe}
+                href={`/orcamento/demandas/nova?copiar=${servico.copiarDe}`}
+                title={[
+                  servico.codigos.map((codigo) => nomeDaAnalise.get(codigo)).join(" + "),
+                  quantos(servico.vezes, "orçamento"),
+                  servico.aprovados > 0 && quantos(servico.aprovados, "aprovado"),
+                ].filter(Boolean).join(" · ")}
+                className="max-w-72 truncate rounded-md border border-border bg-card px-2 py-1 font-medium text-foreground hover:border-brand-300 hover:bg-muted"
+              >
+                {servico.codigos.map((codigo) => nomeDaAnalise.get(codigo)).join(" + ")}
+              </Link>
+            ))}
+          </nav>
+        )}
 
         {copiarDe && !copia && (
           <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger-strong">

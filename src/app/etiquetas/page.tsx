@@ -5,7 +5,8 @@ import { PrintButton } from "@/components/orcamento/PrintButton";
 import { origemPublicaKontrol } from "@/lib/scanner/origem";
 import { gerarUrlCurtaKontrol } from "@/lib/scanner/urls";
 import { createClientUntyped } from "@/lib/supabase/server";
-import { formatDate, formatNumber as fmt } from "@/lib/formatters";
+import { formatDate, formatQuantidade } from "@/lib/formatters";
+import { unidadeDoLote } from "@/lib/inventario/contagem";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura } from "@/lib/supabase/leitura";
 import { quantos } from "@/lib/plural";
@@ -25,6 +26,7 @@ type SearchParams = {
 type InsumoEtiqueta = {
   especificacao: string | null;
   unidade: string | null;
+  tipo_embalagem?: string | null;
   codigo_interno?: string | null;
   codigo_fabricante?: string | null;
   fabricante?: string | null;
@@ -35,6 +37,9 @@ type LoteEtiqueta = {
   codigo_lote: string | null;
   validade: string | null;
   quantidade_atual: number | null;
+  modelo_quantidade?: string | null;
+  conteudo_embalagem_snapshot?: number | null;
+  unidade_fisica_snapshot?: string | null;
   status: string | null;
   insumos: InsumoEtiqueta | InsumoEtiqueta[] | null;
 };
@@ -103,7 +108,7 @@ export default async function EtiquetasPage({
     carregarLotes
       ? leitura.de("lotes", supabase
           .from("lotes_estoque")
-          .select("id, codigo_lote, validade, quantidade_atual, status, insumos(especificacao, unidade, codigo_interno, codigo_fabricante, fabricante)")
+          .select("id, codigo_lote, validade, quantidade_atual, status, modelo_quantidade, conteudo_embalagem_snapshot, unidade_fisica_snapshot, insumos(especificacao, unidade, tipo_embalagem, codigo_interno, codigo_fabricante, fabricante)")
           .not("status", "in", "(consumido,descartado)")
           .order("id", { ascending: true }))
       : Promise.resolve({ data: [] }),
@@ -217,7 +222,7 @@ export default async function EtiquetasPage({
                       <div><dt className="inline text-muted-foreground">ID Kontrol: </dt><dd className="inline font-medium">#{lote.id}</dd></div>
                       <div><dt className="inline text-muted-foreground">Lote: </dt><dd className="inline font-mono">{lote.codigo_lote ?? "—"}</dd></div>
                       <div><dt className="inline text-muted-foreground">Validade: </dt><dd className="inline">{formatDate(lote.validade)}</dd></div>
-                      <div><dt className="inline text-muted-foreground">Saldo: </dt><dd className="inline">{fmt(lote.quantidade_atual)} {insumo?.unidade ?? ""}</dd></div>
+                      <div><dt className="inline text-muted-foreground">Saldo: </dt><dd className="inline">{formatQuantidade(lote.quantidade_atual, unidadeDoLote(lote, insumo?.unidade, insumo?.tipo_embalagem))}</dd></div>
                     </dl>
                     <Link href={`/etiquetas?tipo=lotes&id=${lote.id}`} className="no-print mt-2 inline-block text-xs font-medium text-brand-700 hover:underline">
                       Imprimir somente esta

@@ -120,7 +120,7 @@ describe("montarItens: insumo do cadastro", () => {
       estoque: { disponivel: 6, reservado: 0, aCaminho: 2, aguardandoAprovacao: 0, aCaminhoAtrasado: 0, unidade: "pacote(s) de 1000 Un", locais: [] },
     };
     expect(montar({ insumoId: 10, unidade: "pacote" }, [comEstoque]).avisos).toEqual([
-      "Já há 6 pacote(s) de 1000 Un no estoque, 2 pacote(s) de 1000 Un a caminho.",
+      "Já há 6 pacotes de 1000 Un no estoque, 2 pacotes de 1000 Un a caminho.",
     ]);
   });
 });

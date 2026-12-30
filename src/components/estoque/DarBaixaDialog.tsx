@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
+import { useId, useMemo, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { darBaixaLote } from "@/lib/actions/estoque";
 import type { FormState } from "@/lib/actions/cadastros";
@@ -13,8 +13,8 @@ import {
   situacaoBaixa,
   type LoteBaixa,
 } from "@/lib/estoque/baixa";
-import { nomeEmbalagem, nomeEmbalagemMaiusculo, nomeEmbalagemVariavel } from "@/lib/estoque/tipo-embalagem";
-import { formatNumber } from "@/lib/formatters";
+import { nomeEmbalagem, nomeEmbalagemMaiusculo } from "@/lib/estoque/tipo-embalagem";
+import { formatNumber, formatQuantidade } from "@/lib/formatters";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -58,7 +58,7 @@ export function DarBaixaDialog({
   /** tipo de embalagem do cadastro do insumo (pacote, caixa, frasco...) */
   tipoEmbalagem?: string | null;
   especificacao?: string;
-  triggerLabel?: string;
+  triggerLabel?: ReactNode;
   triggerClassName?: string;
   /** exibe o motivo quando nenhum lote aceita baixa */
   mostrarIndisponivel?: boolean;
@@ -100,7 +100,7 @@ export function DarBaixaDialog({
   const motivosPermitidos = somenteVencimento ? (["Vencimento"] as const) : MOTIVOS_BAIXA;
   const motivoEfetivo = somenteVencimento ? "Vencimento" : motivoTipo;
   const disponivel = lote ? disponivelParaBaixa(lote) : 0;
-  const unidadeQtd = emEmbalagens ? nomeEmbalagemVariavel(tipoEmbalagem) : unidade;
+  const unidadeQtd = emEmbalagens ? nomeEmbalagem(tipoEmbalagem, disponivel) : unidade;
 
   function limpar() {
     setLoteId(null);
@@ -127,7 +127,7 @@ export function DarBaixaDialog({
     if (!quantidade.trim() || !Number.isFinite(n) || n <= 0) novos.quantidade = "Informe uma quantidade maior que zero.";
     else if (emEmbalagens && !Number.isInteger(n)) novos.quantidade = `Use um número inteiro de ${nomeEmbalagem(tipoEmbalagem, 2)}.`;
     else if (n > disponivel) {
-      novos.quantidade = `Máximo disponível: ${formatNumber(disponivel)} ${unidadeQtd}.`;
+      novos.quantidade = `Máximo disponível: ${formatQuantidade(disponivel, unidadeQtd)}.`;
     }
     if (!motivoEfetivo) novos.motivo_tipo = "Selecione o motivo.";
     if (motivoEfetivo === "Outro" && motivoDetalhe.trim().length < 3) novos.motivo_detalhe = "Descreva o motivo.";
@@ -248,7 +248,7 @@ export function DarBaixaDialog({
                 {erros.quantidade ??
                   (emEmbalagens
                     ? `Número inteiro de ${nomeEmbalagem(tipoEmbalagem, 2)}, sem abrir. Disponível: ${formatNumber(disponivel)}.`
-                    : `Disponível: ${formatNumber(disponivel)} ${unidade}.`)}
+                    : `Disponível: ${formatQuantidade(disponivel, unidade)}.`)}
               </p>
             </div>
 

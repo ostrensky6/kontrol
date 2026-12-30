@@ -68,7 +68,7 @@ const columns: ColumnDef<OrcamentoRow, unknown>[] = [
   },
   {
     accessorKey: "statusLabel",
-    header: "Status",
+    header: "Situação",
     meta: { align: "center" },
     filterFn: "equalsString",
     cell: ({ row }) => <StatusBadge status={row.original.status} label={row.original.statusLabel} />,
@@ -100,7 +100,7 @@ export function OrcamentosTable({ rows }: { rows: OrcamentoRow[] }) {
       filters={[
         {
           columnId: "statusLabel",
-          label: "Status",
+          label: "Situação",
           options: [
             { value: "Rascunho", label: "Rascunho" },
             { value: "Enviado", label: "Enviado" },

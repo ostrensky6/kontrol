@@ -7,7 +7,7 @@ import { BotaoApagarHistorico } from "@/components/compras/BotaoApagarHistorico"
 import { PrazoReposicao } from "@/components/compras/PrazoReposicao";
 import { PageHeader } from "@/components/app/PageHeader";
 import { HelpExample, HelpLegend, HelpTip } from "@/components/common/HelpTip";
-import { formatDate, formatNumber as fmt } from "@/lib/formatters";
+import { formatDate, formatNumber as fmt, formatQuantidade } from "@/lib/formatters";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { ListaParcial } from "@/components/common/ListaParcial";
 import { novaLeitura } from "@/lib/supabase/leitura";
@@ -203,6 +203,10 @@ export default async function ComprasPage({
                       descontando o disponível e o que já está a caminho. Compra atrasada continua contando como a
                       caminho: cobre o fornecedor em vez de pedir de novo.
                     </p>
+                    <p>
+                      A reposição começa como um <b>pedido</b> com os itens em falta. Depois de aprovado, ele vira a
+                      compra e segue até a chegada.
+                    </p>
                     <HelpExample>“disp. 2 · pedir ~10”: restam 2 e convém pedir cerca de 10.</HelpExample>
                   </HelpTip>
                 </div>
@@ -221,7 +225,7 @@ export default async function ComprasPage({
                     {s.especificacao}
                   </span>
                   <span className="shrink-0 tabular-nums">
-                    disp. {fmt(s.disponivel)} · pedir ~{fmt(s.sugerido)} {s.unidade}
+                    disp. {fmt(s.disponivel)} · pedir ~{formatQuantidade(s.sugerido, s.unidade)}
                   </span>
                 </li>
               ))}
@@ -229,23 +233,20 @@ export default async function ComprasPage({
           </div>
         )}
 
-        {/* uma linha: a reposição começa pelo pedido; o botão de gerar fica na Situação do estoque (D6) */}
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-          <span className="inline-flex items-center gap-1">
-            <h2 className="font-medium text-foreground">Repor pelo pedido</h2>
+        {/* sem sugestão, só o caminho: o botão de gerar a reposição fica na Situação do estoque (D6) */}
+        {totalSugestoes === 0 && (
+          <p className="mt-4 flex items-center gap-1 text-sm">
+            <Link href="/estoque/situacao" className="font-medium text-primary underline-offset-2 hover:underline">
+              Repor pela Situação do estoque
+            </Link>
             <HelpTip title="Repor pelo pedido">
               <p>
                 A reposição começa como um <b>pedido</b> com os itens em falta. Depois de
                 aprovado, ele vira a compra e segue até a chegada.
               </p>
             </HelpTip>
-          </span>
-          {totalSugestoes === 0 && (
-            <Link href="/estoque/situacao" className="font-medium text-primary underline-offset-2 hover:underline">
-              Repor pela Situação do estoque
-            </Link>
-          )}
-        </div>
+          </p>
+        )}
 
         <div className="mt-6">
           <ComprasTable rows={linhas} />

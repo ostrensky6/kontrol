@@ -10,6 +10,7 @@ let erroGravacao: { message: string } | null;
 let pedidoLido: Record<string, unknown> | null;
 const filtros: Array<[string, unknown]> = [];
 const tabelasGravadas: string[] = [];
+const arquivosApagados: string[] = [];
 
 vi.mock("next/cache", () => ({ revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
@@ -43,7 +44,10 @@ function cliente() {
       update: () => gravacao(tabela),
       delete: () => gravacao(tabela),
     }),
-    storage: { from: () => ({ remove: async () => ({ data: [], error: null }) }) },
+    storage: { from: () => ({ remove: async (caminhos: string[]) => {
+      arquivosApagados.push(...caminhos);
+      return { data: [], error: null };
+    } }) },
     rpc: vi.fn(async () => ({ data: null, error: null })),
   };
 }
@@ -67,6 +71,7 @@ beforeEach(() => {
   pedidoLido = { status: "rascunho" };
   filtros.length = 0;
   tabelasGravadas.length = 0;
+  arquivosApagados.length = 0;
 });
 
 describe("remover item do pedido", () => {
@@ -114,6 +119,25 @@ describe("remover documento do pedido", () => {
     const resultado = await removerAnexoPedidoInterno({ ok: false }, form(campos));
     expect(resultado.ok).toBe(false);
     expect(resultado.message).toContain("Nada foi removido");
+  });
+});
+
+describe("arquivo do documento removido", () => {
+  const campos = { anexo_id: "8", pedido_interno_id: "10" };
+
+  it("só apaga o arquivo depois que o banco tirou o documento", async () => {
+    pedidoLido = { storage_bucket: "pedidos-internos-anexos", storage_path: "10/nota.pdf" };
+    const { removerAnexoPedidoInterno } = await import("./pedidos-internos");
+    expect((await removerAnexoPedidoInterno({ ok: false }, form(campos))).ok).toBe(true);
+    expect(arquivosApagados).toEqual(["10/nota.pdf"]);
+  });
+
+  it("guarda o arquivo quando o banco recusa a remoção", async () => {
+    pedidoLido = { storage_bucket: "pedidos-internos-anexos", storage_path: "10/nota.pdf" };
+    linhasGravadas = [];
+    const { removerAnexoPedidoInterno } = await import("./pedidos-internos");
+    expect((await removerAnexoPedidoInterno({ ok: false }, form(campos))).ok).toBe(false);
+    expect(arquivosApagados).toEqual([]);
   });
 });
 

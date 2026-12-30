@@ -378,7 +378,8 @@ html:not(.dark) .text-brand-500 {
    - link ou botão de texto (os sublinhados, ou marcados com .toque-texto)
      ganha uma área de toque invisível de 10px acima e abaixo, sem mudar a linha
      nem o desenho;
-   - controle com caixa marcado com .toque passa a ter pelo menos 36px.
+   - controle com caixa marcado com .toque passa a ter pelo menos 36px;
+   - caixinha de marcar e botão de opção passam a ter 24px (auditoria de 29/12).
    Em @layer components para as classes de posição (absolute, sticky) continuarem valendo. */
 @layer components {
   @media (pointer: coarse) {
@@ -395,6 +396,10 @@ html:not(.dark) .text-brand-500 {
     .toque {
       min-height: 2.25rem;
       min-width: 2.25rem;
+    }
+    input:is([type="checkbox"], [type="radio"]):not(.sr-only) {
+      min-height: 1.5rem;
+      min-width: 1.5rem;
     }
   }
 }

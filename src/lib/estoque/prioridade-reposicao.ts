@@ -1,5 +1,5 @@
 import { validadeDoLote, type InsumoDecisao, type LotePainelDb } from "@/lib/cadastros/painel-decisao";
-import { formatDate, formatNumber } from "@/lib/formatters";
+import { formatDate, formatQuantidade } from "@/lib/formatters";
 import { hrefFichaInsumo } from "./ficha-insumo-rota";
 import { JANELA_VENCIMENTO_PADRAO_DIAS, somarDiasIso } from "./situacao-insumo";
 
@@ -93,7 +93,7 @@ export function prioridadesDeReposicao(insumos: readonly InsumoDecisao[], lotes:
   return lista.sort((a, b) => ordem(a).localeCompare(ordem(b)) || a.especificacao.localeCompare(b.especificacao, "pt-BR"));
 }
 
-const quanto = (quantidade: number, unidade: string) => `${formatNumber(quantidade)} ${unidade}`.trim();
+const quanto = (quantidade: number, unidade: string) => formatQuantidade(quantidade, unidade);
 
 /** As mesmas palavras na tela e no que vai para a IA. */
 export function textosDaPrioridade(item: PrioridadeReposicao, hoje: string) {

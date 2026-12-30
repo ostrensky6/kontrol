@@ -99,7 +99,7 @@ export async function exportProjetoXlsx(
     ["Contato", info.cliente_contato ?? ""],
     ["Coordenador", info.coordenador ?? ""],
     ["Responsável", info.responsavel ?? ""],
-    ["Status", info.status ?? ""],
+    ["Situação", info.status ?? ""],
     ["Meses do projeto", info.project_months],
     ["Escopo", info.escopo ?? ""],
     ["Cronograma", info.cronograma ?? ""],
@@ -197,7 +197,7 @@ export async function exportProjetoDocx(
           docParagraph(`Cliente: ${info.cliente_nome || "-"}`),
           docParagraph(`Coordenador: ${info.coordenador || "-"}`),
           docParagraph(`Responsável: ${info.responsavel || "-"}`),
-          docParagraph(`Status: ${info.status || "-"}`),
+          docParagraph(`Situação: ${info.status || "-"}`),
           docParagraph("Itens do orçamento", {
             heading: HeadingLevel.HEADING_1,
             bold: true,

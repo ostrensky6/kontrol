@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { relatarErroTecnico } from "@/lib/erros";
 import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { consumoInsumo, corridasDaLinha, insumosSelecionados, type Etapa, type InsumoLinha } from "./engine";
 
@@ -23,6 +24,12 @@ const numOrNull = (v: unknown) => {
   const n = typeof v === "number" ? v : Number(v);
   return Number.isFinite(n) && n > 0 ? n : null;
 };
+
+/** A frase vai para a tela; a causa técnica, para o registro de erros. */
+function leituraFalhou(oQue: string, erro: { message: string; code?: string }) {
+  relatarErroTecnico({ code: erro.code, message: `Leitura falhou (${oQue}): ${erro.message}` });
+  return new Error(`Não foi possível ler ${oQue}. Tente de novo.`);
+}
 
 function arredondarQuantidadeCompra(
   falta: number,
@@ -56,7 +63,7 @@ export async function computarDemandaPlano(
       .range(de, ate),
   );
   // fonte essencial: um erro aqui não pode virar "plano sem demanda"
-  if (itensError) throw new Error(`Não foi possível ler as análises do plano: ${itensError.message}`);
+  if (itensError) throw leituraFalhou("as análises do plano", itensError);
 
   if (!itens || itens.length === 0) return [];
 
@@ -76,7 +83,7 @@ export async function computarDemandaPlano(
   ]);
 
   if (etapasError ?? iaError) {
-    throw new Error(`Não foi possível ler etapas e insumos das análises: ${(etapasError ?? iaError)!.message}`);
+    throw leituraFalhou("etapas e insumos das análises", (etapasError ?? iaError)!);
   }
 
   // agrega demanda por insumo_id
@@ -162,7 +169,7 @@ export async function computarDemandaPlano(
   // saldo ou reserva não lidos não podem virar zero: o plano mostraria falta que não existe
   // sem o cadastro do insumo a conversão de unidade cairia em 1 sem aviso
   const erroLeitura = saldoError ?? saldoUnidadeError ?? reservasError ?? insumosError;
-  if (erroLeitura) throw new Error(`Não foi possível ler saldo e reservas do estoque: ${erroLeitura.message}`);
+  if (erroLeitura) throw leituraFalhou("saldo e reservas do estoque", erroLeitura);
   // Leitura sem erro mas sem a linha do insumo (ex.: RLS) também cairia em fator 1.
   const insumosLidos = new Set((insumos ?? []).map((c) => c.id as number));
   const semCadastro = ids.filter((id) => !insumosLidos.has(id));
@@ -189,7 +196,7 @@ export async function computarDemandaPlano(
       .select("id, modelo_quantidade, conteudo_embalagem_snapshot")
       .in("id", loteIds);
     // sem o lote, a reserva em embalagens seria contada como unidade
-    if (lotesError) throw new Error(`Não foi possível ler os lotes reservados: ${lotesError.message}`);
+    if (lotesError) throw leituraFalhou("os lotes reservados", lotesError);
     const lotesLidos = new Set((lotes ?? []).map((lote) => lote.id as number));
     const lotesSemLeitura = loteIds.filter((id) => !lotesLidos.has(id));
     if (lotesSemLeitura.length > 0) {

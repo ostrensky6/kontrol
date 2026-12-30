@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
     [
       "Número",
       "Versão",
-      "Status",
+      "Situação",
       "Orçamento",
       "Cliente",
       "Modalidade",

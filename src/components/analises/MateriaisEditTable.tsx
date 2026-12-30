@@ -45,6 +45,10 @@ function fmtInput(value: number | null | undefined) {
   return value == null ? "" : String(value);
 }
 
+function mesmaEtapa(a: EtapaDaFicha, b: EtapaDaFicha) {
+  return a.nome_etapa === b.nome_etapa && a.nome_atividade === b.nome_atividade;
+}
+
 export function MateriaisEditTable({
   codigo,
   materiais,
@@ -92,6 +96,7 @@ export function MateriaisEditTable({
                 codigo={codigo}
                 material={material}
                 insumos={insumos}
+                etapas={etapas}
                 editing={editingId === material.id}
                 onEdit={() => setEditingId(material.id)}
                 onCancel={() => setEditingId(null)}
@@ -110,6 +115,7 @@ function MaterialRow({
   codigo,
   material,
   insumos,
+  etapas,
   editing,
   onEdit,
   onCancel,
@@ -118,17 +124,52 @@ function MaterialRow({
   codigo: string;
   material: MaterialEditRowData;
   insumos: InsumoOption[];
+  etapas: EtapaDaFicha[];
   editing: boolean;
   onEdit: () => void;
   onCancel: () => void;
   podeEditar: boolean;
 }) {
   const id = formId(material.id);
+  const [etapa, setEtapa] = useState<EtapaDaFicha>({ nome_etapa: material.nome_etapa, nome_atividade: material.nome_atividade });
+  const foraDaFicha = etapas.length > 0 && !etapas.some((opcao) => mesmaEtapa(opcao, material));
 
   return (
     <TableRow>
-      <TableCell>{material.nome_etapa}</TableCell>
-      <TableCell>{material.nome_atividade}</TableCell>
+      <TableCell>
+        {editing && etapas.length > 0 ? (
+          <>
+            <select
+              aria-label="Etapa da ficha técnica"
+              value={foraDaFicha && mesmaEtapa(etapa, material) ? -1 : etapas.findIndex((opcao) => mesmaEtapa(opcao, etapa))}
+              onChange={(evento) => setEtapa(etapas[Number(evento.target.value)] ?? material)}
+              className={`${inputClass} w-44`}
+            >
+              {foraDaFicha && <option value={-1}>{material.nome_etapa} (fora da ficha)</option>}
+              {etapas.map((opcao, indice) => (
+                <option key={`${opcao.nome_etapa}|${opcao.nome_atividade}|${indice}`} value={indice}>
+                  {opcao.nome_etapa} / {opcao.nome_atividade}
+                </option>
+              ))}
+            </select>
+            <input type="hidden" form={id} name="nome_etapa" value={etapa.nome_etapa} />
+            <input type="hidden" form={id} name="nome_atividade" value={etapa.nome_atividade} />
+          </>
+        ) : (
+          <>
+            {material.nome_etapa}
+            {foraDaFicha && (
+              <span
+                className="ml-1 whitespace-nowrap rounded bg-warning-soft px-1 text-[11px] font-medium text-warning-strong"
+                title="Esta etapa não está na ficha técnica. O insumo cobrado por execução é dividido pelo lote da análise. Edite o material e escolha a etapa."
+              >
+                fora da ficha
+              </span>
+            )}
+          </>
+        )}
+      </TableCell>
+      <TableCell>{etapa.nome_atividade}</TableCell>
       <TableCell>
         <input type="hidden" form={id} name="codigo_analise" value={codigo} />
         <input type="hidden" form={id} name="id" value={material.id} />

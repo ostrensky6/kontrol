@@ -32,7 +32,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { ModeloQuantidadeLote } from "@/lib/estoque/baixa";
-import { nomeEmbalagem, nomeEmbalagemVariavel } from "@/lib/estoque/tipo-embalagem";
+import { nomeEmbalagem } from "@/lib/estoque/tipo-embalagem";
 
 type Acao = (fd: FormData) => Promise<{ ok: boolean; message?: string }>;
 type ActionState = (prev: FormState, fd: FormData) => Promise<FormState>;
@@ -380,7 +380,7 @@ export function LoteAcoes({
                   ? "Informe a justificativa do descarte. O saldo será zerado."
                 : modal === "excluir"
                   ? "Para lote lançado por engano. Apaga o lote com as movimentações, reservas, contagens e códigos dele; saldos e relatórios passados mudam. Não pode ser desfeito; a auditoria guarda o que foi apagado e o motivo."
-                  : `Informe o saldo contado no inventário. Saldo atual: ${quantidadeAtual} ${emEmbalagens ? nomeEmbalagemVariavel(tipoEmbalagem) : unidade}.`}
+                  : `Informe o saldo contado no inventário. Saldo atual: ${quantidadeAtual} ${emEmbalagens ? nomeEmbalagem(tipoEmbalagem, quantidadeAtual) : unidade}.`}
             </DialogDescription>
           </DialogHeader>
           {modal === "ajuste" && (
