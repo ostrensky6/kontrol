@@ -1130,7 +1130,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "A lixeira de cada linha remove quem não faz mais parte da equipe: o login é bloqueado e a pessoa sai da lista, mas pedidos, movimentações, aprovações e auditoria continuam com o nome dela. 'Mostrar removidos' e Reativar desfazem. Pré-aprovado que nunca entrou tem a pré-aprovação retirada.",
           "Use os três pontinhos para ajustar permissões só daquela pessoa, enviar a assinatura, alterar a senha ou suspender. 'Apagar de vez' é só para conta criada por engano.",
           "Para mudar o que uma função inteira pode fazer, use Governança → Privilégios.",
-          "Toda segunda-feira, coordenadores, Supervisor e Administrador recebem em Notificações (e por e-mail, quando configurado) o resumo da semana: insumos abaixo do mínimo ou vencidos, pedidos aguardando aprovação e manutenções de equipamento a vencer sem encaminhamento.",
+          "Toda segunda-feira, coordenadores, Supervisor e Administrador recebem em Notificações (e por e-mail, quando configurado) o resumo da semana: insumos abaixo do mínimo ou vencidos, pedidos aguardando aprovação, manutenções de equipamento a vencer sem encaminhamento e propostas sem resposta do cliente que vencem em até 7 dias.",
         ],
       },
     ],
@@ -1174,7 +1174,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         itens: [
           "Os avisos também saem por e-mail para as mesmas pessoas, com link direto para a tela certa. Nas passagens do pedido o e-mail sai logo depois da ação; os demais saem no envio diário.",
           "Cada aviso é enviado uma vez só, mesmo que o envio seja repetido.",
-          "Toda segunda-feira, coordenadores, Supervisor e Administrador recebem um resumo da semana: insumos abaixo do mínimo ou vencendo, pedidos aguardando aprovação e equipamentos com calibração ou manutenção vencida.",
+          "Toda segunda-feira, coordenadores, Supervisor e Administrador recebem um resumo da semana: insumos abaixo do mínimo ou vencendo, pedidos aguardando aprovação, equipamentos com calibração ou manutenção vencida e propostas sem resposta do cliente que vencem em até 7 dias.",
         ],
       },
     ],

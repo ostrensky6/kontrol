@@ -1,3 +1,6 @@
+import { dataIsoEmDias, hojeIso } from "@/lib/formatters";
+import { linhasDePropostas } from "@/lib/inicio/atencao-hoje";
+
 /**
  * Resumo semanal para coordenadores, Supervisor e Administrador
  * (plano de evolução, item 20). Toda segunda-feira o cron grava um aviso
@@ -26,6 +29,7 @@ export type DadosResumo = {
   pedidosEmValidacao: number;
   equipamentosVencidos: number;
   equipamentosProximos: number;
+  propostasVencendo: number;
 };
 
 const ROTULO_ALERTA: [string, string][] = [
@@ -52,6 +56,9 @@ export function textoResumo(d: DadosResumo) {
   if (d.equipamentosProximos > 0) {
     linhas.push(`${d.equipamentosProximos} ${d.equipamentosProximos === 1 ? "manutenção ou calibração" : "manutenções ou calibrações"} perto de vencer sem encaminhamento`);
   }
+  if (d.propostasVencendo > 0) {
+    linhas.push(`${d.propostasVencendo} ${d.propostasVencendo === 1 ? "proposta sem resposta do cliente vence" : "propostas sem resposta do cliente vencem"} em até 7 dias`);
+  }
   return linhas.length === 0 ? "Nada pendente nesta semana." : `${linhas.join("; ")}.`;
 }
 
@@ -65,6 +72,28 @@ async function contar(consulta: FiltroLeitura) {
   const { count, error } = await consulta;
   if (error) throw new Error(error.message);
   return Number(count ?? 0);
+}
+
+/** Mesma regra do Início: só a versão mais nova de cada orçamento, ainda sem resposta do cliente. */
+async function propostasVencendo(supabase: ClienteResumo, agora: Date) {
+  const { data, error } = await supabase
+    .from("orcamento_final_versoes")
+    .select("id, demanda_id, versao, numero, status, valido_ate")
+    .gte("valido_ate", dataIsoEmDias(0, agora));
+  if (error) throw new Error(error.message);
+  return linhasDePropostas(
+    (data ?? []).map((p) => ({
+      id: Number(p.id),
+      demandaId: Number(p.demanda_id),
+      versao: Number(p.versao),
+      numero: String(p.numero),
+      status: String(p.status),
+      validoAte: (p.valido_ate as string | null) ?? null,
+      cliente: null,
+      titulo: null,
+    })),
+    hojeIso(agora),
+  ).length;
 }
 
 export async function gerarResumoSemanal(
@@ -103,6 +132,7 @@ export async function gerarResumoSemanal(
       supabase.from("v_equipamento_avisos").select("equipamento_unidade_id", { count: "exact", head: true })
         .eq("encaminhado", false).eq("situacao", "proximo"),
     ),
+    propostasVencendo: await propostasVencendo(supabase, agora),
   };
   const { error: erroInsert } = await supabase.from("notificacoes").insert({
     tipo: "sistema",
