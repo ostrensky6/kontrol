@@ -3723,6 +3723,30 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
         if (aplicado) Object.assign(item, { preco_unitario: valor, valor_atualizado_em: new Date().toISOString() });
         return { data: { ligado: true, aplicado, sem_custo: !(Number(valor ?? 0) > 0) }, error: null };
       }
+      if (fn === "transicionar_orcamento") {
+        const orcamento = (store.orcamentos ?? []).find((row) => Number(row.id) === Number(args.p_orcamento_id));
+        if (!orcamento) return { data: null, error: { code: "P0002", message: "Orçamento não encontrado." } };
+        const origem = String(orcamento.status ?? "rascunho");
+        orcamento.status = args.p_status_destino;
+        return { data: { status_origem: origem, status_destino: args.p_status_destino, alterado: origem !== args.p_status_destino }, error: null };
+      }
+      // 0203: regra resumida; a completa (reformulação, travas, histórico) está no teste SQL.
+      if (fn === "reabrir_revisao_custos_laboratorio") {
+        const orcamento = (store.orcamentos ?? []).find((row) => Number(row.id) === Number(args.p_orcamento_id));
+        if (!orcamento) return { data: null, error: { code: "P0002", message: "Orçamento não encontrado." } };
+        const origem = String(orcamento.status ?? "rascunho");
+        if (origem === "rascunho" && orcamento.status_operacional !== "revisado") {
+          return { data: null, error: { code: "22023", message: "Os custos de laboratório já estão em edição." } };
+        }
+        const aprovada = (store.orcamento_final_versoes ?? []).find(
+          (row) => orcamento.demanda_id != null && Number(row.demanda_id) === Number(orcamento.demanda_id) && ["aprovado", "convertido_projeto"].includes(String(row.status)),
+        );
+        if (aprovada && !(store.orcamento_projetos ?? []).some((row) => row.reformulacao_de_versao_id === aprovada.id)) {
+          return { data: null, error: { code: "22023", message: `A proposta ${aprovada.numero} está aprovada. Reabra antes os custos de projeto como reformulação ou cancele a aprovação.` } };
+        }
+        Object.assign(orcamento, { status: "rascunho", status_operacional: "preenchido" });
+        return { data: { status_origem: origem, status_operacional: "preenchido", reformulacao: Boolean(aprovada), versao_aprovada: aprovada?.numero ?? null }, error: null };
+      }
       // 0139: versões simples de reabrir, modelo, pendências e importação (regras completas no teste SQL).
       if (fn === "reabrir_revisao_custos_projeto") {
         const projeto = (store.orcamento_projetos ?? []).find((row) => Number(row.id) === Number(args.p_orcamento_projeto_id));

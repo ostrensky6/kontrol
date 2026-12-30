@@ -99,6 +99,37 @@ describe("revisarOrcamentoLaboratorio", () => {
   });
 });
 
+describe("reabrirRevisaoLaboratorio", () => {
+  function reabertura(motivo = "") {
+    const formData = new FormData();
+    formData.set("orcamento_id", "42");
+    formData.set("motivo", motivo);
+    return formData;
+  }
+
+  it("deixa as regras com o banco e atualiza a tela", async () => {
+    const { reabrirRevisaoLaboratorio } = await import("./orcamentos");
+
+    const estado = await reabrirRevisaoLaboratorio(reabertura("  mais amostras "));
+
+    expect(estado.ok).toBe(true);
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("reabrir_revisao_custos_laboratorio", { p_orcamento_id: 42, p_motivo: "mais amostras" });
+    expect(updateOrcamento).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith("/orcamento/42");
+  });
+
+  it("mostra o motivo da recusa e não diz que reabriu", async () => {
+    rpc.mockResolvedValue({ error: { code: "22023", message: "A proposta OF-2026-0001-v1 está aprovada. Reabra antes os custos de projeto como reformulação ou cancele a aprovação." } });
+    const { reabrirRevisaoLaboratorio } = await import("./orcamentos");
+
+    const estado = await reabrirRevisaoLaboratorio(reabertura());
+
+    expect(estado).toMatchObject({ ok: false, message: expect.stringContaining("está aprovada") });
+    expect(rpc).toHaveBeenCalledWith("reabrir_revisao_custos_laboratorio", { p_orcamento_id: 42, p_motivo: null });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
 describe("cancelarOrcamento", () => {
   it("avisa quando o cancelamento entrou mas o andamento não foi atualizado", async () => {
     leituraOrcamento = { data: { status: "enviado" }, error: null };

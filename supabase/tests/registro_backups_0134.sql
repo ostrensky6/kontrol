@@ -52,7 +52,7 @@ begin
     raise exception '0134: repetiu o aviso de atraso no mesmo dia';
   end if;
   if not exists (select 1 from public.notificacoes
-                  where dedupe_key = 'backup-atrasado:banco:' || current_date and papel_destino = 'admin') then
+                  where dedupe_key = 'backup-atrasado:banco:' || kontrol_private.hoje_brasilia() and papel_destino = 'admin') then
     raise exception '0134: aviso de atraso do banco não foi para o admin';
   end if;
 
@@ -62,7 +62,7 @@ begin
   values ('banco', 'ok', 1000, 'ts-0134'), ('arquivos', 'ok', 10, 'ts-0134'),
          ('banco', 'falha', null, 'ts-0134');
   v_avisos := kontrol_private.verificar_backups();
-  if v_avisos <> 1 or not exists (select 1 from public.notificacoes where dedupe_key = 'backup-falhou:banco:' || current_date) then
+  if v_avisos <> 1 or not exists (select 1 from public.notificacoes where dedupe_key = 'backup-falhou:banco:' || kontrol_private.hoje_brasilia()) then
     raise exception '0134: falha recente deveria gerar só o aviso de falha (avisos %)', v_avisos;
   end if;
 
@@ -74,7 +74,7 @@ begin
   -- chamada separada da checagem: no mesmo comando, a subconsulta não veria o aviso recém-criado
   v_avisos := kontrol_private.verificar_backups();
   if v_avisos <> 1
-     or not exists (select 1 from public.notificacoes where dedupe_key = 'backup-atrasado:banco:' || current_date) then
+     or not exists (select 1 from public.notificacoes where dedupe_key = 'backup-atrasado:banco:' || kontrol_private.hoje_brasilia()) then
     raise exception '0134: backup de 30 horas atrás deveria contar como atraso (avisos %)', v_avisos;
   end if;
 end $$;

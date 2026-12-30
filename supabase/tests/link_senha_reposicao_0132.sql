@@ -58,7 +58,7 @@ begin
   values ('TS-0132 Pendente', 'mL', 'µL', 100, 1000, 5, v_forn, 5) returning id into v_pend;
   insert into public.lotes_estoque (insumo_id, codigo_lote, quantidade_inicial, quantidade_atual, status, validade,
     modelo_quantidade, unidade_fisica_snapshot, conteudo_embalagem_snapshot, unidade_consumo_snapshot, fator_conversao_snapshot)
-  values (v_pend, 'TS-0132-P1', 1, 1, 'aceito', current_date + 300, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000);
+  values (v_pend, 'TS-0132-P1', 1, 1, 'aceito', kontrol_private.hoje_brasilia() + 300, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000);
   insert into public.pedidos_compra (status, solicitante, fornecedor_id)
   values ('solicitado', 'ts-0132', v_forn) returning id into v_ped;
   insert into public.pedidos_compra_itens (pedido_id, insumo_id, quantidade, quantidade_em, conteudo_embalagem, custo_unitario_estimado)
@@ -70,7 +70,7 @@ begin
   values ('TS-0132 Automatico', 'mL', 'µL', 100, 1000, 5, v_forn, 5) returning id into v_auto;
   insert into public.lotes_estoque (insumo_id, codigo_lote, quantidade_inicial, quantidade_atual, status, validade,
     modelo_quantidade, unidade_fisica_snapshot, conteudo_embalagem_snapshot, unidade_consumo_snapshot, fator_conversao_snapshot)
-  values (v_auto, 'TS-0132-A1', 1, 1, 'aceito', current_date + 300, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000);
+  values (v_auto, 'TS-0132-A1', 1, 1, 'aceito', kontrol_private.hoje_brasilia() + 300, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000);
 
   perform set_config('t0132.frasco', v_frasco::text, true);
   perform set_config('t0132.pend', v_pend::text, true);
@@ -203,7 +203,7 @@ begin
   end if;
   begin
     perform public.registrar_entrada_manual_embalagens(
-      current_setting('t0132.frasco')::bigint, 1, gen_random_uuid(), current_date + 100, 500, null, null, 'ts');
+      current_setting('t0132.frasco')::bigint, 1, gen_random_uuid(), kontrol_private.hoje_brasilia() + 100, 500, null, null, 'ts');
     raise exception '0132: conta com senha provisoria registrou entrada';
   exception when insufficient_privilege then null;
   end;
@@ -242,11 +242,11 @@ declare
   r jsonb;
 begin
   begin
-    perform public.registrar_entrada_manual_embalagens(v_frasco, 1, gen_random_uuid(), current_date - 1, 500, null, null, 'ts');
+    perform public.registrar_entrada_manual_embalagens(v_frasco, 1, gen_random_uuid(), kontrol_private.hoje_brasilia() - 1, 500, null, null, 'ts');
     raise exception '0132: entrada manual de material vencido foi aceita';
   exception when invalid_parameter_value then null;
   end;
-  r := public.registrar_entrada_manual_embalagens(v_frasco, 2, gen_random_uuid(), current_date + 100, 500, 'TS-0132-M1', null, 'ts');
+  r := public.registrar_entrada_manual_embalagens(v_frasco, 2, gen_random_uuid(), kontrol_private.hoje_brasilia() + 100, 500, 'TS-0132-M1', null, 'ts');
   if (select disponivel from public.v_estoque_saldo where insumo_id = v_frasco) <> 2 then
     raise exception '0132: entrada manual valida deveria ficar disponivel (obtido %)', r;
   end if;
@@ -263,20 +263,20 @@ do $$
 declare
   v_ped bigint := current_setting('t0132.ped')::bigint;
 begin
-  perform public.transicionar_pedido_compra(v_ped, 'aprovado', 'ok', current_date + 110);
-  if (select data_prevista_entrega from public.pedidos_compra where id = v_ped) <> current_date + 110 then
+  perform public.transicionar_pedido_compra(v_ped, 'aprovado', 'ok', kontrol_private.hoje_brasilia() + 110);
+  if (select data_prevista_entrega from public.pedidos_compra where id = v_ped) <> kontrol_private.hoje_brasilia() + 110 then
     raise exception '0132: aprovacao deveria gravar a previsao informada';
   end if;
   if exists (select 1 from public.v_alertas_estoque
              where tipo = 'reposicao_pendente' and insumo_id = current_setting('t0132.pend')::bigint) then
     raise exception '0132: compra aprovada nao deveria mais contar como reposicao pendente';
   end if;
-  perform public.transicionar_pedido_compra(v_ped, 'enviado', 'ok', current_date + 20);
-  if (select data_prevista_entrega from public.pedidos_compra where id = v_ped) <> current_date + 20 then
+  perform public.transicionar_pedido_compra(v_ped, 'enviado', 'ok', kontrol_private.hoje_brasilia() + 20);
+  if (select data_prevista_entrega from public.pedidos_compra where id = v_ped) <> kontrol_private.hoje_brasilia() + 20 then
     raise exception '0132: envio deveria recalcular a previsao (envio + prazo do fornecedor)';
   end if;
-  perform public.transicionar_pedido_compra(v_ped, 'em_transito', 'ok', current_date + 5);
-  if (select data_prevista_entrega from public.pedidos_compra where id = v_ped) <> current_date + 20 then
+  perform public.transicionar_pedido_compra(v_ped, 'em_transito', 'ok', kontrol_private.hoje_brasilia() + 5);
+  if (select data_prevista_entrega from public.pedidos_compra where id = v_ped) <> kontrol_private.hoje_brasilia() + 20 then
     raise exception '0132: em transito nao deveria mudar a previsao';
   end if;
 end $$;

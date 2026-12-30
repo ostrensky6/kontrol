@@ -11,18 +11,21 @@ import { buttonVariants } from "@/components/ui/button";
 import { calcularTodas, type FonteCustoInsumos } from "@/lib/costing/loader";
 import { PrintButton } from "@/components/orcamento/PrintButton";
 import { FluxoProposta } from "@/components/orcamento/FluxoProposta";
+import { ReabrirRevisaoDialog } from "@/components/orcamento/ReabrirRevisaoDialog";
 import { RecalcularOrcamentoForm } from "@/components/orcamento/RecalcularOrcamentoForm";
 import { ConfirmActionButton } from "@/components/common/ConfirmActionButton";
 import { ConfirmSubmitButton } from "@/components/common/ConfirmSubmitButton";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import {
   salvarCabecalho,
+  reabrirRevisaoLaboratorio,
   revisarOrcamentoLaboratorio,
   salvarItemOrcamento,
   cancelarOrcamento,
   excluirOrcamento,
 } from "@/lib/actions/orcamentos";
 import { FormEstado } from "@/components/orcamento/FormEstado";
+import { FormAcao } from "@/components/common/FormAcao";
 import { CancelarComMotivo } from "@/components/orcamento/CancelarComMotivo";
 import { SubmitButton } from "@/components/common/SubmitButton";
 import { listarEventos } from "@/lib/actions/eventos";
@@ -43,6 +46,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { modalidadeExigeProjeto } from "@/lib/orcamento/orcamento-economico";
 import { cn } from "@/lib/utils";
 import { quantos } from "@/lib/plural";
+import { ESTADO_INICIAL } from "@/lib/erros";
 
 export const dynamic = "force-dynamic";
 
@@ -704,6 +708,7 @@ export default async function OrcamentoDetalhe({
             <h2 className="text-sm font-semibold">Revisão técnica dos custos</h2>
             <HelpTip title="Revisão técnica">
               <p>Confira as pendências e marque os custos como revisados. Revisar congela análises e quantidades para a proposta.</p>
+              <p><b>Reabrir revisão</b> devolve os custos para edição. A proposta que já foi emitida não muda; para mandar os valores novos, emita outra versão.</p>
             </HelpTip>
             <span className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-medium ${revisaoPendencias.length === 0 ? "bg-brand-100 text-brand-800 dark:bg-brand-950/50 dark:text-brand-300" : "bg-warning-soft text-warning-strong"}`}>
               {revisaoPendencias.length === 0 ? "Liberado" : quantos(revisaoPendencias.length, "pendência")}
@@ -732,7 +737,9 @@ export default async function OrcamentoDetalhe({
             </ul>
           ) : (
             <p className="mt-2 rounded-md bg-brand-50 px-3 py-1.5 text-xs leading-5 text-brand-900 dark:bg-brand-950/40 dark:text-brand-200">
-              Tudo certo. Marque como revisado para liberar a proposta final.
+              {statusOperacional === "revisado"
+                ? "Custos revisados. Já podem entrar na proposta."
+                : "Tudo certo. Marque como revisado para liberar a proposta final."}
             </p>
           )}
           {demanda && statusOperacional !== "revisado" && orc.status !== "cancelado" && !podeRevisar && (
@@ -740,11 +747,18 @@ export default async function OrcamentoDetalhe({
               A revisão dos custos é feita por coordenador ou superior, ou por quem tem a permissão “Orçamentos: Emitir proposta”.
             </p>
           )}
+          {demanda && statusOperacional === "revisado" && orc.status !== "cancelado" && podeRevisar && (
+            <div className="mt-3">
+              <ReabrirRevisaoDialog campos={{ orcamento_id: orcId }} action={reabrirRevisaoLaboratorio} />
+            </div>
+          )}
           {demanda && statusOperacional !== "revisado" && orc.status !== "cancelado" && podeRevisar && (
-            <FormEstado
-              action={revisarOrcamentoLaboratorio}
-              seguirPara={proximaDoLaboratorio ? `/orcamento/demandas/${demanda.id}?etapa=${proximaDoLaboratorio}` : undefined}
-              className="mt-3 grid gap-2 rounded-md border border-border bg-muted/50 p-2.5 text-sm sm:grid-cols-[1fr_auto]" mensagemClassName="sm:col-span-2">
+            // FormAcao, e não FormEstado: revisado, este formulário sai da tela antes de um efeito
+            // conseguir abrir a próxima etapa
+            <FormAcao
+              action={revisarOrcamentoLaboratorio.bind(null, ESTADO_INICIAL)}
+              irPara={proximaDoLaboratorio ? `/orcamento/demandas/${demanda.id}?etapa=${proximaDoLaboratorio}` : undefined}
+              className="mt-3 grid gap-2 rounded-md border border-border bg-muted/50 p-2.5 text-sm sm:grid-cols-[1fr_auto]">
               <input type="hidden" name="orcamento_id" value={orcId} />
               <div>
                 <label htmlFor="revisao-responsavel" className={lbl}>Responsável técnico</label>
@@ -760,13 +774,13 @@ export default async function OrcamentoDetalhe({
                 <ConfirmSubmitButton
                   className="h-8 rounded-md bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-500"
                   titulo="Marcar custos como revisados?"
-                  mensagem="Os custos laboratoriais ficam congelados para a proposta final. Depois disso, a edição direta fica bloqueada."
+                  mensagem="Os custos laboratoriais ficam travados para a proposta final. Para mudar depois, use “Reabrir revisão”."
                   confirmLabel="Marcar revisado"
                 >
                   Marcar revisado
                 </ConfirmSubmitButton>
               </div>
-            </FormEstado>
+            </FormAcao>
           )}
         </section>
 

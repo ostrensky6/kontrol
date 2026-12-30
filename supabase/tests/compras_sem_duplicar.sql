@@ -204,8 +204,8 @@ declare
   v_lote1 bigint;
   v_lote2 bigint;
 begin
-  v_lote1 := public.receber_item_pedido_interno(v_r, v_item, v_insumo, 1, v_op, current_date + 300, 150, 'TS-DUP-L1');
-  v_lote2 := public.receber_item_pedido_interno(v_r, v_item, v_insumo, 1, v_op, current_date + 300, 150, 'TS-DUP-L1');
+  v_lote1 := public.receber_item_pedido_interno(v_r, v_item, v_insumo, 1, v_op, kontrol_private.hoje_brasilia() + 300, 150, 'TS-DUP-L1');
+  v_lote2 := public.receber_item_pedido_interno(v_r, v_item, v_insumo, 1, v_op, kontrol_private.hoje_brasilia() + 300, 150, 'TS-DUP-L1');
   if v_lote1 is distinct from v_lote2 then
     raise exception 'sem duplicar: o mesmo envio deveria devolver o mesmo lote (% e %)', v_lote1, v_lote2;
   end if;
@@ -214,7 +214,7 @@ end $$;
 
 -- o mesmo envio com outra quantidade é recusado, não somado
 select pg_temp.exigir_erro(
-  format('select public.receber_item_pedido_interno(%s, %s, %s, 2, %L::uuid, current_date + 300, 150, ''TS-DUP-L1'')',
+  format('select public.receber_item_pedido_interno(%s, %s, %s, 2, %L::uuid, kontrol_private.hoje_brasilia() + 300, 150, ''TS-DUP-L1'')',
     current_setting('tdup.r'), current_setting('tdup.r_item'), current_setting('tdup.insumo'), md5('kontrol-dup-op-1')::uuid),
   '23505', 'payload diferente');
 
@@ -256,14 +256,14 @@ set local role authenticated;
 select pg_temp.como('nath');
 -- não se recebe além do que foi pedido (faltam 3)
 select pg_temp.exigir_erro(
-  format('select public.receber_item_pedido_interno(%s, %s, %s, 4, gen_random_uuid(), current_date + 300, 150, ''TS-DUP-L2'')',
+  format('select public.receber_item_pedido_interno(%s, %s, %s, 4, gen_random_uuid(), kontrol_private.hoje_brasilia() + 300, 150, ''TS-DUP-L2'')',
     current_setting('tdup.r'), current_setting('tdup.r_item'), current_setting('tdup.insumo')),
   '22023', 'excede o saldo pendente');
 select public.receber_item_pedido_interno(current_setting('tdup.r')::bigint, current_setting('tdup.r_item')::bigint,
-  current_setting('tdup.insumo')::bigint, 3, md5('kontrol-dup-op-2')::uuid, current_date + 300, 150, 'TS-DUP-L2');
+  current_setting('tdup.insumo')::bigint, 3, md5('kontrol-dup-op-2')::uuid, kontrol_private.hoje_brasilia() + 300, 150, 'TS-DUP-L2');
 -- item completo não recebe de novo, nem com um envio novo
 select pg_temp.exigir_erro(
-  format('select public.receber_item_pedido_interno(%s, %s, %s, 1, gen_random_uuid(), current_date + 300, 150, ''TS-DUP-L3'')',
+  format('select public.receber_item_pedido_interno(%s, %s, %s, 1, gen_random_uuid(), kontrol_private.hoje_brasilia() + 300, 150, ''TS-DUP-L3'')',
     current_setting('tdup.r'), current_setting('tdup.r_item'), current_setting('tdup.insumo')),
   '22023', 'Item ja recebido');
 

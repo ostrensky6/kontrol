@@ -265,6 +265,26 @@ export async function revisarOrcamentoLaboratorio(_estado: EstadoAcao, formData:
   return sucesso("Custos revisados. A proposta já pode ser emitida.");
 }
 
+/**
+ * Devolve os custos de laboratório para edição (0203). As regras são do banco: com proposta
+ * aprovada, só junto da reformulação aberta nos custos de projeto. A proposta emitida não muda.
+ */
+export async function reabrirRevisaoLaboratorio(formData: FormData): Promise<EstadoAcao> {
+  const recusa = await recusaSemPermissao("revisar_modulo");
+  if (recusa) return recusa;
+  const id = idValido(formData.get("orcamento_id"));
+  if (!id) return falha("Orçamento não identificado.");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reabrir_revisao_custos_laboratorio", {
+    p_orcamento_id: id,
+    p_motivo: String(formData.get("motivo") ?? "").trim() || null,
+  });
+  if (error) return falha(mensagemDoBanco(error));
+  revalidatePath(`/orcamento/${id}`);
+  revalidatePath("/orcamento");
+  return sucesso("Revisão reaberta. Ajuste as análises e marque como revisado de novo.");
+}
+
 type ItemGravado = {
   codigo_analise: string;
   n_amostras: number;

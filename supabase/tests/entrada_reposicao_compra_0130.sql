@@ -53,10 +53,10 @@ begin
   values ('TS-0130 Tampao A', 'mL', 'µL', 100, 1000, 5, v_forn, 0, 1) returning id into v_a;
   insert into public.lotes_estoque (insumo_id, codigo_lote, quantidade_inicial, quantidade_atual, status, validade,
     modelo_quantidade, unidade_fisica_snapshot, conteudo_embalagem_snapshot, unidade_consumo_snapshot, fator_conversao_snapshot)
-  values (v_a, 'TS-0130-A1', 12, 3, 'aceito', current_date + 300, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000)
+  values (v_a, 'TS-0130-A1', 12, 3, 'aceito', kontrol_private.hoje_brasilia() + 300, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000)
   returning id into v_lote;
   insert into public.estoque_movimentacoes (insumo_id, tipo, quantidade, custo_unitario, motivo, lote_id, data)
-  values (v_a, 'saida', 8, 500, 'TS-0130 entrega ao laboratorio', v_lote, current_date - 10);
+  values (v_a, 'saida', 8, 500, 'TS-0130 entrega ao laboratorio', v_lote, kontrol_private.hoje_brasilia() - 10);
 
   -- B: sem consumo, ponto de reposição cadastrado 5, disponível 2.
   insert into public.insumos (especificacao, unidade, unidade_consumo, quantidade_embalagem, fator_conversao,
@@ -64,7 +64,7 @@ begin
   values ('TS-0130 Tampao B', 'mL', 'µL', 100, 1000, 5, v_forn, 5) returning id into v_b;
   insert into public.lotes_estoque (insumo_id, codigo_lote, quantidade_inicial, quantidade_atual, status, validade,
     modelo_quantidade, unidade_fisica_snapshot, conteudo_embalagem_snapshot, unidade_consumo_snapshot, fator_conversao_snapshot)
-  values (v_b, 'TS-0130-B1', 2, 2, 'aceito', current_date + 300, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000);
+  values (v_b, 'TS-0130-B1', 2, 2, 'aceito', kontrol_private.hoje_brasilia() + 300, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000);
 
   -- C: para a entrada avulsa.
   insert into public.insumos (especificacao, unidade, unidade_consumo, quantidade_embalagem, fator_conversao, custo_unitario)
@@ -72,7 +72,7 @@ begin
 
   -- Compra de 2 frascos de A pedida há 200 dias, ainda sem aprovação: atrasada.
   insert into public.pedidos_compra (status, solicitante, fornecedor_id, data_solicitacao)
-  values ('solicitado', 'ts-0130', v_forn, current_date - 200) returning id into v_ped;
+  values ('solicitado', 'ts-0130', v_forn, kontrol_private.hoje_brasilia() - 200) returning id into v_ped;
   insert into public.pedidos_compra_itens (pedido_id, insumo_id, quantidade, quantidade_em, conteudo_embalagem, custo_unitario_estimado)
   values (v_ped, v_a, 2, 'embalagem', 100, 500);
 
@@ -177,13 +177,13 @@ declare
   v_c bigint := current_setting('t0130.c')::bigint;
   r jsonb;
 begin
-  r := public.entrada_inventario(v_c, 2, gen_random_uuid(), current_date + 100, 400, 'TS-0130-E1', null, 'doacao');
+  r := public.entrada_inventario(v_c, 2, gen_random_uuid(), kontrol_private.hoje_brasilia() + 100, 400, 'TS-0130-E1', null, 'doacao');
   if (select status from public.lotes_estoque where id = (r->>'lote_id')::bigint) <> 'aceito'
      or (select disponivel from public.v_estoque_saldo where insumo_id = v_c) <> 2 then
     raise exception '0130: entrada avulsa deveria ficar disponivel na hora (obtido %)', r;
   end if;
   begin
-    perform public.entrada_inventario(v_c, 1, gen_random_uuid(), current_date - 1, 400, 'TS-0130-E2', null, 'x');
+    perform public.entrada_inventario(v_c, 1, gen_random_uuid(), kontrol_private.hoje_brasilia() - 1, 400, 'TS-0130-E2', null, 'x');
     raise exception '0130: entrada de material vencido foi aceita';
   exception when invalid_parameter_value then null;
   end;
