@@ -205,7 +205,9 @@ describe("montarDocumentoProposta", () => {
     const doc = montar();
     expect(doc.cliente).toEqual({
       nome: "Cliente Homologacao ATGC",
+      rotuloNome: "Razão social",
       documento: "00.000.000/0001-91",
+      rotuloDocumento: "CNPJ",
       endereco: null,
       contato: "Contato ATGC",
       email: "contato@cliente.com.br",
@@ -213,6 +215,15 @@ describe("montarDocumentoProposta", () => {
     });
     expect(doc.empresa.nomeLegal).toBe("ATGC Genética Ambiental Ltda.");
     expect(doc.avisos.join(" ")).toMatch(/Documento da proposta/);
+  });
+
+  // Auditoria de 30/12: o documento chamava pessoa física de "Razão social".
+  it("chama o cliente pelo que ele é: CNPJ com razão social, CPF com nome", () => {
+    const pessoa = { ...demanda, cliente_nome: "Maria Silva", cliente_cnpj: "123.456.789-09" };
+    expect(montar({ demanda: pessoa }).cliente).toMatchObject({ nome: "Maria Silva", rotuloNome: "Nome", rotuloDocumento: "CPF" });
+    // sem documento, ou com um número que não é CPF nem CNPJ, não dá para afirmar o que é
+    expect(montar({ demanda: { ...demanda, cliente_cnpj: null } }).cliente).toMatchObject({ rotuloNome: "Nome", rotuloDocumento: "CNPJ/CPF" });
+    expect(montar({ demanda: { ...demanda, cliente_cnpj: "12345" } }).cliente).toMatchObject({ rotuloNome: "Nome", rotuloDocumento: "CNPJ/CPF" });
   });
 
   it("avisa quando o texto cita o prazo técnico e ele está em branco", () => {

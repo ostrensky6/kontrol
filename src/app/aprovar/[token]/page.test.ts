@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -28,6 +29,17 @@ describe("página do link da proposta", () => {
     expect(tela).toContain("O link continua valendo.");
     expect(tela).not.toContain("Link indisponível");
     expect(tela).not.toContain("connection refused");
+  });
+});
+
+// Auditoria de 30/12: cada abertura do link lia a proposta duas vezes (título da aba e página).
+// O `cache` do React só junta as leituras dentro de um mesmo pedido ao servidor, o que este
+// teste não reproduz: aqui fica a guarda de que a leitura continua embrulhada nele.
+describe("uma leitura por abertura do link", () => {
+  it("a leitura da proposta é compartilhada entre o título da aba e a página", () => {
+    const fonte = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
+    expect(fonte).toMatch(/import \{ cache \} from "react";/);
+    expect(fonte).toMatch(/const lerPropostaPublica = cache\(async \(token: string\)/);
   });
 });
 

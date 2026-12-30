@@ -42,7 +42,7 @@ export function DemandaParametros({
           </div>
         </div>
         <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${podeConsolidar ? "bg-brand-100 text-brand-800 dark:bg-brand-950/50 dark:text-brand-300" : "bg-warning-soft text-warning-strong"}`}>
-          {podeConsolidar ? "Liberado" : "Aguardando revisão"}
+          {podeConsolidar ? "Liberado" : "Aguardando custos"}
         </span>
       </div>
       <PainelParametrosEconomicos
@@ -54,6 +54,7 @@ export function DemandaParametros({
         totalFinal={orcamentoFinal.totalFinal}
         parametros={orcamentoFinal.parametrosProjeto}
         alertas={orcamentoFinal.alertas}
+        emBranco={parametrosProposta.emBranco}
       />
       <EditorParametrosProposta
         key={JSON.stringify([parametrosProposta.rates, parametrosProposta.emBranco])}
@@ -79,7 +80,8 @@ export function DemandaParametros({
           linhas={orcamentoFinal.origens.map((origem) => [
             origem.titulo,
             explicarOrigem(origem),
-            brl(origem.valor),
+            // imposto ou lucro em branco: o total ainda não existe
+            origem.campo === "totalFinal" && parametrosProposta.emBranco.length > 0 ? "a calcular" : brl(origem.valor),
           ])}
         />
       </details>

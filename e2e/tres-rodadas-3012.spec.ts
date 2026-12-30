@@ -142,3 +142,55 @@ test("custos com a revisão concluída aparecem como Revisado, não como Enviado
   await expect(historico.getByRole("row").filter({ hasText: "Custos de projeto" }).first()).toContainText("Revisado");
   await expect(historico.getByRole("cell", { name: "Enviado", exact: true })).toHaveCount(0);
 });
+
+// Rodada 2: o que ficou da primeira auditoria e o que apareceu ao reler o resultado da rodada 1.
+
+test("rodada 2: pessoa física sai como Nome e CPF no documento, e as etapas dizem o que falta em vez de Bloqueado", async ({ page }) => {
+  await page.goto("/orcamento/demandas/nova?copiar=1");
+  // a marca diz o que é exigido agora e o que só é cobrado na emissão
+  await expect(page.locator('label[for="nd-titulo"] [title="Obrigatório"]')).toHaveCount(1);
+  await expect(page.locator('label[for="demanda-instituicao"] [title="Cobrado na hora de emitir a proposta"]')).toHaveCount(1);
+  await page.getByLabel(/^Título/).fill("Rodada 2 pessoa física");
+  await page.getByLabel("Nome do cliente").fill("Maria da Silva");
+  await page.locator("#nd-cliente-cnpj").fill("123.456.789-09");
+  await page.getByRole("button", { name: "Criar orçamento" }).click();
+  await expect(page).toHaveURL(/\/orcamento\/demandas\/\d+$/);
+  const orcamento = page.url();
+
+  const etapas = page.getByRole("navigation", { name: "Etapas do orçamento" });
+  await expect(etapas).not.toContainText("Bloqueado");
+  await expect(etapas.getByRole("link", { name: /Proposta final/ })).toContainText("Com pendências");
+  await expect(etapas.getByRole("link", { name: /Parâmetros econômicos/ })).toContainText(/Preencher|Aguardando custos/);
+
+  await page.goto(`${orcamento}?etapa=final&aba=documento`);
+  const cliente = page.getByRole("article").locator("dl").first();
+  await expect(cliente.locator("dt", { hasText: /^Nome$/ })).toBeVisible();
+  await expect(cliente.locator("dt", { hasText: /^CPF$/ })).toBeVisible();
+  await expect(cliente).toContainText("Maria da Silva");
+  await expect(cliente).not.toContainText("Razão social");
+});
+
+test("rodada 2: imposto e lucro em branco aparecem como a informar, com o total a calcular", async ({ page }) => {
+  await page.goto("/orcamento/demandas/nova");
+  await page.getByLabel(/^Título/).fill("Rodada 2 percentuais em branco");
+  await page.getByRole("button", { name: "Criar orçamento" }).click();
+  await expect(page).toHaveURL(/\/orcamento\/demandas\/\d+$/);
+  await page.goto(`${page.url()}?etapa=parametros`);
+
+  const etapa = page.locator("#parametros");
+  // imposto e lucro, no quadro dos parâmetros aplicados
+  await expect(etapa.getByText("a informar", { exact: true })).toHaveCount(2);
+  await expect(etapa.getByText("a calcular", { exact: true }).first()).toBeVisible();
+  await expect(etapa.getByText("Aguardando custos")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Etapas do orçamento" }).getByRole("link", { name: /Parâmetros econômicos/ })).toContainText("Preencher");
+});
+
+test("rodada 2: cada sugestão de reposição em Compras leva à ficha do insumo", async ({ page }) => {
+  await page.goto("/compras");
+  await expect(page.getByRole("heading", { name: /^Sugestões de reposição/ })).toBeVisible();
+  const primeira = page.getByRole("main").locator('li a[href^="/estoque/insumos/"]').first();
+  await expect(primeira).toHaveAttribute("href", /^\/estoque\/insumos\/\d+$/);
+  await expect(primeira).not.toHaveText("");
+  await primeira.click();
+  await expect(page).toHaveURL(/\/estoque\/insumos\/\d+$/);
+});

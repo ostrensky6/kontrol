@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { HelpExample, HelpLegend, HelpTip } from "@/components/common/HelpTip";
 import { OPCOES_INSTITUICAO, opcaoInstituicao } from "@/lib/orcamento/identidade-institucional";
+import { MarcaCampo } from "@/components/orcamento/MarcaCampo";
 import { contemBuscaEm } from "@/lib/busca";
 import { formularioSemPerda } from "@/lib/formulario-sem-perda";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -256,7 +257,7 @@ export function DemandaForm({
             <legend className={`${legenda} flex items-center gap-1.5`}><NumeroPasso n={1} className="h-5 w-5 text-xs" />Identificação do orçamento</legend>
             <div className={grade}>
               <div className="col-span-6">
-                <label htmlFor="nd-titulo" className={lbl}>Título <Obrigatorio /></label>
+                <label htmlFor="nd-titulo" className={lbl}>Título <MarcaCampo /></label>
                 <input id="nd-titulo" name="titulo" defaultValue={demanda.titulo ?? ""} className={campo} />
               </div>
               <EscolhaModalidade
@@ -268,7 +269,7 @@ export function DemandaForm({
               />
               <div className="col-span-6">
                 <label htmlFor="demanda-instituicao" className={lbl} title="Empresa que emite a proposta (cabeçalho do documento)">
-                  Empresa emissora <Obrigatorio />
+                  Empresa emissora <MarcaCampo naEmissao />
                 </label>
                 <select id="demanda-instituicao" name="instituicao" defaultValue={opcaoInstituicao(demanda.instituicao)} className={campo}>
                   <option value="">Escolha…</option>
@@ -285,7 +286,7 @@ export function DemandaForm({
             <legend className={`${legenda} flex items-center gap-1.5`}><NumeroPasso n={2} className="h-5 w-5 text-xs" />Cliente</legend>
             <div className={grade}>
               <div className="col-span-6">
-                <label htmlFor="nd-cliente" className={lbl}>Cliente <Obrigatorio /></label>
+                <label htmlFor="nd-cliente" className={lbl}>Cliente <MarcaCampo naEmissao /></label>
                 <select id="nd-cliente" name="cliente_id" value={clienteId} onChange={(event) => setClienteId(event.target.value)} className={campo}>
                   <option value="">Sem cadastro (informe o nome)</option>
                   {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
@@ -312,7 +313,7 @@ export function DemandaForm({
           <fieldset className={`${grupoCampos} lg:col-span-2 2xl:col-span-1`}>
             <legend className={`${legenda} flex items-center gap-1.5`}><NumeroPasso n={3} className="h-5 w-5 text-xs" />O que o cliente precisa</legend>
             <div className="clear-both">
-                <label htmlFor="descricao" className={lbl}>Descrição do orçamento <Obrigatorio /></label>
+                <label htmlFor="descricao" className={lbl}>Descrição do orçamento <MarcaCampo naEmissao /></label>
                 <textarea
                   id="descricao"
                   name="descricao"
@@ -802,15 +803,6 @@ function ResumoLeitura({ rotulo, valor, largo = false }: { rotulo: string; valor
   );
 }
 
-
-function Obrigatorio() {
-  return (
-    <>
-      <span aria-hidden className="ml-0.5 font-semibold text-danger-strong">*</span>
-      <span className="sr-only">(obrigatório)</span>
-    </>
-  );
-}
 
 /** Selo de estado do campo, na mesma linha do rótulo (não ocupa linha extra). */
 function Selo({ texto }: { texto: string }) {

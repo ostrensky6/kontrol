@@ -34,7 +34,8 @@ describe("montarEtapasProposta — modelo único", () => {
   it("parâmetros diz Preencher enquanto imposto ou lucro estiver em branco", () => {
     expect(etapa("analises", "parametros", { parametrosLiberados: true, parametrosEmBranco: true })?.status).toBe("Preencher");
     expect(etapa("analises", "parametros", { parametrosLiberados: true, parametrosEmBranco: false })?.status).toBe("Liberado");
-    expect(etapa("analises", "parametros", { parametrosEmBranco: true })?.status).toBe("Bloqueado");
+    // os percentuais podem ser informados antes de os custos fecharem (auditoria de 30/12)
+    expect(etapa("analises", "parametros", { parametrosEmBranco: true })?.status).toBe("Preencher");
   });
 
   it("cada etapa traz o modelo unificado completo", () => {
@@ -121,9 +122,10 @@ describe("montarEtapasProposta — modelo único", () => {
     expect(etapa("analises", "final", { situacaoProposta: "emitida" })).toMatchObject({ status: "Emitida" });
   });
 
-  it("parâmetros e final ficam bloqueados até liberação", () => {
-    expect(etapa("projeto_com_analises", "parametros")).toMatchObject({ estado: "bloqueado", status: "Bloqueado" });
-    expect(etapa("projeto_com_analises", "final")).toMatchObject({ estado: "bloqueado", status: "Bloqueado" });
+  // Auditoria de 30/12: "Bloqueado" não dizia o que faltava, e a etapa dos percentuais nem estava travada.
+  it("parâmetros e final dizem o que esperam, em vez de Bloqueado", () => {
+    expect(etapa("projeto_com_analises", "parametros")).toMatchObject({ estado: "bloqueado", status: "Aguardando custos" });
+    expect(etapa("projeto_com_analises", "final")).toMatchObject({ estado: "bloqueado", status: "Com pendências" });
   });
 
   it("dados incompletos não travam as etapas de custo (rodada de custos antes do escopo)", () => {

@@ -42,7 +42,7 @@ export type EntradaEtapasProposta = {
   /** imposto ou lucro ainda não informado neste orçamento */
   parametrosEmBranco?: boolean;
   orcamentoFinalPronto: boolean;
-  /** situação da proposta que vale hoje (versaoVigente); sem proposta, a etapa diz Pronto ou Bloqueado */
+  /** situação da proposta que vale hoje (versaoVigente); sem proposta, a etapa diz Pronto ou Com pendências */
   situacaoProposta?: SituacaoVigente | null;
   versoesFinais: number;
 };
@@ -152,7 +152,8 @@ export function montarEtapasProposta(args: EntradaEtapasProposta): EtapaProposta
       id: "parametros",
       label: "Parâmetros econômicos",
       estado: args.parametrosLiberados ? "pendente" : "bloqueado",
-      status: !args.parametrosLiberados ? "Bloqueado" : args.parametrosEmBranco ? "Preencher" : "Liberado",
+      // os percentuais podem ser informados a qualquer hora; sem os custos fechados, só o total espera
+      status: args.parametrosEmBranco ? "Preencher" : args.parametrosLiberados ? "Liberado" : "Aguardando custos",
       aplicavel: true,
       obrigatoria: true,
       href: hrefEtapa(args.demandaId, "parametros"),
@@ -162,7 +163,8 @@ export function montarEtapasProposta(args: EntradaEtapasProposta): EtapaProposta
       label: "Proposta final",
       // proposta com o cliente ou aprovada: etapa feita; vencida ou recusada pede nova versão
       estado: propostaFeita ? "concluido" : args.orcamentoFinalPronto ? "pendente" : "bloqueado",
-      status: args.situacaoProposta ? LABEL_STATUS_FINAL[args.situacaoProposta] : args.orcamentoFinalPronto ? "Pronto" : "Bloqueado",
+      // o que falta está na linha de resumo, logo abaixo das abas ("Faltam N itens para emitir")
+      status: args.situacaoProposta ? LABEL_STATUS_FINAL[args.situacaoProposta] : args.orcamentoFinalPronto ? "Pronto" : "Com pendências",
       aplicavel: true,
       obrigatoria: true,
       href: hrefEtapa(args.demandaId, "final"),

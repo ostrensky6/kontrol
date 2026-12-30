@@ -75,6 +75,19 @@ describe("enviar a proposta por e-mail", () => {
     expect(estado.message).toMatch(/endereço do cliente foi recusado.*link criado continua valendo.*Revogue/);
   });
 
+  // Rodada 2 da auditoria de 30/12: o retorno do cliente passou a ser registrado na própria proposta.
+  it("o e-mail sai mas a situação não muda: a mensagem diz onde registrar, na própria proposta", async () => {
+    enviar.mockImplementation(async () => {
+      // o banco não alcança a versão na hora de trocar a situação
+      getMockSupabaseStore().orcamento_final_versoes = [];
+    });
+    expect(await mandar()).toEqual({
+      ok: true,
+      message:
+        "Proposta 106/2026 enviada a cliente@cliente.com. A situação não mudou sozinha: registre “Enviada ao cliente” em “Registrar retorno do cliente”, nesta página.",
+    });
+  });
+
   it("senha recusada não chega a criar link", async () => {
     conferir.mockRejectedValue(Object.assign(new Error("Invalid login"), { code: "EAUTH" }));
     expect((await mandar()).message).toContain("senha de app na Vercel");

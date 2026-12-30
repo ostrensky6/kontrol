@@ -76,8 +76,8 @@ export function DocumentoProposta({
         <div className="rounded-md border border-border px-4 py-3">
           <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Cliente</p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[13px]">
-            <Dado rotulo="Razão social" valor={cliente.nome} forte />
-            <Dado rotulo="CNPJ/CPF" valor={cliente.documento} />
+            <Dado rotulo={cliente.rotuloNome} valor={cliente.nome} forte />
+            <Dado rotulo={cliente.rotuloDocumento} valor={cliente.documento} />
             <Dado rotulo="Endereço" valor={cliente.endereco} />
             <Dado rotulo="Contato" valor={cliente.contato} />
             <Dado rotulo="E-mail" valor={cliente.email} />
