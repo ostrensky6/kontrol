@@ -1,6 +1,6 @@
 import type { PedidoItemCatalogo } from "@/components/pedido/PedidoItemCamposAssistidos";
 import { TIPOS_EMBALAGEM, nomeEmbalagem } from "@/lib/estoque/tipo-embalagem";
-import { formatNumber } from "@/lib/formatters";
+import { formatNumber, formatQuantidade } from "@/lib/formatters";
 import {
   inteiroLido,
   lista,
@@ -157,13 +157,12 @@ function doCadastro(lido: ItemLido, insumo: PedidoItemCatalogo): Omit<ItemDoText
   if (!campos.unidade) campos.unidade = "un";
 
   const estoque = insumo.estoque;
-  const unidade = estoque?.unidade ? ` ${estoque.unidade}` : "";
   const ja = [
     { quanto: estoque?.disponivel ?? 0, onde: "no estoque" },
     { quanto: estoque?.aCaminho ?? 0, onde: "a caminho" },
     { quanto: estoque?.aguardandoAprovacao ?? 0, onde: "em pedido aguardando aprovação" },
   ].filter(({ quanto }) => quanto > 0);
-  if (ja.length > 0) avisos.push(`Já há ${ja.map(({ quanto, onde }) => `${formatNumber(quanto)}${unidade} ${onde}`).join(", ")}.`);
+  if (ja.length > 0) avisos.push(`Já há ${ja.map(({ quanto, onde }) => `${formatQuantidade(quanto, estoque?.unidade)} ${onde}`).join(", ")}.`);
   return { campos, avisos };
 }
 

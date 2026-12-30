@@ -61,7 +61,7 @@ test("emissão configurada salva proposta final no histórico", async ({ page })
 });
 
 async function lerTotalVersoesEmitidas(propostaFinal: Locator) {
-  const texto = await propostaFinal.locator("text=/\\d+ versão\\(ões\\)/").first().textContent();
-  const match = texto?.match(/(\d+) versão\(ões\)/);
+  const texto = await propostaFinal.locator("text=/\\d+ vers(ão|ões)/").first().textContent();
+  const match = texto?.match(/(\d+) vers(?:ão|ões)/);
   return match ? Number(match[1]) : 0;
 }

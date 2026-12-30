@@ -14,7 +14,7 @@ import {
   seloCadastro,
   type VinculoCatalogo,
 } from "@/lib/orcamento/catalogo-vinculos";
-import { FormAcao, type AcaoFormulario } from "./FormAcao";
+import { FormAcao, type AcaoFormulario } from "@/components/common/FormAcao";
 
 export type ItemCatalogo = {
   id: string;

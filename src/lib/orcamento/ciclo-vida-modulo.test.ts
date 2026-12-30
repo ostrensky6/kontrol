@@ -16,6 +16,6 @@ describe("moduloBloqueadoParaEdicao", () => {
   it("bloqueia módulo com status_operacional revisado", () => {
     const r = moduloBloqueadoParaEdicao({ status: "rascunho", statusOperacional: "revisado" });
     expect(r.bloqueado).toBe(true);
-    expect(r.motivo).toMatch(/nova revisão/i);
+    expect(r.motivo).toMatch(/não podem mais ser alterados/i);
   });
 });

@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { novaLeitura } from "@/lib/supabase/leitura";
 import { createClient } from "@/lib/supabase/server";
 import { gargalo, horasBancadaPorAmostra, type Etapa } from "@/lib/costing/engine";
 import { calcularTodas } from "@/lib/costing/loader";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { agruparSemLigacao, type LinhaReceita } from "@/lib/analises/ligacao-insumos";
 import { podeEditarAnalises } from "@/lib/auth/permissao-efetiva";
+import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { HelpExample, HelpLegend, HelpTip } from "@/components/common/HelpTip";
 import {
   AnaliseLinhaAcoes,
@@ -37,11 +39,6 @@ type DiagnosticoAnalise = {
   avisos: string[];
 };
 
-type ConsultaIssue = {
-  tabela: string;
-  mensagem: string;
-};
-
 const card =
   "rounded-lg border border-border bg-card p-4 shadow-sm";
 
@@ -65,15 +62,8 @@ function badgeAtivo(ativo: boolean) {
     : "bg-muted text-muted-foreground";
 }
 
-function erroConsulta(tabela: string, error: { message?: string | null; code?: string | null } | null) {
-  if (!error) return null;
-  return {
-    tabela,
-    mensagem: [error.code, error.message].filter(Boolean).join(" - ") || "Falha ao consultar dados.",
-  };
-}
-
 export default async function AnalisesPage() {
+  const leitura = novaLeitura("/analises");
   const supabase = await createClient();
   const [
     analisesResult,
@@ -82,26 +72,19 @@ export default async function AnalisesPage() {
     equipamentosAnaliseResult,
   ] =
     await Promise.all([
-      supabase
+      leitura.de("análises", supabase
         .from("analises")
         .select("codigo, nome, nome_simplificado, descricao, status, ativo, ofertavel")
-        .order("codigo"),
-      supabase.from("etapas").select("*"),
-      supabase
+        .order("codigo")),
+      leitura.de("etapas", supabase.from("etapas").select("*")),
+      leitura.de("insumos das receitas", supabase
         .from("insumo_analise")
-        .select("id, codigo_analise, insumo_id, quantidade_por_amostra, especificacao_insumo, unidade"),
-      supabase
+        .select("id, codigo_analise, insumo_id, quantidade_por_amostra, especificacao_insumo, unidade")),
+      leitura.de("equipamentos das análises", supabase
         .from("equipamento_analise")
         .select("codigo_analise, equipamento_id, peso_alocacao")
-        .gt("peso_alocacao", 0),
+        .gt("peso_alocacao", 0)),
     ]);
-
-  const consultaIssues = [
-    erroConsulta("analises", analisesResult.error),
-    erroConsulta("etapas", etapasResult.error),
-    erroConsulta("insumo_analise", insumosAnaliseResult.error),
-    erroConsulta("equipamento_analise", equipamentosAnaliseResult.error),
-  ].filter((issue): issue is ConsultaIssue => issue != null);
 
   const analises = analisesResult.data;
   const etapas = etapasResult.data;
@@ -129,14 +112,15 @@ export default async function AnalisesPage() {
     const g = gargalo(etapasDaAnalise);
     const avisos: string[] = [];
 
-    if (etapasDaAnalise.length === 0) avisos.push("sem etapas");
-    if (insumosDaAnalise.length === 0) avisos.push("sem insumos");
-    if (equipamentosDaAnalise.length === 0) avisos.push("sem equipamentos");
+    // leitura que falhou não pode virar "sem etapas" em todas as análises
+    if (!etapasResult.error && etapasDaAnalise.length === 0) avisos.push("sem etapas");
+    if (!insumosAnaliseResult.error && insumosDaAnalise.length === 0) avisos.push("sem insumos");
+    if (!equipamentosAnaliseResult.error && equipamentosDaAnalise.length === 0) avisos.push("sem equipamentos");
     if (insumosDaAnalise.some((linha) => Number(linha.quantidade_por_amostra ?? 0) > 0 && !linha.insumo_id)) {
       avisos.push("material sem insumo do estoque ligado");
     }
     if (analise.ativo && statusTextualIndicaRevisao(analise.status)) {
-      avisos.push("status diz que está em revisão");
+      avisos.push("a situação diz que está em revisão");
     }
     if (analise.ativo && !analise.ofertavel) avisos.push("ativa, mas fora da oferta comercial");
     if (analise.ativo && (custos.get(analise.codigo) ?? 0) <= 0) avisos.push("sem preço calculado");
@@ -187,7 +171,7 @@ export default async function AnalisesPage() {
           {podeEditar && <NovaAnaliseButton analises={opcoes} />}
         </div>
 
-        {consultaIssues.length > 0 && <ConsultaAlert issues={consultaIssues} />}
+        <AvisoLeitura falhas={leitura.falhas} className="mb-0 mt-4" />
 
         {semLigacao > 0 && (
           <p role="status" className="mt-3 rounded-md bg-warning-soft px-3 py-1.5 text-sm text-warning-strong">
@@ -234,24 +218,6 @@ export default async function AnalisesPage() {
   );
 }
 
-function ConsultaAlert({ issues }: { issues: ConsultaIssue[] }) {
-  return (
-    <section className="mt-6 rounded-lg border border-danger-strong/30 bg-danger-soft p-4 text-sm text-danger-strong">
-      <p className="font-medium">Falha ao carregar dados de análises</p>
-      <p className="mt-1">
-        Algumas consultas não retornaram corretamente. Nenhum dado sensível foi exibido.
-      </p>
-      <ul className="mt-3 space-y-1">
-        {issues.map((issue) => (
-          <li key={issue.tabela}>
-            <span className="font-mono text-xs">{issue.tabela}</span>: {issue.mensagem}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 function EmptyAnalises() {
   return (
     <section className={`${card} mt-6`}>
@@ -289,7 +255,7 @@ function AnalisesResumoTable({
           <TableHeader className="bg-muted/60">
             <TableRow className="hover:bg-transparent">
               <TableHead className={tableHead}>Análise e código</TableHead>
-              <TableHead className={tableHead}>Status</TableHead>
+              <TableHead className={tableHead}>Situação</TableHead>
               <TableHead className={`${tableHead} text-right`}>Etapas</TableHead>
               <TableHead className={`${tableHead} text-right`}>Insumos</TableHead>
               <TableHead className={`${tableHead} text-right`}>Equip.</TableHead>

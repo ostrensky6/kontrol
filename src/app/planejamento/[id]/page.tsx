@@ -22,7 +22,7 @@ import {
 } from "@/components/planejamento/PlanejamentoConferenciaLotes";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { HelpExample, HelpFormula, HelpLegend, HelpTip } from "@/components/common/HelpTip";
-import { formatCurrency, formatDate, formatNumber as fmt } from "@/lib/formatters";
+import { formatCurrency, formatDate, formatDateTime, formatNumber as fmt, formatQuantidade } from "@/lib/formatters";
 import { avaliarGestaoPlano, MENSAGEM_RESERVA_DESATUALIZADA } from "@/lib/planejamento/gestao";
 import {
   loteSugeridoFefo,
@@ -32,7 +32,8 @@ import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { quantos } from "@/lib/plural";
-import { nomeEmbalagemVariavel } from "@/lib/estoque/tipo-embalagem";
+import { nomeEmbalagem } from "@/lib/estoque/tipo-embalagem";
+import { unidadeDoLote } from "@/lib/inventario/contagem";
 
 export const dynamic = "force-dynamic";
 
@@ -43,21 +44,6 @@ const STATUS_RESERVA: Record<string, string> = {
   liberado: "liberado",
   cancelado: "cancelado",
 };
-
-/** Reserva de lote em embalagens fechadas é contada em embalagens (pacote, caixa, frasco...), não na unidade física (EST2-5, 0192). */
-function unidadeReserva(
-  lote: { modelo_quantidade?: string | null; conteudo_embalagem_snapshot?: number | null; unidade_fisica_snapshot?: string | null } | null | undefined,
-  unidadeFisica: string | null | undefined,
-  tipoEmbalagem?: string | null,
-) {
-  if (lote?.modelo_quantidade === "EMBALAGEM_FECHADA") {
-    const volume = lote.conteudo_embalagem_snapshot
-      ? ` de ${fmt(lote.conteudo_embalagem_snapshot)} ${lote.unidade_fisica_snapshot ?? unidadeFisica ?? ""}`.trimEnd()
-      : "";
-    return `${nomeEmbalagemVariavel(tipoEmbalagem)}${volume}`;
-  }
-  return unidadeFisica ?? "";
-}
 
 function erroSchemaCache(error: { message?: string; code?: string } | null | undefined) {
   return Boolean(
@@ -324,7 +310,7 @@ export default async function PlanoDetalhe({
       loteSugeridoLabel: loteReservado?.lote_id
         ? `reservado #${loteReservado.lote_id}`
         : loteSugerido
-        ? `FEFO #${loteSugerido.id}${loteSugeridoCompleto?.codigoLote ? ` · ${loteSugeridoCompleto.codigoLote}` : ""}`
+        ? `lote #${loteSugerido.id}${loteSugeridoCompleto?.codigoLote ? ` · ${loteSugeridoCompleto.codigoLote}` : ""}, o que vence primeiro`
         : null,
     };
   });
@@ -496,7 +482,7 @@ export default async function PlanoDetalhe({
               </div>
             </div>
             <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-              {codigosPlano.length} análise(s) · {unidadesEquipamento?.length ?? 0} unidade(s) candidata(s)
+              {quantos(codigosPlano.length, "análise")} · {quantos(unidadesEquipamento?.length ?? 0, "unidade candidata", "unidades candidatas")}
             </span>
           </div>
           {!contextoCompleto && (
@@ -517,7 +503,7 @@ export default async function PlanoDetalhe({
                         <TableCell className="font-medium">{capacidade.codigo}</TableCell>
                         <TableCell className="text-right tabular-nums">{fmt(capacidade.amostrasPlanejadas)}</TableCell>
                         <TableCell className={`text-right tabular-nums ${capacidade.capacidadeDia <= 0 ? "text-danger-strong" : ""}`}>{capacidade.capacidadeDia > 0 ? fmt(capacidade.capacidadeDia) : "não cadastrada"}</TableCell>
-                        <TableCell className="text-right tabular-nums">{capacidade.diasProjetados == null ? "—" : `${capacidade.diasProjetados} dia(s)`}</TableCell>
+                        <TableCell className="text-right tabular-nums">{capacidade.diasProjetados == null ? "—" : quantos(capacidade.diasProjetados, "dia")}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -544,13 +530,13 @@ export default async function PlanoDetalhe({
                     </span>
                   </div>
                   {reservaDestePlano ? (
-                    <p className="mt-3 text-xs text-muted-foreground">Reserva deste plano: {new Date(reservaDestePlano.data_inicio).toLocaleString("pt-BR")} → {new Date(reservaDestePlano.data_fim).toLocaleString("pt-BR")}</p>
+                    <p className="mt-3 text-xs text-muted-foreground">Reserva deste plano: {formatDateTime(reservaDestePlano.data_inicio)} a {formatDateTime(reservaDestePlano.data_fim)}</p>
                   ) : (
                     <FormComMensagem action={reservarEquipamentoDoPlano} className="mt-3 grid gap-2 md:grid-cols-4">
                       <input type="hidden" name="planejamento_id" value={planId} />
                       <input type="hidden" name="equipamento_unidade_id" value={unidade.id} />
-                      <input name="data_inicio" type="datetime-local" defaultValue={inicioReservaPadrao} disabled={!contextoCompleto || bloqueada} className={`${inp} w-full`} />
-                      <input name="data_fim" type="datetime-local" defaultValue={fimReservaPadrao} disabled={!contextoCompleto || bloqueada} className={`${inp} w-full`} />
+                      <input name="data_inicio" type="datetime-local" defaultValue={inicioReservaPadrao} min={inicioReservaPadrao ? `${inicioReservaPadrao.slice(0, 10)}T00:00` : undefined} max={inicioReservaPadrao ? `${inicioReservaPadrao.slice(0, 10)}T23:59` : undefined} disabled={!contextoCompleto || bloqueada} className={`${inp} w-full`} />
+                      <input name="data_fim" type="datetime-local" defaultValue={fimReservaPadrao} min={fimReservaPadrao ? `${fimReservaPadrao.slice(0, 10)}T00:00` : undefined} max={fimReservaPadrao ? `${fimReservaPadrao.slice(0, 10)}T23:59` : undefined} disabled={!contextoCompleto || bloqueada} className={`${inp} w-full`} />
                       <input name="observacao" placeholder="Observação (opcional)" disabled={!contextoCompleto || bloqueada} className={`${inp} w-full`} />
                       <SubmitButton disabled={!contextoCompleto || bloqueada || !podeExecutar} pendingLabel="Reservando…" className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground">
                         Reservar unidade
@@ -718,7 +704,7 @@ export default async function PlanoDetalhe({
                                   </Link>
                                 ) : "sem lote"}
                                 {" · "}
-                                {fmt(reserva.quantidade)} {unidadeReserva(reserva.lotes_estoque, d.unidade, tipoEmbalagemPorInsumo.get(d.insumo_id))} · {STATUS_RESERVA[reserva.status] ?? reserva.status}
+                                {formatQuantidade(reserva.quantidade, unidadeDoLote(reserva.lotes_estoque, d.unidade, tipoEmbalagemPorInsumo.get(d.insumo_id)))} · {STATUS_RESERVA[reserva.status] ?? reserva.status}
                               </div>
                             ))}
                           </div>
@@ -730,12 +716,12 @@ export default async function PlanoDetalhe({
                             <span>{fmt(d.falta)}</span>
                             {d.quantidadeEmbalagem && d.quantidadeEmbalagem > 0 ? (
                               <p className="text-[11px] font-normal text-muted-foreground">
-                                ≈ {Math.ceil(d.falta / d.quantidadeEmbalagem)} {nomeEmbalagemVariavel(tipoEmbalagemPorInsumo.get(d.insumo_id))} de {fmt(d.quantidadeEmbalagem)} {d.unidade ?? ""}
+                                ≈ {Math.ceil(d.falta / d.quantidadeEmbalagem)} {nomeEmbalagem(tipoEmbalagemPorInsumo.get(d.insumo_id), Math.ceil(d.falta / d.quantidadeEmbalagem))} de {fmt(d.quantidadeEmbalagem)} {d.unidade ?? ""}
                               </p>
                             ) : null}
                             {(equivalentes.get(d.insumo_id) ?? []).slice(0, 2).map((eq) => (
                               <p key={eq.insumo_id} className="text-[11px] font-normal text-info-strong" data-testid="equivalente-com-saldo">
-                                Mesmo tipo com saldo: {eq.especificacao}{eq.fabricante ? ` (${eq.fabricante})` : ""} · {fmt(eq.disponivel)} {eq.unidade ?? ""}
+                                Mesmo tipo com saldo: {eq.especificacao}{eq.fabricante ? ` (${eq.fabricante})` : ""} · {formatQuantidade(eq.disponivel, eq.unidade)}
                               </p>
                             ))}
                           </div>

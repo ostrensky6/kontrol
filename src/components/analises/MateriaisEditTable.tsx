@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { ConfirmActionButton } from "@/components/common/ConfirmActionButton";
+import { FormAcao } from "@/components/common/FormAcao";
 import { adicionarMaterial, atualizarMaterial, removerMaterial } from "@/lib/actions/receita";
 import { formatCurrency } from "@/lib/formatters";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -21,6 +22,8 @@ export type MaterialEditRowData = {
   insumo_rotulo: string;
   custo_unitario: number | null;
 };
+
+export type EtapaDaFicha = { nome_etapa: string; nome_atividade: string };
 
 export type InsumoOption = {
   id: number;
@@ -42,15 +45,22 @@ function fmtInput(value: number | null | undefined) {
   return value == null ? "" : String(value);
 }
 
+function mesmaEtapa(a: EtapaDaFicha, b: EtapaDaFicha) {
+  return a.nome_etapa === b.nome_etapa && a.nome_atividade === b.nome_atividade;
+}
+
 export function MateriaisEditTable({
   codigo,
   materiais,
   insumos,
+  etapas = [],
   podeEditar = true,
 }: {
   codigo: string;
   materiais: MaterialEditRowData[];
   insumos: InsumoOption[];
+  /** etapas da ficha técnica, para dizer onde o material novo entra */
+  etapas?: EtapaDaFicha[];
   /** sem a permissão "Editar análises": só consulta, sem editar, remover ou adicionar */
   podeEditar?: boolean;
 }) {
@@ -59,7 +69,7 @@ export function MateriaisEditTable({
   return (
     <>
       {materiais.map((material) => (
-        <form key={material.id} id={formId(material.id)} action={atualizarMaterial} />
+        <FormAcao key={material.id} id={formId(material.id)} action={atualizarMaterial} aoConcluir={() => setEditingId(null)} />
       ))}
       <div className="mt-2 overflow-x-auto">
         <Table grade>
@@ -81,19 +91,22 @@ export function MateriaisEditTable({
           <TableBody>
             {materiais.map((material) => (
               <MaterialRow
-                key={material.id}
+                // sair da edição sem salvar volta aos valores gravados
+                key={`${material.id}-${editingId === material.id}`}
                 codigo={codigo}
                 material={material}
                 insumos={insumos}
+                etapas={etapas}
                 editing={editingId === material.id}
                 onEdit={() => setEditingId(material.id)}
+                onCancel={() => setEditingId(null)}
                 podeEditar={podeEditar}
               />
             ))}
           </TableBody>
         </Table>
       </div>
-      {podeEditar && <AdicionarMaterialForm codigo={codigo} insumos={insumos} />}
+      {podeEditar && <AdicionarMaterialForm codigo={codigo} insumos={insumos} etapas={etapas} />}
     </>
   );
 }
@@ -102,23 +115,61 @@ function MaterialRow({
   codigo,
   material,
   insumos,
+  etapas,
   editing,
   onEdit,
+  onCancel,
   podeEditar,
 }: {
   codigo: string;
   material: MaterialEditRowData;
   insumos: InsumoOption[];
+  etapas: EtapaDaFicha[];
   editing: boolean;
   onEdit: () => void;
+  onCancel: () => void;
   podeEditar: boolean;
 }) {
   const id = formId(material.id);
+  const [etapa, setEtapa] = useState<EtapaDaFicha>({ nome_etapa: material.nome_etapa, nome_atividade: material.nome_atividade });
+  const foraDaFicha = etapas.length > 0 && !etapas.some((opcao) => mesmaEtapa(opcao, material));
 
   return (
     <TableRow>
-      <TableCell>{material.nome_etapa}</TableCell>
-      <TableCell>{material.nome_atividade}</TableCell>
+      <TableCell>
+        {editing && etapas.length > 0 ? (
+          <>
+            <select
+              aria-label="Etapa da ficha técnica"
+              value={foraDaFicha && mesmaEtapa(etapa, material) ? -1 : etapas.findIndex((opcao) => mesmaEtapa(opcao, etapa))}
+              onChange={(evento) => setEtapa(etapas[Number(evento.target.value)] ?? material)}
+              className={`${inputClass} w-44`}
+            >
+              {foraDaFicha && <option value={-1}>{material.nome_etapa} (fora da ficha)</option>}
+              {etapas.map((opcao, indice) => (
+                <option key={`${opcao.nome_etapa}|${opcao.nome_atividade}|${indice}`} value={indice}>
+                  {opcao.nome_etapa} / {opcao.nome_atividade}
+                </option>
+              ))}
+            </select>
+            <input type="hidden" form={id} name="nome_etapa" value={etapa.nome_etapa} />
+            <input type="hidden" form={id} name="nome_atividade" value={etapa.nome_atividade} />
+          </>
+        ) : (
+          <>
+            {material.nome_etapa}
+            {foraDaFicha && (
+              <span
+                className="ml-1 whitespace-nowrap rounded bg-warning-soft px-1 text-[11px] font-medium text-warning-strong"
+                title="Esta etapa não está na ficha técnica. O insumo cobrado por execução é dividido pelo lote da análise. Edite o material e escolha a etapa."
+              >
+                fora da ficha
+              </span>
+            )}
+          </>
+        )}
+      </TableCell>
+      <TableCell>{etapa.nome_atividade}</TableCell>
       <TableCell>
         <input type="hidden" form={id} name="codigo_analise" value={codigo} />
         <input type="hidden" form={id} name="id" value={material.id} />
@@ -156,6 +207,9 @@ function MaterialRow({
             <>
               <button form={id} className={iconButtonClass} title="Salvar material" aria-label="Salvar material">
                 <Save className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button type="button" className={editButtonClass} onClick={onCancel} title="Cancelar edição" aria-label="Cancelar edição">
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
               <ConfirmActionButton
                 action={removerMaterial}
@@ -250,26 +304,55 @@ function CellSelect({
 }
 
 function ModoSelect({ formId, value, editing }: { formId: string; value: string; editing: boolean }) {
-  if (!editing) return <span>{value || "por amostra"}</span>;
+  if (!editing) return <span>{value === "por_execucao" ? "por execução" : "por amostra"}</span>;
 
   return (
-    <select form={formId} name="modo_cobranca" defaultValue={value} className={`${inputClass} w-32`}>
-      <option value="">por amostra</option>
+    <select form={formId} name="modo_cobranca" defaultValue={value || "por_amostra"} className={`${inputClass} w-32`}>
       <option value="por_amostra">por amostra</option>
       <option value="por_execucao">por execução</option>
     </select>
   );
 }
 
-function AdicionarMaterialForm({ codigo, insumos }: { codigo: string; insumos: InsumoOption[] }) {
+/**
+ * Etapa em que o material entra: escolhida entre as da ficha técnica, porque é o
+ * lote dela que divide o insumo cobrado por execução. Sem etapa cadastrada, texto livre.
+ */
+function CamposEtapa({ etapas }: { etapas: EtapaDaFicha[] }) {
+  const [escolhida, setEscolhida] = useState(0);
+  if (etapas.length === 0) {
+    return (
+      <>
+        <Field name="nome_etapa" label="Etapa" />
+        <Field name="nome_atividade" label="Atividade" />
+      </>
+    );
+  }
+  const etapa = etapas[escolhida] ?? etapas[0];
+  return (
+    <label className="block md:col-span-2">
+      <span className={labelClass}>Etapa da ficha técnica</span>
+      <select value={escolhida} onChange={(evento) => setEscolhida(Number(evento.target.value))} className={inputClass}>
+        {etapas.map((opcao, indice) => (
+          <option key={`${opcao.nome_etapa}|${opcao.nome_atividade}`} value={indice}>
+            {opcao.nome_etapa} / {opcao.nome_atividade}
+          </option>
+        ))}
+      </select>
+      <input type="hidden" name="nome_etapa" value={etapa.nome_etapa} />
+      <input type="hidden" name="nome_atividade" value={etapa.nome_atividade} />
+    </label>
+  );
+}
+
+function AdicionarMaterialForm({ codigo, insumos, etapas }: { codigo: string; insumos: InsumoOption[]; etapas: EtapaDaFicha[] }) {
   return (
     <div className="mt-6 border-t border-border pt-5">
       <h3 className="text-sm font-semibold">Adicionar material</h3>
-      <form action={adicionarMaterial} className={`mt-4 border-dashed ${editablePanelClass}`}>
+      <FormAcao action={adicionarMaterial} className={`mt-4 border-dashed ${editablePanelClass}`}>
         <input type="hidden" name="codigo_analise" value={codigo} />
         <div className="grid items-end gap-1.5 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[minmax(100px,0.9fr)_minmax(120px,1fr)_minmax(140px,1.25fr)_minmax(170px,1.45fr)_minmax(84px,0.7fr)_70px_minmax(90px,0.8fr)_minmax(110px,0.9fr)_36px]">
-          <Field name="nome_etapa" label="Etapa" />
-          <Field name="nome_atividade" label="Atividade" />
+          <CamposEtapa etapas={etapas} />
           <Field name="especificacao_insumo" label="Material técnico" />
           <label className="block">
             <span className={labelClass}>Item de estoque</span>
@@ -288,7 +371,6 @@ function AdicionarMaterialForm({ codigo, insumos }: { codigo: string; insumos: I
           <label className="block">
             <span className={labelClass}>Cobrança</span>
             <select name="modo_cobranca" className={inputClass}>
-              <option value="">por amostra</option>
               <option value="por_amostra">por amostra</option>
               <option value="por_execucao">por execução</option>
             </select>
@@ -297,7 +379,7 @@ function AdicionarMaterialForm({ codigo, insumos }: { codigo: string; insumos: I
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
-      </form>
+      </FormAcao>
     </div>
   );
 }

@@ -102,6 +102,57 @@ describe("montarDocumentoProposta", () => {
 
   it("versão sem a escolha gravada continua item a item, como foi enviada", () => {
     expect(montar().servicos.detalhamento).toBe("itens");
+    expect(montar().servicos.imposto).toBeNull();
+  });
+
+  it("usa o nome escrito para o cliente na tabela e no escopo", () => {
+    const servicos = [{ codigo: "qPCR16S", nome: "PCR em tempo real para bactérias" }];
+    const doc = montar({ textos: { ...textos, detalhamento: "servico", servicos } });
+    expect(doc.servicos.grupos[0].itens.map((i) => i.descricao)).toEqual([
+      "Extração de DNA",
+      "PCR em tempo real para bactérias",
+      "Execução do projeto",
+    ]);
+    expect(doc.escopo?.analises).toEqual(["Extração de DNA", "PCR em tempo real para bactérias"]);
+    expect(doc.servicos.analises[1]).toEqual({ codigo: "qPCR16S", nomeCatalogo: "qPCR 16S", quantidade: 12 });
+  });
+
+  it("divide a mesma análise em linhas sem mudar o valor dela", () => {
+    const servicos = [
+      { codigo: "qPCR16S", linhas: [{ descricao: "qPCR, reservatório", quantidade: 7 }, { descricao: "qPCR, rio", quantidade: 5 }] },
+    ];
+    const doc = montar({ textos: { ...textos, servicos } });
+    expect(doc.servicos.grupos[0].itens.slice(1)).toEqual([
+      { descricao: "qPCR, reservatório", quantidade: "7 amostras", valorUnitario: 75, valorTotal: 525 },
+      { descricao: "qPCR, rio", quantidade: "5 amostras", valorUnitario: 75, valorTotal: 375 },
+    ]);
+    expect(doc.servicos.grupos[0].subtotal).toBe(1575);
+    expect(doc.servicos.total).toBe(8750);
+  });
+
+  it("divisão que não fecha com as amostras volta a uma linha e avisa a equipe", () => {
+    const servicos = [{ codigo: "ExtDNA", linhas: [{ descricao: "A", quantidade: 7 }, { descricao: "B", quantidade: 7 }] }];
+    const doc = montar({ textos: { ...textos, servicos } });
+    expect(doc.servicos.grupos[0].itens.map((i) => i.descricao)).toEqual(["Extração de DNA", "qPCR 16S"]);
+    expect(doc.avisos.join(" ")).toMatch(/Extração de DNA soma 14 amostras e o orçamento tem 12 amostras/);
+  });
+
+  it("imposto em linha separada: serviços sem imposto, mesmo total", () => {
+    for (const detalhamento of ["servico", "itens"] as const) {
+      const doc = montar({ textos: { ...textos, detalhamento, impostoSeparado: true } });
+      expect(doc.servicos.imposto).toBe(875);
+      expect(doc.servicos.total).toBe(8750);
+      const soma = doc.servicos.grupos.flatMap((g) => g.itens).reduce((a, i) => a + i.valorTotal, 0);
+      expect(Math.round(soma * 100) / 100).toBe(7875);
+      expect(Math.round(doc.servicos.grupos.reduce((a, g) => a + g.subtotal, 0) * 100) / 100).toBe(7875);
+    }
+  });
+
+  it("proposta isenta não oferece a linha de imposto", () => {
+    const isenta = { ...visao, operacionais: visao.operacionais.filter((o) => o.tipo !== "imposto") };
+    const doc = montar({ visao: isenta, textos: { ...textos, impostoSeparado: true } });
+    expect(doc.servicos.temImposto).toBe(false);
+    expect(doc.servicos.imposto).toBeNull();
   });
 
   it("avisa quando o valor unitário foi arredondado", () => {

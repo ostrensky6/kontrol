@@ -16,6 +16,7 @@ import { HelpExample, HelpTip } from "@/components/common/HelpTip";
 import { TabelaDoGrafico, amostrarPontos } from "@/components/common/TabelaDoGrafico";
 import { formatCompactCurrency, formatCurrency, formatNumber } from "@/lib/formatters";
 import { LINHA_EIXO, MARCA_EIXO, tituloEixoX, tituloEixoY } from "@/components/common/eixos-grafico";
+import { quantos } from "@/lib/plural";
 
 type TooltipPayload = {
   value?: number;
@@ -178,7 +179,7 @@ function ChartTooltip({
 
   return (
     <div className="rounded-md border border-border bg-card p-3 text-xs shadow-lg">
-      <p className="font-semibold">{formatNumber(Number(label))} amostra(s)</p>
+      <p className="font-semibold">{quantos(Number(label), "amostra")}</p>
       <p className="mt-1 text-muted-foreground">
         Ciclo {ponto.ciclo} · {formatNumber(ponto.amostrasNoCiclo)} de {formatNumber(ponto.capacidadeOperacional)}
       </p>

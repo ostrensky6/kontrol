@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Trash2 } from "lucide-react";
+import { ConfirmActionButton } from "@/components/common/ConfirmActionButton";
+import { CLASSE_BOTAO_ICONE_PERIGO, IconeAcao } from "@/components/common/IconeAcao";
 import { adicionarItemPedidoInterno, removerItemPedidoInterno } from "@/lib/actions/pedidos-internos";
 import { PedidoInternoAcoes } from "@/components/pedido/PedidoInternoAcoes";
 import { ItemRecebimentoCell } from "@/components/pedido/ItemRecebimentoCell";
@@ -11,7 +14,7 @@ import {
 import { HelpTip } from "@/components/common/HelpTip";
 import { FormComMensagem } from "@/components/pedido/FormComMensagem";
 import { nomeEmbalagem } from "@/lib/estoque/tipo-embalagem";
-import { formatCurrency as brl, formatNumber as fmt } from "@/lib/formatters";
+import { formatCurrency as brl, formatNumber as fmt, formatQuantidade } from "@/lib/formatters";
 import { funcaoIaDisponivel } from "@/lib/ia/servidor";
 import { LeituraDeRotulo } from "@/components/estoque/LerRotuloComIa";
 import {
@@ -160,7 +163,7 @@ export async function PedidoItens({
                   ) : null}
                   {item.insumo_id != null && (equivalentes.get(item.insumo_id) ?? []).slice(0, 2).map((eq) => (
                     <p key={eq.insumo_id} className="text-xs text-info-strong" data-testid="equivalente-com-saldo">
-                      Já há no estoque, mesmo tipo: {eq.especificacao}{eq.fabricante ? ` (${eq.fabricante})` : ""} · {fmt(eq.disponivel)} {eq.unidade ?? ""}
+                      Já há no estoque, mesmo tipo: {eq.especificacao}{eq.fabricante ? ` (${eq.fabricante})` : ""} · {formatQuantidade(eq.disponivel, eq.unidade)}
                     </p>
                   ))}
                 </TableCell>
@@ -224,7 +227,7 @@ export async function PedidoItens({
                 </TableCell>
                 {podeEditarItens && (
                   <TableCell className="text-right">
-                    <div className="flex flex-wrap items-center justify-end gap-3">
+                    <div className="flex flex-wrap items-center justify-end gap-1">
                       {podeCadastrarInsumo && ehItemNovo(item) && (
                         <PedidoItemCadastrarInsumo
                           pedidoId={pedidoId}
@@ -247,11 +250,15 @@ export async function PedidoItens({
                         />
                       )}
                       <PedidoItemEditar pedidoId={pedidoId} item={item} catalogo={catalogoComVinculoAtual(catalogoItens, item)} fornecedores={fornecedoresPedido} />
-                      <FormComMensagem action={removerItemPedidoInterno} className="flex flex-col items-end">
-                        <input type="hidden" name="item_id" value={item.id} />
-                        <input type="hidden" name="pedido_interno_id" value={pedidoId} />
-                        <button className="text-xs text-danger-strong hover:underline">Remover</button>
-                      </FormComMensagem>
+                      <ConfirmActionButton
+                        action={removerItemPedidoInterno.bind(null, { ok: false })}
+                        fields={{ item_id: item.id, pedido_interno_id: pedidoId }}
+                        trigger={<IconeAcao icone={Trash2} rotulo="Remover item" />}
+                        triggerClassName={CLASSE_BOTAO_ICONE_PERIGO}
+                        titulo="Remover item do pedido"
+                        mensagem={<>“{item.especificacao}” sai deste pedido. Para pedir de novo, é preciso adicionar o item outra vez.</>}
+                        confirmLabel="Remover"
+                      />
                     </div>
                   </TableCell>
                 )}

@@ -72,6 +72,37 @@ describe("demanda liquida do planejamento", () => {
     expect(demanda).toMatchObject({ demanda: 10, disponivel: 6, falta: 2 });
   });
 
+  it("conta a corrida pela etapa do insumo e escolhe a alternativa pelo custo de consumo, como o orçamento", async () => {
+    const store = getMockSupabaseStore();
+    store.planejamento_itens = [{ planejamento_id: 8, codigo_analise: "16S-T", n_amostras: 96, n_controles: 0, repeticoes: 1, perda_percentual: 0 }];
+    store.etapas = [
+      { codigo_analise: "16S-T", nome_etapa: "Extração", nome_atividade: "Colunas", execucoes_por_dia: 2, amostras_por_execucao: 24 },
+      { codigo_analise: "16S-T", nome_etapa: "Biblioteca", nome_atividade: "Sequenciamento", execucoes_por_dia: 1, amostras_por_execucao: 96 },
+    ];
+    const linha = (extra: Record<string, unknown>) => ({
+      codigo_analise: "16S-T", nome_etapa: "Biblioteca", nome_atividade: "Sequenciamento", grupo_escolha: null,
+      quantidade_por_amostra: 1, modo_cobranca: "por_execucao", ...extra,
+    });
+    store.insumo_analise = [
+      linha({ especificacao_insumo: "Kit de corrida", insumo_id: 61, insumos: { custo_unitario: 1000, fator_conversao: 1 } }),
+      // o frasco A custa mais, mas rende 1000 usos: por uso, B é a mais cara
+      linha({ especificacao_insumo: "A", grupo_escolha: "g", modo_cobranca: "por_amostra", insumo_id: 62, insumos: { custo_unitario: 500, fator_conversao: 1000 } }),
+      linha({ especificacao_insumo: "B", grupo_escolha: "g", modo_cobranca: "por_amostra", insumo_id: 63, insumos: { custo_unitario: 9, fator_conversao: 1 } }),
+    ];
+    const cadastro = { quantidade_minima_compra: null, quantidade_embalagem: null };
+    store.insumos = [
+      { id: 61, fator_conversao: 1, custo_unitario: 1000, ...cadastro },
+      { id: 62, fator_conversao: 1000, custo_unitario: 500, ...cadastro },
+      { id: 63, fator_conversao: 1, custo_unitario: 9, ...cadastro },
+    ];
+    store.v_estoque_saldo = [];
+    store.reservas_estoque = [];
+
+    const linhas = await computarDemandaPlano(createMockSupabaseClient() as never, 8);
+
+    expect(Object.fromEntries(linhas.map((l) => [l.especificacao, l.demanda]))).toEqual({ "Kit de corrida": 1, B: 96 });
+  });
+
   it("compara na unidade física quando o lote conta embalagens fechadas", async () => {
     const store = getMockSupabaseStore();
     store.planejamento_itens = [{

@@ -3,7 +3,9 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
+import { PackageMinus, PackagePlus } from "lucide-react";
 
+import { CLASSE_BOTAO_COM_NOME_NO_CELULAR, CLASSE_BOTAO_ICONE, CLASSE_BOTAO_ICONE_PERIGO, IconeAcaoComNome } from "@/components/common/IconeAcao";
 import { DataTable, numericSort } from "@/components/common/DataTable";
 import { Badge } from "@/components/ui/badge";
 import { DarBaixaDialog } from "@/components/estoque/DarBaixaDialog";
@@ -13,7 +15,8 @@ import type { LoteBaixa, ModeloQuantidadeLote } from "@/lib/estoque/baixa";
 import { EstoqueDisponivelTable } from "@/components/suprimentos/EstoqueDisponivelTable";
 import type { FiltroEstoqueDisponivel, LinhaEstoqueDisponivel } from "@/lib/suprimentos/estoque-disponivel";
 import { HelpExample, HelpTip } from "@/components/common/HelpTip";
-import { formatNumber as fmt } from "@/lib/formatters";
+import { formatQuantidade } from "@/lib/formatters";
+import { cn } from "@/lib/utils";
 
 /**
  * Linha do Saldo por insumo: a mesma linha que a visão geral de Suprimentos mostrava
@@ -87,9 +90,7 @@ function SaldoAcoes({
 }) {
   if (!podeMovimentar) return null;
   return (
-    // lado a lado em tela larga; até 1535 px os dois botões ficam um sobre o
-    // outro, com a mesma largura, para a tabela caber sem rolar para o lado
-    <span className="inline-flex flex-row items-center gap-1.5 md:flex-col md:items-stretch md:gap-1 2xl:flex-row 2xl:items-center 2xl:gap-1.5 [&_button]:justify-center">
+    <span className="inline-flex items-center gap-1">
       <AjusteInventarioButton
         insumoId={row.insumoId}
         especificacao={row.especificacao}
@@ -98,12 +99,16 @@ function SaldoAcoes({
         embalagemFechada={row.lotesBaixa.some((lote) => lote.modeloQuantidade === "EMBALAGEM_FECHADA")}
         emFrascos={row.embalagemFechada}
         tipoEmbalagem={row.tipoEmbalagem}
+        triggerLabel={<IconeAcaoComNome icone={PackagePlus} rotulo="Registrar chegada" />}
+        triggerClassName={cn(CLASSE_BOTAO_ICONE, "border border-border", CLASSE_BOTAO_COM_NOME_NO_CELULAR)}
       />
       <DarBaixaDialog
         lotes={row.lotesBaixa}
         unidade={row.unidadeFisica || row.unidade}
         tipoEmbalagem={row.tipoEmbalagem}
         especificacao={row.especificacao}
+        triggerLabel={<IconeAcaoComNome icone={PackageMinus} rotulo="Dar baixa" />}
+        triggerClassName={cn(CLASSE_BOTAO_ICONE_PERIGO, "border border-border", CLASSE_BOTAO_COM_NOME_NO_CELULAR)}
       />
     </span>
   );
@@ -173,7 +178,7 @@ const lotesColumns = (permissoes: PermissoesLote): ColumnDef<LoteRow, unknown>[]
     header: "Saldo",
     sortingFn: numericSort,
     meta: { align: "right" },
-    cell: ({ row }) => `${fmt(row.original.quantidadeAtual)} ${row.original.unidade}`,
+    cell: ({ row }) => formatQuantidade(row.original.quantidadeAtual, row.original.unidade),
   },
   {
     accessorKey: "statusLabel",
@@ -265,7 +270,7 @@ export function LotesTable({
       ]}
       getMobileTitle={(row) => row.especificacao}
       getMobileDescription={(row) =>
-        `Lote ${row.codigoLote} · validade ${row.validade} · ${fmt(row.quantidadeAtual)} ${row.unidade}`
+        `Lote ${row.codigoLote} · validade ${row.validade} · ${formatQuantidade(row.quantidadeAtual, row.unidade)}`
       }
       getMobileMeta={(row) => <LoteStatusBadge status={row.status} label={row.statusLabel} />}
       getMobileHref={(row) => `/estoque/lotes/${row.id}`}

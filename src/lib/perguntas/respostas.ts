@@ -7,7 +7,8 @@ import { validadeDoLote } from "@/lib/cadastros/painel-decisao";
 import { hrefFichaInsumo } from "@/lib/estoque/ficha-insumo-rota";
 import { contarSituacaoEstoque } from "@/lib/estoque/situacao-dados";
 import { JANELA_VENCIMENTO_PADRAO_DIAS, somarDiasIso } from "@/lib/estoque/situacao-insumo";
-import { formatCurrency, formatDate, formatNumber, formatPercent } from "@/lib/formatters";
+import { formatCurrency, formatDate, formatPercent, formatQuantidade } from "@/lib/formatters";
+import { unidadeDoLote } from "@/lib/inventario/contagem";
 import { STATUS_PEDIDO_ENCERRADO } from "@/lib/pedido/etapas";
 import { pedidoInternoNumero, pedidoInternoSituacao } from "@/lib/pedido/status";
 import { quantos } from "@/lib/plural";
@@ -38,9 +39,9 @@ const cortar = (linhas: LinhaResposta[]) => linhas.slice(0, MAXIMO_DE_LINHAS);
 const mostrando = (total: number) => (total > MAXIMO_DE_LINHAS ? ` Mostro ${MAXIMO_DE_LINHAS}.` : "");
 const parecidos = (exato: boolean, termo: string | null) => (exato || !termo ? "" : `Não achei “${termo}” com esse nome. Os mais parecidos: `);
 
-type Insumo = { id: number; especificacao: string; nome_item: string | null; sinonimos: string | null; fabricante: string | null; codigo_fabricante: string | null; unidade: string | null };
+type Insumo = { id: number; especificacao: string; nome_item: string | null; sinonimos: string | null; fabricante: string | null; codigo_fabricante: string | null; unidade: string | null; tipo_embalagem?: string | null };
 const textosDoInsumo = (insumo: Partial<Insumo> | null) => [insumo?.especificacao, insumo?.nome_item, insumo?.sinonimos, insumo?.fabricante, insumo?.codigo_fabricante];
-const CAMPOS_INSUMO = "id, especificacao, nome_item, sinonimos, fabricante, codigo_fabricante, unidade";
+const CAMPOS_INSUMO = "id, especificacao, nome_item, sinonimos, fabricante, codigo_fabricante, unidade, tipo_embalagem";
 
 const lerInsumos = (supabase: SupabaseClient) =>
   lerTudo<Insumo>((inicio, fim) => supabase.from("insumos").select(CAMPOS_INSUMO).eq("ativo", true).order("id").range(inicio, fim));
@@ -64,8 +65,8 @@ const saldo: Responder = async (supabase, { termo }) => {
     const unidade = doInsumo?.unidade_saldo ?? doInsumo?.unidade ?? insumo.unidade ?? "";
     const validade = (lotes.data ?? []).filter((lote) => Number(lote.insumo_id) === insumo.id).map(validadeDoLote).filter((data) => data !== null).sort()[0];
     const detalhe = [
-      doInsumo?.disponivel == null ? "sem saldo registrado" : `${formatNumber(Number(doInsumo.disponivel))} ${unidade} disponíveis`,
-      doInsumo?.em_maos != null && Number(doInsumo.em_maos) !== Number(doInsumo.disponivel) && `${formatNumber(Number(doInsumo.em_maos))} ${unidade} em mãos`,
+      doInsumo?.disponivel == null ? "sem saldo registrado" : `${formatQuantidade(doInsumo.disponivel, unidade)} disponíveis`,
+      doInsumo?.em_maos != null && Number(doInsumo.em_maos) !== Number(doInsumo.disponivel) && `${formatQuantidade(doInsumo.em_maos, unidade)} em mãos`,
       validade && `primeira validade ${formatDate(validade)}`,
     ];
     return { chave: `i${insumo.id}`, texto: insumo.especificacao, detalhe: detalhe.filter(Boolean).join(" · "), href: hrefFichaInsumo(insumo.id) };
@@ -73,7 +74,7 @@ const saldo: Responder = async (supabase, { termo }) => {
   return { titulo, resumo: `${parecidos(exato, termo)}${quantos(achados.length, "insumo")}.${mostrando(achados.length)}`, linhas, mais };
 };
 
-type LoteLido = { id: number; insumo_id: number; codigo_lote: string | null; quantidade_atual: number | string; validade: string | null; validade_apos_abertura: string | null; insumos: Insumo | Insumo[] | null };
+type LoteLido = { id: number; insumo_id: number; codigo_lote: string | null; quantidade_atual: number | string; modelo_quantidade?: string | null; conteudo_embalagem_snapshot?: number | string | null; unidade_fisica_snapshot?: string | null; validade: string | null; validade_apos_abertura: string | null; insumos: Insumo | Insumo[] | null };
 
 const validade: Responder = async (supabase, { termo, ate }, hoje) => {
   const limite = ate ?? somarDiasIso(hoje, JANELA_VENCIMENTO_PADRAO_DIAS);
@@ -82,7 +83,7 @@ const validade: Responder = async (supabase, { termo, ate }, hoje) => {
   const lotes = await lerTudo<LoteLido>((inicio, fim) =>
     supabase
       .from("lotes_estoque")
-      .select(`id, insumo_id, codigo_lote, quantidade_atual, validade, validade_apos_abertura, insumos(${CAMPOS_INSUMO})`)
+      .select(`id, insumo_id, codigo_lote, quantidade_atual, modelo_quantidade, conteudo_embalagem_snapshot, unidade_fisica_snapshot, validade, validade_apos_abertura, insumos(${CAMPOS_INSUMO})`)
       .not("status", "in", "(consumido,descartado)")
       .gt("quantidade_atual", 0)
       .order("id")
@@ -105,7 +106,7 @@ const validade: Responder = async (supabase, { termo, ate }, hoje) => {
       achados.map(({ lote, insumo, data }) => ({
         chave: `l${lote.id}`,
         texto: insumo?.especificacao ?? `Insumo ${lote.insumo_id}`,
-        detalhe: `${data < hoje ? "venceu" : "vence"} em ${formatDate(data)} · ${formatNumber(Number(lote.quantidade_atual))} ${insumo?.unidade ?? ""}`.trim() + (lote.codigo_lote ? ` · lote ${lote.codigo_lote}` : ""),
+        detalhe: `${data < hoje ? "venceu" : "vence"} em ${formatDate(data)} · ${formatQuantidade(lote.quantidade_atual, unidadeDoLote(lote, insumo?.unidade, insumo?.tipo_embalagem))}` + (lote.codigo_lote ? ` · lote ${lote.codigo_lote}` : ""),
         href: `/estoque/lotes/${lote.id}`,
       })),
     ),

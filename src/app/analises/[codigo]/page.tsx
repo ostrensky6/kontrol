@@ -33,6 +33,7 @@ import { usuarioAtual } from "@/lib/auth/roles";
 import { AlternativasValidacao, type AlternativaLinha } from "@/components/analises/AlternativasValidacao";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
+import { FormAcao } from "@/components/common/FormAcao";
 import { nomesResumidos } from "@/lib/orcamento/insumos-sem-custo";
 import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -297,7 +298,7 @@ export default async function AnaliseDetalhe({
               </div>
             </div>
 
-            <form action={atualizarCatalogoAnalise} className={`grid content-start gap-2 ${editablePanelClass}`}>
+            <FormAcao action={atualizarCatalogoAnalise} className={`grid content-start gap-2 ${editablePanelClass}`}>
               <input type="hidden" name="codigo" value={codigo} />
               <fieldset disabled={!podeEditar} className="contents">
               <div className="grid gap-2 sm:grid-cols-2">
@@ -306,7 +307,7 @@ export default async function AnaliseDetalhe({
                   <input name="nome_simplificado" defaultValue={analise.nome_simplificado ?? ""} className={inputClass} />
                 </label>
                 <label className="block">
-                  <span className={labelClass}>Status</span>
+                  <span className={labelClass}>Situação</span>
                   <input name="status" defaultValue={analise.status ?? ""} className={inputClass} />
                 </label>
               </div>
@@ -322,7 +323,7 @@ export default async function AnaliseDetalhe({
                 <p className="text-xs text-muted-foreground">Somente consulta: editar exige a permissão “Editar análises”.</p>
               )}
               </fieldset>
-            </form>
+            </FormAcao>
             <div className="lg:col-start-2">
               <AnaliseSituacao
                 codigo={codigo}
@@ -436,14 +437,14 @@ export default async function AnaliseDetalhe({
           <EtapasEditTable
             codigo={codigo}
             titulo="Laboratório"
-            etapas={etapasLaboratorio.map(toEtapaEditRowData)}
+            etapas={etapasLaboratorio.map((etapa) => toEtapaEditRowData(etapa, materiaisT))}
             showAddForm
             podeEditar={podeEditar}
           />
           <EtapasEditTable
             codigo={codigo}
             titulo="Pós-análise / Bioinformática"
-            etapas={etapasPosAnalise.map(toEtapaEditRowData)}
+            etapas={etapasPosAnalise.map((etapa) => toEtapaEditRowData(etapa, materiaisT))}
             emptyText="Nenhuma etapa pós-análise cadastrada."
             podeEditar={podeEditar}
           />
@@ -466,6 +467,7 @@ export default async function AnaliseDetalhe({
             codigo={codigo}
             materiais={materiaisT.map(toMaterialEditRowData)}
             insumos={insumosOpcoes.map(toInsumoOption)}
+            etapas={etapasT.map((etapa) => ({ nome_etapa: etapa.nome_etapa ?? "", nome_atividade: etapa.nome_atividade ?? "" }))}
             podeEditar={podeEditar}
           />
           <AlternativasValidacao
@@ -551,7 +553,7 @@ export default async function AnaliseDetalhe({
                   <TableHead>Mínimo</TableHead>
                   <TableHead>Estoque de segurança</TableHead>
                   <TableHead>Prazo do fornecedor</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>Situação</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -618,7 +620,10 @@ function isViewId(view: string | undefined): view is ViewId {
   return navItems.some(([, id]) => id === view);
 }
 
-function toEtapaEditRowData(etapa: Etapa): EtapaEditRowData {
+function toEtapaEditRowData(
+  etapa: Etapa,
+  materiais: { nome_etapa: string | null; nome_atividade: string | null }[],
+): EtapaEditRowData {
   const e = etapa as Etapa & {
     id: number;
     ordem?: number | null;
@@ -636,6 +641,7 @@ function toEtapaEditRowData(etapa: Etapa): EtapaEditRowData {
     tempo_bancada_h: e.tempo_bancada_h ?? null,
     tipo_limitacao: e.tipo_limitacao ?? null,
     atividade_opcional: e.atividade_opcional ?? null,
+    materiais: materiais.filter((m) => m.nome_etapa === e.nome_etapa && m.nome_atividade === e.nome_atividade).length,
   };
 }
 

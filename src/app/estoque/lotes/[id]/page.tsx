@@ -4,7 +4,7 @@ import { Barcode39 } from "@/components/common/Barcode39";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { HelpExample, HelpTip } from "@/components/common/HelpTip";
 import { QrCode } from "@/components/common/QrCode";
-import { formatNumber as fmt, formatDate as fdata, formatCurrency } from "@/lib/formatters";
+import { formatQuantidade, formatDate as fdata, formatCurrency } from "@/lib/formatters";
 import { LoteAcoes } from "@/components/estoque/LoteAcoes";
 import { pode } from "@/lib/auth/permissao-efetiva";
 import { usuarioAtual } from "@/lib/auth/roles";
@@ -12,7 +12,7 @@ import { origemPublicaKontrol } from "@/lib/scanner/origem";
 import { gerarUrlCurtaKontrol } from "@/lib/scanner/urls";
 import { loteBaixaDeDb, loteVencido, somarReservasPorLote, type LoteDbBaixa } from "@/lib/estoque/baixa";
 import { hrefFichaInsumo } from "@/lib/estoque/ficha-insumo-rota";
-import { nomeEmbalagemVariavel } from "@/lib/estoque/tipo-embalagem";
+import { unidadeDoLote } from "@/lib/inventario/contagem";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -143,10 +143,7 @@ export default async function LoteDetalhe({ params }: { params: Promise<{ id: st
     modelo_quantidade?: string | null;
     conteudo_embalagem_snapshot?: number | null;
   };
-  const unidade =
-    loteModelo.modelo_quantidade === "EMBALAGEM_FECHADA"
-      ? `${nomeEmbalagemVariavel(ins?.tipo_embalagem)}${loteModelo.conteudo_embalagem_snapshot ? ` de ${fmt(loteModelo.conteudo_embalagem_snapshot)} ${ins?.unidade ?? ""}` : ""}`.trim()
-      : ins?.unidade ?? "";
+  const unidade = unidadeDoLote(loteModelo, ins?.unidade, ins?.tipo_embalagem) ?? "";
   const s = LOTE_STATUS[lote.status] ?? { label: lote.status, cls: "bg-muted text-muted-foreground" };
   // reserva não lida não pode virar "nada reservado" (o disponível do lote ficaria maior)
   if (reservasError) throw new Error(`Não foi possível ler as reservas do lote: ${reservasError.message}`);
@@ -245,7 +242,7 @@ export default async function LoteDetalhe({ params }: { params: Promise<{ id: st
               </p>
               <p className="mt-1 text-sm font-medium">{nomeCurto}</p>
               <p className="text-xs text-muted-foreground">
-                Validade: {fdata(lote.validade)} · Saldo: {fmt(lote.quantidade_atual)} {unidade}
+                Validade: {fdata(lote.validade)} · Saldo: {formatQuantidade(lote.quantidade_atual, unidade)}
               </p>
               <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
                 <div>
@@ -267,7 +264,7 @@ export default async function LoteDetalhe({ params }: { params: Promise<{ id: st
                 <QrCode value={qrUrl} label={`QR do lote ${codigoEtiqueta}`} />
                 <p className="mt-1 text-xs text-muted-foreground">Leia com a câmera</p>
               </div>
-              <div className="text-center">
+              <div className="min-w-0 max-w-full text-center">
                 <Barcode39 value={codigoEtiqueta} height={52} />
                 <p className="mt-0.5 font-mono text-xs tracking-widest text-foreground">{codigoEtiqueta}</p>
               </div>
@@ -296,8 +293,8 @@ export default async function LoteDetalhe({ params }: { params: Promise<{ id: st
           <Campo rotulo="Fornecedor" valor={lote.fornecedor ?? "—"} />
           <Campo rotulo="Nota fiscal" valor={lote.nota_fiscal ?? "—"} />
           <Campo rotulo="Local" valor={local?.nome ?? "—"} />
-          <Campo rotulo="Qtd. inicial" valor={`${fmt(lote.quantidade_inicial)} ${unidade}`} />
-          <Campo rotulo="Saldo atual" valor={`${fmt(lote.quantidade_atual)} ${unidade}`} />
+          <Campo rotulo="Qtd. inicial" valor={formatQuantidade(lote.quantidade_inicial, unidade)} />
+          <Campo rotulo="Saldo atual" valor={formatQuantidade(lote.quantidade_atual, unidade)} />
           <Campo rotulo="Custo unitário" valor={lote.custo_unitario != null ? formatCurrency(lote.custo_unitario) : "—"} />
           <Campo rotulo="Resp. recebimento" valor={lote.responsavel_recebimento ?? "—"} />
           <Campo rotulo="Resp. liberação" valor={lote.responsavel_liberacao ?? "—"} />
@@ -357,7 +354,7 @@ export default async function LoteDetalhe({ params }: { params: Promise<{ id: st
                   <TableRow key={m.id}>
                     <TableCell className="text-muted-foreground">{fdata(m.data)}</TableCell>
                     <TableCell className={`font-medium ${t.cls}`}>{t.label}</TableCell>
-                    <TableCell className="text-right tabular-nums">{fmt(m.quantidade)} {unidade}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatQuantidade(m.quantidade, unidade)}</TableCell>
                     <TableCell className="text-muted-foreground">{m.motivo ?? "—"}</TableCell>
                     <TableCell className="text-muted-foreground" title={m.referencia ?? undefined}>
                       {referenciaLegivel(m.referencia)}

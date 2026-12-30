@@ -4,7 +4,8 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 import { atualizarInsumoLinha } from "@/lib/actions/insumos";
 import { DataTable, numericSort } from "@/components/common/DataTable";
-import { Button } from "@/components/ui/button";
+import { FormAcao } from "@/components/common/FormAcao";
+import { SubmitButton } from "@/components/common/SubmitButton";
 import { Combobox, type ComboOption } from "@/components/ui/combobox";
 import { Select } from "@/components/ui/select";
 import { formatCurrency as brl } from "@/lib/formatters";
@@ -78,7 +79,7 @@ export function InsumosAnaliseTable({
       header: "Grupo e cobrança",
       filterFn: "equalsString",
       cell: ({ row }) => (
-        <form action={atualizarInsumoLinha} className="flex min-w-96 items-center gap-2">
+        <FormAcao action={atualizarInsumoLinha} className="flex min-w-96 items-center gap-2">
           <input type="hidden" name="id" value={row.original.id} />
           <div className="w-44">
             <Combobox
@@ -94,15 +95,14 @@ export function InsumosAnaliseTable({
           </div>
           <Select
             name="modo_cobranca"
-            defaultValue={row.original.modoCobranca}
+            defaultValue={row.original.modoCobranca || "por_amostra"}
             className="h-8 w-auto text-xs"
           >
-            <option value="">por amostra (padrão)</option>
             <option value="por_amostra">por amostra</option>
             <option value="por_execucao">por execução</option>
           </Select>
-          <Button size="sm">Salvar</Button>
-        </form>
+          <SubmitButton size="sm">Salvar</SubmitButton>
+        </FormAcao>
       ),
     },
     {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { entradaEmbalagens, entradaInventario } from "@/lib/actions/estoque";
@@ -43,7 +43,7 @@ export function AjusteInventarioButton({
   emFrascos?: boolean;
   /** tipo de embalagem do cadastro do insumo (pacote, caixa, frasco...); sem ele, "embalagem" */
   tipoEmbalagem?: string | null;
-  triggerLabel?: string;
+  triggerLabel?: ReactNode;
   triggerClassName?: string;
 }) {
   const router = useRouter();

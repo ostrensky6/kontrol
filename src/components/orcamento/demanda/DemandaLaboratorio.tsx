@@ -80,13 +80,13 @@ export function DemandaLaboratorio({
             <span><span className="text-muted-foreground">Preço de tabela</span> <b className="font-semibold">{brl(totalAnalisesPreco)}</b> <span className="text-xs text-muted-foreground">(referência)</span></span>
           </p>
           <TabelaSimples
-            colunas={["Orçamento", "Status", "Data", "Itens", "Custo", "Preço", "Ação"]}
+            colunas={["Orçamento", "Situação", "Data", "Itens", "Custo", "Preço", "Ação"]}
             vazio="Nenhum orçamento laboratorial gerado."
             linhas={todosOrcamentosAnalises.map((orcamento) => {
               const custo = totalLaboratorioCusto(orcamento.orcamento_itens ?? []);
               const preco = totalLaboratorioPreco(orcamento.orcamento_itens ?? []);
               return [
-                `#${orcamento.id}`,
+                `Nº ${orcamento.id}`,
                 rotuloStatusModulo(orcamento.status),
                 formatDate(orcamento.data_orcamento),
                 String(orcamento.orcamento_itens?.length ?? 0),

@@ -18,6 +18,9 @@ import { APP_MODULES, getCommandGroups, getSidebarGroups, moduleIsActive, type A
 const SRC = path.resolve(__dirname, "..");
 const APP_DIR = path.join(SRC, "app");
 
+/** Com quebra de linha sempre igual: no Windows o arquivo pode vir com CRLF. */
+const lerCodigo = (arquivo: string) => readFileSync(arquivo, "utf8").replaceAll("\r\n", "\n");
+
 type Onde =
   | { tipo: "barra"; modulo: AppModuleId; href: string; rotulo: string }
   | { tipo: "busca"; href: string }
@@ -43,6 +46,7 @@ const INVENTARIO: ItemDoInventario[] = [
   { area: "Início", item: "Tabela: prioridade de compra (origem Estoque)", onde: [tela("app/page.tsx", "linhasDoEstoque(situacaoEstoque.linhas)"), tela("app/page.tsx", "linhasDeSugestao(comprarAgora)")] },
   { area: "Início", item: "Tabela: validade e uso (origem Validade)", onde: [tela("lib/inicio/atencao-hoje.ts", '"vencidos", "vencendo", "fora-de-ordem", "varios-abertos"')] },
   { area: "Início", item: "Tabela: compras em andamento (origem Compras)", onde: [tela("app/page.tsx", "linhasDeCompras(")] },
+  { area: "Início", item: "Tabela: propostas perto de vencer (origem Propostas)", onde: [tela("app/page.tsx", "linhasDePropostas(")] },
   { area: "Início", item: "Tabela: avisos não lidos (origem Aviso)", onde: [tela("app/page.tsx", "linhasDeAvisos("), tela("app/page.tsx", '{ rotulo: "Notificações", href: "/notificacoes" }')] },
   { area: "Início", item: "Tabela: colunas Origem, Item, Situação, Prazo e Ação", onde: [tela("components/dashboard/TabelaAtencaoHoje.tsx", "Origem\n"), tela("components/dashboard/TabelaAtencaoHoje.tsx", "Prazo\n"), tela("components/dashboard/TabelaAtencaoHoje.tsx", "Ação\n")] },
   { area: "Início", item: "Tabela: Ver todos", onde: [tela("components/dashboard/TabelaAtencaoHoje.tsx", "Ver todos (")] },
@@ -229,7 +233,7 @@ const RETIRADOS: Retirado[] = [
 function voltou(retirado: Retirado): string | null {
   const arquivo = path.join(SRC, retirado.arquivo);
   if (!existsSync(arquivo)) return null;
-  return readFileSync(arquivo, "utf8").includes(retirado.naoContem)
+  return lerCodigo(arquivo).includes(retirado.naoContem)
     ? `${retirado.arquivo} voltou a ter ${retirado.naoContem}`
     : null;
 }
@@ -239,7 +243,7 @@ function falha(onde: Onde): string | null {
   if (onde.tipo === "tela") {
     const arquivo = path.join(SRC, onde.arquivo);
     if (!existsSync(arquivo)) return `arquivo ${onde.arquivo} não existe`;
-    return readFileSync(arquivo, "utf8").includes(onde.contem) ? null : `${onde.arquivo} não tem ${onde.contem}`;
+    return lerCodigo(arquivo).includes(onde.contem) ? null : `${onde.arquivo} não tem ${onde.contem}`;
   }
   if (!onde.href.startsWith("/cadastros/grupo/") && !paginaExiste(onde.href)) return `a página ${onde.href} não existe`;
   if (onde.tipo === "busca") {

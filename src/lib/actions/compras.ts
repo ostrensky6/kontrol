@@ -12,6 +12,7 @@ import { avisoDeLeitura, garantirLeitura } from "@/lib/supabase/conferir-leitura
 import type { FormState } from "./cadastros";
 import { dataIsoEmDias } from "@/lib/formatters";
 import { COMPRA_ACEITA_FORNECEDOR } from "@/lib/pedido/compra-do-pedido";
+import { quantos } from "@/lib/plural";
 
 const SEM_PERMISSAO: FormState = {
   ok: false,
@@ -56,7 +57,7 @@ export async function gerarRascunhosReposicao(_prev: FormState): Promise<FormSta
   revalidatePath("/");
   return {
     ok: true,
-    message: `${resultado?.pedidos_criados ?? 0} rascunho(s), ${resultado?.itens_criados ?? 0} item(ns) de reposição e ${resultado?.notificacoes_criadas ?? 0} notificação(ões) gerados.`,
+    message: `Gerados: ${quantos(resultado?.pedidos_criados ?? 0, "rascunho")}, ${quantos(resultado?.itens_criados ?? 0, "item", "itens")} de reposição e ${quantos(resultado?.notificacoes_criadas ?? 0, "aviso")}.`,
   };
 }
 
@@ -88,9 +89,9 @@ export async function comprarFaltasDoPlano(_prev: EstadoAcao, formData: FormData
     .select("id, ativo, custo_unitario, tipo_embalagem, fornecedores!insumos_fornecedor_id_fkey(nome)")
     .in("id", faltas.map((f) => f.insumo_id));
   const infoMap = new Map((insumos ?? []).map((i) => [i.id, i]));
-  if (insumosError || faltas.some((f) => infoMap.get(f.insumo_id)?.ativo !== true)) {
-    return falha(MSG_INSUMO_INATIVO);
-  }
+  const semInsumos = avisoDeLeitura("o cadastro dos insumos em falta", { error: insumosError });
+  if (semInsumos) return falha(semInsumos);
+  if (faltas.some((f) => infoMap.get(f.insumo_id)?.ativo !== true)) return falha(MSG_INSUMO_INATIVO);
 
   const itens = faltas.map((f) => {
     const info = infoMap.get(f.insumo_id) as {
@@ -160,9 +161,9 @@ export async function adicionarItemPedido(_prev: FormState, formData: FormData):
     .eq("id", insumo_id)
     .maybeSingle();
   const insumo = insumoRaw as { quantidade_embalagem: number | null; ativo: boolean } | null;
-  if (insumoError || insumo?.ativo !== true) {
-    return { ok: false, message: MSG_INSUMO_INATIVO };
-  }
+  const semInsumo = avisoDeLeitura("o cadastro deste insumo", { error: insumoError });
+  if (semInsumo) return { ok: false, message: semInsumo };
+  if (insumo?.ativo !== true) return { ok: false, message: MSG_INSUMO_INATIVO };
   const conteudo = Number(insumo?.quantidade_embalagem) > 0 ? Number(insumo?.quantidade_embalagem) : null;
   if (conteudo && !Number.isInteger(quantidade)) {
     return { ok: false, message: "Informe a quantidade em embalagens inteiras." };

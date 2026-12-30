@@ -8,6 +8,8 @@ import { pode } from "@/lib/auth/permissao-efetiva";
 import { HelpLegend, HelpTip } from "@/components/common/HelpTip";
 import { CriarPorBotao } from "@/components/common/CriarPorBotao";
 import { Campo } from "@/components/common/Campo";
+import { FormAcao } from "@/components/common/FormAcao";
+import { SubmitButton } from "@/components/common/SubmitButton";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { avaliarGestaoPlano } from "@/lib/planejamento/gestao";
@@ -144,7 +146,7 @@ export default async function PlanejamentoPage({
             </div>
           }
         >
-          <form
+          <FormAcao
             action={criarPlano}
             aria-label="Novo plano"
             className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
@@ -178,11 +180,11 @@ export default async function PlanejamentoPage({
               <Input id="novo-plano-responsavel" name="responsavel" placeholder="Pessoa ou equipe que executa" />
             </Campo>
             <div className="flex items-end justify-start">
-              <button className="app-action-compact bg-brand-600 text-white hover:bg-brand-500">
+              <SubmitButton pendingLabel="Criando…" className="app-action-compact bg-brand-600 text-white hover:bg-brand-500">
                 Criar plano
-              </button>
+              </SubmitButton>
             </div>
-          </form>
+          </FormAcao>
         </CriarPorBotao>
         <AguardandoVoceLinha pendencias={pendencias} incompleto={aguardando.incompleto} className="mt-3" />
         {planoExcluido && (

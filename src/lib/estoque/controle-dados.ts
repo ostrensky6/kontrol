@@ -13,8 +13,8 @@ import { avisosDoInsumo, resumirSinais, type AvisoDb, type AvisoInsumo, type Res
 import { ROTULO_STATUS_LOTE } from "@/lib/estoque/ficha-insumo";
 import { lerInsumosJaRecebidos } from "@/lib/estoque/ja-recebidos";
 import { janelaVencimentoDias, loteVenceEmBreve } from "@/lib/estoque/situacao-insumo";
-import { nomeEmbalagemVariavel } from "@/lib/estoque/tipo-embalagem";
-import { formatDate, formatNumber } from "@/lib/formatters";
+import { unidadeDoLote } from "@/lib/inventario/contagem";
+import { formatDate } from "@/lib/formatters";
 import { noGlossario } from "@/lib/glossario";
 import { lerTudo } from "@/lib/supabase/ler-tudo";
 import {
@@ -247,15 +247,11 @@ export async function carregarControleEstoque(
     .filter((lote) => ativos.has(Number(lote.insumo_id)) && Number(lote.quantidade_atual ?? 0) > 0)
     .map((lote) => {
       const baixa = loteBaixaDeDb(lote, reservadoPorLote);
-      const unidade = lote.insumos?.unidade ?? "";
       return {
         id: lote.id,
         insumoId: Number(lote.insumo_id),
         especificacao: lote.insumos?.especificacao ?? "—",
-        unidade:
-          baixa.modeloQuantidade === "EMBALAGEM_FECHADA"
-            ? `${nomeEmbalagemVariavel(lote.insumos?.tipo_embalagem)}${lote.conteudo_embalagem_snapshot ? ` de ${formatNumber(lote.conteudo_embalagem_snapshot)} ${unidade}`.trimEnd() : ""}`
-            : unidade,
+        unidade: unidadeDoLote(lote, lote.insumos?.unidade, lote.insumos?.tipo_embalagem) ?? "",
         tipoEmbalagem: lote.insumos?.tipo_embalagem ?? null,
         codigoLote: lote.codigo_lote ?? "—",
         validade: baixa.validade ? formatDate(baixa.validade) : "—",

@@ -43,7 +43,7 @@ import {
   mostraRodapeDePaginas,
   opcoesDeLinhas,
 } from "@/lib/tabela-linhas";
-import { quantos } from "@/lib/plural";
+import { quantos, rotuloSemFiltro } from "@/lib/plural";
 
 export type DataTableFilter = {
   columnId: string;
@@ -301,12 +301,12 @@ export function DataTable<TData>({
                 onChange={(event) => column.setFilterValue(event.target.value || undefined)}
                 className={cn(
                   "h-9 text-xs",
-                  noPainel ? "w-full" : filtrosVisiveis != null ? "w-full sm:w-48" : "w-auto min-w-36",
+                  noPainel ? "w-full" : ["w-[calc(50%-0.25rem)]", filtrosVisiveis != null ? "sm:w-48" : "sm:w-auto sm:min-w-36"],
                 )}
                 aria-label={`Filtrar por ${filter.label}`}
               >
                 <option key={`${filter.columnId}:all`} value="">
-                  {noPainel ? "Todos" : `${filter.label}: todos`}
+                  {noPainel ? "Todos" : rotuloSemFiltro(filter.label)}
                 </option>
                 {options.map((option) => (
                   <option key={`${filter.columnId}:${String(option.value ?? "")}`} value={option.value}>

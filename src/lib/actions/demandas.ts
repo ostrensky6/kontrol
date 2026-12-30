@@ -10,7 +10,9 @@ import { consolidarOrcamentoFinal } from "@/lib/orcamento/orcamento-final";
 import { modalidadeExigeLaboratorio, modalidadeExigeProjeto } from "@/lib/orcamento/orcamento-economico";
 import { detectarCustosZero } from "@/lib/orcamento/proposta-final";
 import { bloquearPlano, planejarModulosProposta, type PlanoModulos } from "@/lib/orcamento/garantir-modulos";
-import { exigirPapelOrcamento, podeOrcamento } from "@/lib/orcamento/governanca";
+import { podeOrcamento } from "@/lib/orcamento/governanca";
+import { numeroDigitado, validadeDigitada } from "@/lib/orcamento/numero-digitado";
+import { recusaSemPermissao } from "@/lib/orcamento/permissao-acao";
 import { ORDEM_ETAPAS, vizinhasEtapa, type EtapaId } from "@/lib/orcamento/etapas-proposta";
 import { gravarPercentuaisDaDemanda, lerPercentuais } from "@/lib/orcamento/gravar-percentuais";
 import { carregarComplementosDocumento } from "@/lib/orcamento/complementos-documento";
@@ -52,15 +54,8 @@ function texto(formData: FormData, chave: string) {
   return valor || null;
 }
 
-function numero(formData: FormData, chave: string) {
-  return Number(formData.get(chave) ?? 0) || 0;
-}
-
 function numeroOuNull(formData: FormData, chave: string) {
-  const valor = formData.get(chave);
-  if (valor == null || valor === "") return null;
-  const n = Number(valor);
-  return Number.isFinite(n) ? n : null;
+  return numeroDigitado(formData.get(chave)) ?? null;
 }
 
 function snapshotCompletude(demanda: Parameters<typeof avaliarCompletudeDemanda>[0]) {
@@ -119,14 +114,10 @@ async function clienteSnapshot(clienteId: number | null) {
   return cliente.data;
 }
 
-export async function criarDemanda(formData: FormData) {
-  const erro = await executarCriacaoDemanda(formData);
-  if (erro) throw new Error(erro);
-}
-
 // Cria e redireciona; em falha devolve a mensagem (o formulário não se perde).
 async function executarCriacaoDemanda(formData: FormData): Promise<string | null> {
-  await exigirPapelOrcamento("criar_demanda");
+  const recusa = await recusaSemPermissao("criar_demanda");
+  if (recusa) return recusa.message ?? "Seu perfil não pode criar orçamentos.";
   const supabase = await createClient();
   // Validação dos grupos e das análises antes de qualquer escrita.
   let grupos;
@@ -209,20 +200,11 @@ export async function criarDemandaCompleta(
   return { ok: false, message: erro ?? "Não foi possível criar o orçamento." };
 }
 
-export async function salvarDemanda(formData: FormData): Promise<void>;
-export async function salvarDemanda(
-  _prevState: DemandaFormState,
-  formData: FormData,
-): Promise<DemandaFormState>;
-export async function salvarDemanda(
-  stateOrFormData: DemandaFormState | FormData,
-  maybeFormData?: FormData,
-): Promise<DemandaFormState | void> {
-  await exigirPapelOrcamento("criar_demanda");
-  const formData = maybeFormData ?? (stateOrFormData as FormData);
-  const retornaEstado = Boolean(maybeFormData);
+export async function salvarDemanda(_prevState: DemandaFormState, formData: FormData): Promise<DemandaFormState> {
+  const recusa = await recusaSemPermissao("criar_demanda");
+  if (recusa) return { ok: false, message: recusa.message };
   const id = Number(formData.get("demanda_id"));
-  if (!id) return retornaEstado ? { ok: false, message: "Orçamento inválido." } : undefined;
+  if (!id) return { ok: false, message: "Orçamento inválido." };
 
   const supabase = await createClient();
   const clienteId = numeroOuNull(formData, "cliente_id");
@@ -238,9 +220,7 @@ export async function salvarDemanda(
     analises = lerAnalisesSelecionadas(formData);
     cliente = await clienteSnapshot(clienteId);
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Grupos de amostras inválidos.";
-    if (retornaEstado) return { ok: false, message };
-    throw new Error(message);
+    return { ok: false, message: e instanceof Error ? e.message : "Grupos de amostras inválidos." };
   }
 
   const patch = {
@@ -286,16 +266,11 @@ export async function salvarDemanda(
     p_analises: analises,
   } as never);
 
-  if (error) {
-    if (retornaEstado) return { ok: false, message: mensagemGruposDemanda(error) };
-    throw new Error(mensagemGruposDemanda(error));
-  }
+  if (error) return { ok: false, message: mensagemGruposDemanda(error) };
   // A RPC é SECURITY INVOKER: sob RLS negada, o UPDATE interno não acha a
   // linha e a função levanta P0002. Ainda assim, retorno vazio não é sucesso.
   if (!(data as { demanda_id?: number } | null)?.demanda_id) {
-    const message = "O banco não confirmou a gravação da demanda. Nada foi salvo.";
-    if (retornaEstado) return { ok: false, message };
-    throw new Error(message);
+    return { ok: false, message: "O banco não confirmou a gravação do orçamento. Nada foi salvo." };
   }
 
   // E-mail, telefone e endereço do cliente (0135) ficam fora da RPC de grupos,
@@ -311,9 +286,10 @@ export async function salvarDemanda(
       .eq("id", id)
       .select("id");
     if (erroContatos || !contatos?.length) {
-      const message = `Orçamento salvo, mas e-mail, telefone e endereço do cliente não foram gravados${erroContatos ? `: ${mensagemDoBanco(erroContatos)}` : "."}`;
-      if (retornaEstado) return { ok: false, message };
-      throw new Error(message);
+      return {
+        ok: false,
+        message: `Orçamento salvo, mas e-mail, telefone e endereço do cliente não foram gravados${erroContatos ? `: ${mensagemDoBanco(erroContatos)}` : "."}`,
+      };
     }
   }
 
@@ -324,12 +300,10 @@ export async function salvarDemanda(
   // orçamento de custo se faltar), mesmo com escopo/descrição em branco (dono, 28/09).
   if (formData.get("continuar") === "1") {
     const proxima = vizinhasEtapa(patch.modalidade, "demanda").proxima;
-    const salva = proxima ? await carregarDemanda(supabase, id) : null;
-    if (proxima && salva) redirect(await destinoEtapa(supabase, salva, proxima));
+    const salva = proxima ? await lerDemanda(supabase, id) : null;
+    if (proxima && salva?.data) redirect(await destinoEtapa(supabase, salva.data, proxima));
   }
-  if (retornaEstado) {
-    return { ok: true, message: "Orçamento salvo.", savedAt: new Date().toISOString() };
-  }
+  return { ok: true, message: "Orçamento salvo.", savedAt: new Date().toISOString() };
 }
 
 type ClienteSupabase = Awaited<ReturnType<typeof createClient>>;
@@ -452,10 +426,23 @@ async function destinoEtapa(supabase: ClienteSupabase, demanda: DemandaCompleta,
   return garantirModuloProjeto(supabase, demanda);
 }
 
-async function carregarDemanda(supabase: ClienteSupabase, id: number) {
+/** Lê o orçamento; `falhou` traz o aviso quando o banco não respondeu. */
+async function lerDemanda(supabase: ClienteSupabase, id: number) {
   const demanda = await supabase.from("demandas_propostas").select("*").eq("id", id).single();
-  garantirLeitura("esta proposta", demanda);
-  return demanda.data;
+  return { data: demanda.data, falhou: avisoDeLeitura("este orçamento", demanda) };
+}
+
+/** Mesma leitura para as ações que navegam: sem resposta, volta ao orçamento com o motivo. */
+async function carregarDemanda(supabase: ClienteSupabase, id: number) {
+  const { data, falhou } = await lerDemanda(supabase, id);
+  if (falhou) redirect(erroIntegridade(id, falhou));
+  return data;
+}
+
+/** Sem permissão, a pessoa volta ao orçamento lendo o motivo, e não à tela genérica de erro. */
+async function exigirOuVoltar(acao: Parameters<typeof recusaSemPermissao>[0], voltarPara: (motivo: string) => string) {
+  const recusa = await recusaSemPermissao(acao);
+  if (recusa) redirect(voltarPara(recusa.message ?? "Seu perfil não tem permissão para esta ação."));
 }
 
 /** Botão "Próxima etapa →": abre a etapa pedida, criando o orçamento de custo se faltar. */
@@ -470,9 +457,9 @@ export async function irParaEtapaDaDemanda(formData: FormData) {
 }
 
 export async function gerarOrcamentoAnalisesDaDemanda(formData: FormData) {
-  await exigirPapelOrcamento("preencher_custos");
   const id = Number(formData.get("demanda_id"));
   if (!id) return;
+  await exigirOuVoltar("preencher_custos", (motivo) => erroIntegridade(id, motivo));
 
   const supabase = await createClient();
   const demanda = await carregarDemanda(supabase, id);
@@ -484,9 +471,9 @@ export async function gerarOrcamentoAnalisesDaDemanda(formData: FormData) {
 }
 
 export async function gerarOrcamentoProjetoDaDemanda(formData: FormData) {
-  await exigirPapelOrcamento("preencher_custos");
   const id = Number(formData.get("demanda_id"));
   if (!id) return;
+  await exigirOuVoltar("preencher_custos", (motivo) => erroIntegridade(id, motivo));
 
   const supabase = await createClient();
   const demanda = await carregarDemanda(supabase, id);
@@ -500,13 +487,15 @@ export async function gerarOrcamentoProjetoDaDemanda(formData: FormData) {
 export async function emitirOrcamentoFinalDaDemanda(formData: FormData) {
   const id = Number(formData.get("demanda_id"));
   if (!id) return;
-  await exigirPapelOrcamento("emitir_final");
+  const erroEmissao = (motivo: string) => `${listaPath}/${id}?etapa=final&erro_emissao=${encodeURIComponent(motivo)}`;
+  await exigirOuVoltar("emitir_final", erroEmissao);
   const operacaoId = String(formData.get("operacao_id") ?? "").trim();
   if (!z.string().uuid().safeParse(operacaoId).success) {
-    redirect(`${listaPath}/${id}?etapa=final&erro_emissao=${encodeURIComponent("Identidade da operação de emissão inválida.")}`);
+    redirect(erroEmissao("Esta tela ficou aberta por muito tempo. Recarregue a página e emita de novo."));
   }
 
-  const validadeDias = Number(formData.get("validade_dias")) || 30;
+  const validadeDias = validadeDigitada(formData.get("validade_dias"));
+  if (typeof validadeDias !== "number") redirect(erroEmissao(validadeDias.erro));
   const supabase = await createClient();
   // A versão é congelada: emitir com uma leitura faltando deixaria o documento errado para sempre.
   const leitura = novaLeitura("emissão da proposta");
@@ -747,12 +736,12 @@ export async function emitirOrcamentoFinalDaDemanda(formData: FormData) {
 }
 
 export async function salvarParametrosEconomicosDaDemanda(formData: FormData) {
-  const demandaId = numero(formData, "demanda_id");
+  const demandaId = Number(formData.get("demanda_id"));
   if (!demandaId) return;
-  await exigirPapelOrcamento("editar_parametros");
   // A etapa Proposta também edita os percentuais (abas do modo interno, 28/09).
   const etapa = formData.get("retorno") === "final" ? "final" : "parametros";
   const voltar = (extra: string) => `${listaPath}/${demandaId}?etapa=${etapa}&${extra}`;
+  await exigirOuVoltar("editar_parametros", (motivo) => voltar(`erro_parametros=${encodeURIComponent(motivo)}`));
 
   const lidos = lerPercentuais(formData);
   if ("erro" in lidos) redirect(voltar(`erro_parametros=${encodeURIComponent(lidos.erro)}`));
@@ -762,7 +751,7 @@ export async function salvarParametrosEconomicosDaDemanda(formData: FormData) {
   const erro = await gravarPercentuaisDaDemanda(supabase, demandaId, valores);
   if (erro) {
     const msg = /param_/.test(erro) && /column|schema cache/i.test(erro)
-      ? "Parâmetros da proposta ainda não disponíveis no banco (migration 0118 pendente)."
+      ? "Os percentuais da proposta não puderam ser salvos agora. Avise o suporte: falta uma atualização do banco."
       : erro;
     redirect(voltar(`erro_parametros=${encodeURIComponent(msg)}`));
   }

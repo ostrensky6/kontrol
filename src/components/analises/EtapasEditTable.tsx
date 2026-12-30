@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { ConfirmActionButton } from "@/components/common/ConfirmActionButton";
+import { FormAcao } from "@/components/common/FormAcao";
 import { adicionarEtapa, atualizarEtapa, removerEtapa } from "@/lib/actions/receita";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -17,6 +18,8 @@ export type EtapaEditRowData = {
   tempo_bancada_h: number | null;
   tipo_limitacao: string | null;
   atividade_opcional: boolean | null;
+  /** materiais da análise que entram nesta etapa */
+  materiais?: number;
 };
 
 const iconButtonClass = "inline-flex h-7 w-7 items-center justify-center rounded-md border border-blue-300 bg-blue-600 text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-blue-700";
@@ -56,7 +59,7 @@ export function EtapasEditTable({
     <>
       <h3 className="mt-5 text-xs font-semibold text-muted-foreground first:mt-0">{titulo}</h3>
       {etapas.map((etapa) => (
-        <form key={etapa.id} id={formId(etapa.id)} action={atualizarEtapa} />
+        <FormAcao key={etapa.id} id={formId(etapa.id)} action={atualizarEtapa} aoConcluir={() => setEditingId(null)} />
       ))}
       {etapas.length > 0 ? (
         <div className="mt-2 overflow-x-auto">
@@ -78,11 +81,13 @@ export function EtapasEditTable({
             <TableBody>
               {etapas.map((etapa) => (
                 <EtapaRow
-                  key={etapa.id}
+                  // sair da edição sem salvar volta aos valores gravados
+                  key={`${etapa.id}-${editingId === etapa.id}`}
                   codigo={codigo}
                   etapa={etapa}
                   editing={editingId === etapa.id}
                   onEdit={() => setEditingId(etapa.id)}
+                  onCancel={() => setEditingId(null)}
                   podeEditar={podeEditar}
                 />
               ))}
@@ -103,12 +108,14 @@ function EtapaRow({
   etapa,
   editing,
   onEdit,
+  onCancel,
   podeEditar,
 }: {
   codigo: string;
   etapa: EtapaEditRowData;
   editing: boolean;
   onEdit: () => void;
+  onCancel: () => void;
   podeEditar: boolean;
 }) {
   const id = formId(etapa.id);
@@ -154,6 +161,9 @@ function EtapaRow({
               <button form={id} className={iconButtonClass} title="Salvar etapa" aria-label="Salvar etapa">
                 <Save className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
+              <button type="button" className={editButtonClass} onClick={onCancel} title="Cancelar edição" aria-label="Cancelar edição">
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
               <ConfirmActionButton
                 action={removerEtapa}
                 fields={{ codigo_analise: codigo, id: etapa.id }}
@@ -164,7 +174,7 @@ function EtapaRow({
                   </>
                 }
                 titulo="Remover etapa"
-                mensagem={`Remover a etapa "${etapa.nome_etapa ?? "etapa"} / ${etapa.nome_atividade ?? "atividade"}" desta análise?`}
+                mensagem={`Remover a etapa "${etapa.nome_etapa ?? "etapa"} / ${etapa.nome_atividade ?? "atividade"}" desta análise?${etapa.materiais ? ` ${etapa.materiais === 1 ? "O material dela continua" : `Os ${etapa.materiais} materiais dela continuam`} em Insumos, sem etapa: escolha outra para ${etapa.materiais === 1 ? "ele" : "eles"}, porque é o lote da etapa que divide o que é cobrado por execução.` : ""}`}
                 confirmLabel="Remover"
                 triggerClassName={dangerIconButtonClass}
               />
@@ -217,7 +227,7 @@ function AdicionarEtapaForm({ codigo }: { codigo: string }) {
   return (
     <div className="mt-6 border-t border-border pt-5">
       <h3 className="text-sm font-semibold">Adicionar etapa</h3>
-      <form action={adicionarEtapa} className={`mt-4 border-dashed ${editablePanelClass}`}>
+      <FormAcao action={adicionarEtapa} className={`mt-4 border-dashed ${editablePanelClass}`}>
         <input type="hidden" name="codigo_analise" value={codigo} />
         <div className="grid items-end gap-1.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[minmax(120px,1.15fr)_minmax(140px,1.35fr)_70px_repeat(4,minmax(74px,0.7fr))_minmax(104px,0.9fr)_36px]">
           <Field name="nome_etapa" label="Nova etapa" />
@@ -232,7 +242,7 @@ function AdicionarEtapaForm({ codigo }: { codigo: string }) {
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
-      </form>
+      </FormAcao>
     </div>
   );
 }

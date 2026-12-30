@@ -5,6 +5,7 @@ import {
   TriagemResolucaoCard,
   type TriagemPendenteView,
 } from "@/components/scanner/TriagemResolucaoCard";
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { createClientUntyped } from "@/lib/supabase/server";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura } from "@/lib/supabase/leitura";
@@ -47,13 +48,15 @@ export default async function ScannerTriagemPage({
       .select("id, codigo, formato, tipo_sugerido, criado_em")
       .in("status", ["pendente", "em_analise"])
       .order("criado_em", { ascending: true })),
-    leitura.de("insumos", supabase.from("insumos").select("id, especificacao").eq("ativo", true).order("especificacao").limit(200)),
-    leitura.de("lotes", supabase
-      .from("lotes_estoque")
-      .select("id, codigo_lote, insumos(especificacao)")
-      .order("id", { ascending: false })
-      .limit(200)),
-    leitura.de("locais", supabase.from("locais").select("id, nome").order("nome").limit(200)),
+    leitura.de("insumos", lerTudo<{ id: number; especificacao: string | null }>((de, ate) =>
+      supabase.from("insumos").select("id, especificacao").eq("ativo", true).order("especificacao").order("id").range(de, ate),
+    )),
+    leitura.de("lotes", lerTudo((de, ate) =>
+      supabase.from("lotes_estoque").select("id, codigo_lote, insumos(especificacao)").order("id", { ascending: false }).range(de, ate),
+    )),
+    leitura.de("locais", lerTudo<{ id: number; nome: string | null }>((de, ate) =>
+      supabase.from("locais").select("id, nome").order("nome").order("id").range(de, ate),
+    )),
   ]);
 
   const triagens = (triagensRaw ?? []) as TriagemPendenteView[];

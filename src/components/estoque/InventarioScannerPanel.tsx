@@ -1,5 +1,6 @@
 "use client";
 
+import { unidadePara } from "@/lib/plural";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -71,6 +72,7 @@ export function InventarioScannerPanel({
   const [resultadoScanner, setResultadoScanner] = useState<ResultadoScannerInventario | null>(null);
   const [cameraStatus, setCameraStatus] = useState<StatusCamera>("parada");
   const [cameraMessage, setCameraMessage] = useState<string | null>(null);
+  const cameraLigada = cameraStatus === "iniciando" || cameraStatus === "ativa";
   const uid = useId();
   const [cicloId, setCicloId] = useState(ciclos[0]?.id ? String(ciclos[0].id) : "");
   const [localId, setLocalId] = useState("");
@@ -246,7 +248,7 @@ export function InventarioScannerPanel({
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
         <div>
-          <div className="overflow-hidden rounded-md border border-border bg-card">
+          <div className={`overflow-hidden rounded-md border border-border bg-card ${cameraLigada ? "" : "hidden"}`}>
             <video ref={videoRef} muted playsInline className="aspect-video w-full bg-card object-cover" />
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -263,14 +265,16 @@ export function InventarioScannerPanel({
               )}
               Usar câmera
             </button>
+            {cameraLigada && (
             <button
               type="button"
               onClick={() => pararCamera()}
-              disabled={cameraStatus === "parada" || submitPending}
+              disabled={submitPending}
               className="toque rounded-md px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted disabled:opacity-50"
             >
               Parar câmera
             </button>
+            )}
           </div>
 
           {/* regiões fixas: aviso da câmera e resultado da leitura são anunciados */}
@@ -301,7 +305,7 @@ export function InventarioScannerPanel({
               className="inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50"
             >
               {scanPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Resolver
+              Procurar
             </button>
           </div>
 
@@ -452,13 +456,13 @@ export function InventarioScannerPanel({
 
           {alvo === "lote" && loteSelecionado && (
             <p className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-              Sistema: <b>{loteSelecionado.quantidadeAtual}</b> {loteSelecionado.unidade ?? ""}
+              Sistema: <b>{loteSelecionado.quantidadeAtual}</b> {unidadePara(loteSelecionado.quantidadeAtual, loteSelecionado.unidade)}
               {loteSelecionado.localNome ? ` · ${loteSelecionado.localNome}` : ""}
             </p>
           )}
           {alvo === "insumo" && insumoSelecionado && (
             <p className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-              Sistema: <b>{insumoSelecionado.fechadas}</b> {insumoSelecionado.unidade ?? "embalagem(ns)"} · embalagens fechadas de todos os lotes
+              Sistema: <b>{insumoSelecionado.fechadas}</b> {unidadePara(insumoSelecionado.fechadas, insumoSelecionado.unidade ?? "embalagem(ns)")} · embalagens fechadas de todos os lotes
             </p>
           )}
 

@@ -7,7 +7,8 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable, numericSort } from "@/components/common/DataTable";
 import { FiltroCartoes, gravarFiltroNaUrl } from "@/components/common/FiltroChips";
 import { hrefFichaInsumo } from "@/lib/estoque/ficha-insumo-rota";
-import { formatDate, formatNumber } from "@/lib/formatters";
+import { formatDate, formatNumber, formatQuantidade } from "@/lib/formatters";
+import { unidadePara } from "@/lib/plural";
 import {
   FILTRO_ESTOQUE_PADRAO,
   FILTROS_ESTOQUE_DISPONIVEL,
@@ -36,7 +37,7 @@ function Quantidade({ valor, unidade, forte = false }: { valor: number; unidade?
   return (
     <span className={cn("tabular-nums", forte && "font-semibold text-foreground")}>
       {formatNumber(valor)}
-      {unidade ? <span className="ml-1 text-xs font-normal text-muted-foreground">{unidade}</span> : null}
+      {unidade ? <span className="ml-1 text-xs font-normal text-muted-foreground">{unidadePara(valor, unidade)}</span> : null}
     </span>
   );
 }
@@ -49,7 +50,7 @@ function Situacao({ linha }: { linha: LinhaEstoqueDisponivel }) {
       </span>
       {linha.sugerido > 0 && (
         <span className="text-xs text-muted-foreground">
-          pedir ~{formatNumber(linha.sugerido)} {linha.unidade}
+          pedir ~{formatQuantidade(linha.sugerido, linha.unidade)}
         </span>
       )}
     </div>
@@ -220,7 +221,7 @@ export function EstoqueDisponivelTable<L extends LinhaEstoqueDisponivel>({
         getMobileTitle={(linha) => linha.especificacao}
         getMobileHref={(linha) => hrefFichaInsumo(linha.insumoId)}
         getMobileDescription={(linha) =>
-          `Disponível ${formatNumber(linha.disponivel)} ${linha.unidade}` +
+          `Disponível ${formatQuantidade(linha.disponivel, linha.unidade)}` +
           (linha.reservado > 0 ? ` · reservado ${formatNumber(linha.reservado)}` : "") +
           (linha.aCaminho === null ? " · a caminho: sem dado" : linha.aCaminho > 0 ? ` · a caminho ${formatNumber(linha.aCaminho)}` : "") +
           ((linha.aguardandoAprovacao ?? 0) > 0 ? ` · ${formatNumber(linha.aguardandoAprovacao ?? 0)} aguardando aprovação` : "") +

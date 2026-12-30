@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { docDeTextoPlano, textoParaPlano } from "./texto-rico";
 import {
   CHAVE_SECAO_REGEX,
+  linhasDeServicoPerdidas,
   normalizarTextosProposta,
   resolverTextosDemanda,
   secaoCondicoesLegado,
@@ -251,5 +252,49 @@ describe("secoesImprimiveis", () => {
       ],
     };
     expect(secoesImprimiveis(textos).map((s) => s.chave)).toEqual(["a_1"]);
+  });
+});
+
+describe("nomes e linhas dos serviços", () => {
+  const enviado = {
+    descricao: null,
+    secoes: [],
+    impostoSeparado: true,
+    servicos: [
+      { codigo: "PCR", nome: "  PCR para a espécie X ", linhas: [{ descricao: "Rio", quantidade: 5 }, { descricao: "Lago", quantidade: "7" }] },
+      { codigo: "PCR", nome: "repetido" },
+      { codigo: "EXT", nome: "" },
+      { codigo: "SEQ", linhas: [{ descricao: "Só uma", quantidade: 3 }] },
+    ],
+  };
+
+  it("apara, tira repetidos e só guarda o que muda o documento", () => {
+    expect(normalizarTextosProposta(enviado)).toEqual({
+      descricao: null,
+      secoes: [],
+      impostoSeparado: true,
+      servicos: [{ codigo: "PCR", nome: "PCR para a espécie X", linhas: [{ descricao: "Rio", quantidade: 5 }, { descricao: "Lago", quantidade: 7 }] }],
+    });
+  });
+
+  it("textos antigos não ganham campos novos", () => {
+    expect(Object.keys(normalizarTextosProposta({ descricao: null, secoes: [], detalhamento: "itens" }) ?? {})).toEqual([
+      "descricao",
+      "secoes",
+      "detalhamento",
+    ]);
+  });
+
+  it("a elaboração devolve o que foi salvo", () => {
+    const textos = resolverTextosDemanda({ salvos: enviado, padroes: [], escopoLegado: null });
+    expect(textos.impostoSeparado).toBe(true);
+    expect(textos.servicos).toHaveLength(1);
+  });
+
+  it("percebe linha recusada para não sumir com ela", () => {
+    const semQuantidade = { secoes: [], servicos: [{ codigo: "PCR", linhas: [{ descricao: "Rio", quantidade: 5 }, { descricao: "Lago", quantidade: 0 }] }] };
+    expect(linhasDeServicoPerdidas(semQuantidade, normalizarTextosProposta(semQuantidade)!)).toBe(true);
+    const certo = { secoes: [], servicos: [enviado.servicos[0]] };
+    expect(linhasDeServicoPerdidas(certo, normalizarTextosProposta(certo)!)).toBe(false);
   });
 });

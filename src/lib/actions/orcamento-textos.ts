@@ -6,7 +6,7 @@ import { pode } from "@/lib/auth/permissao-efetiva";
 import { falha, mensagemDoBanco, sucesso, type EstadoAcao } from "@/lib/erros";
 import { recusaSemPermissao } from "@/lib/orcamento/permissao-acao";
 import { normalizarTexto, textoVazio } from "@/lib/orcamento/texto-rico";
-import { CHAVE_SECAO_REGEX, normalizarTextosProposta, type TextosProposta } from "@/lib/orcamento/textos-proposta";
+import { CHAVE_SECAO_REGEX, linhasDeServicoPerdidas, normalizarTextosProposta, type TextosProposta } from "@/lib/orcamento/textos-proposta";
 import { createClient } from "@/lib/supabase/server";
 
 const LIMITE_JSON = 200_000;
@@ -31,6 +31,7 @@ function lerTextos(formData: FormData): TextosProposta | string {
     (t) => t != null && !textoVazio(t as never) && normalizarTexto(t) === null,
   );
   if (perdido) return "Um dos textos passou de 20.000 caracteres. Encurte antes de salvar.";
+  if (linhasDeServicoPerdidas(valor, textos)) return "Preencha a descrição e a quantidade de cada linha antes de salvar.";
   return textos;
 }
 

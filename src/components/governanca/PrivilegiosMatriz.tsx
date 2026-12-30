@@ -74,7 +74,7 @@ export function PrivilegiosMatriz({ permissoesPorCategoria }: { permissoesPorCat
         <Table className="min-w-[900px]">
           <TableHeader className="sticky top-0 z-10 bg-muted shadow-sm">
             <TableRow className="hover:bg-transparent">
-              <TableHead scope="col" className="min-w-48">
+              <TableHead scope="col" className="sticky left-0 z-20 w-40 min-w-40 bg-muted sm:w-auto sm:min-w-48">
                 Privilégio
               </TableHead>
               {PAPEIS.map((papel) => (
@@ -101,12 +101,12 @@ export function PrivilegiosMatriz({ permissoesPorCategoria }: { permissoesPorCat
               </TableRow>
               {permissoes.map((permissao) => (
                 <TableRow key={permissao.key}>
-                  <TableRowHead>
+                  <TableRowHead className="sticky left-0 z-[5] w-40 min-w-40 bg-card shadow-[1px_0_0_var(--border)] sm:w-auto sm:min-w-48 sm:shadow-none">
                     <p className="flex items-center gap-1.5 font-medium text-foreground">
                       {permissao.key === "ia.usar" && <IconeIa className="size-4 shrink-0" />}
                       {permissao.label}
                     </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{permissao.descricao}</p>
+                    <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block">{permissao.descricao}</p>
                   </TableRowHead>
                   {PAPEIS.map((papel) => {
                     const admin = papel.value === "admin";

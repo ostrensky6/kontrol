@@ -61,13 +61,13 @@ test("a tabela vai do mais grave para o menos grave, mostra 10 linhas e abre o r
   const tabela = main.getByRole("table", { name: /Precisa de atenção hoje/ });
   const linhas = tabela.locator("tbody tr");
   const origens = main.getByRole("group", { name: "Filtrar por origem" });
-  await expect(origens.getByRole("button")).toHaveText([/^Todas/, /^Estoque/, /^Validade/, /^Compras/, /^Avisos/]);
+  await expect(origens.getByRole("button")).toHaveText([/^Todas/, /^Estoque/, /^Validade/, /^Compras/, /^Propostas/, /^Avisos/]);
   const quantos = async (nome: string) =>
     Number(/(\d+)$/.exec(((await origens.getByRole("button", { name: new RegExp(`^${nome}`) }).textContent()) ?? "").trim())?.[1]);
   const total = await quantos("Todas");
   expect(total).toBeGreaterThan(0);
-  // "Todas" é a soma das quatro origens: nenhuma linha fica de fora nem conta duas vezes
-  expect((await quantos("Estoque")) + (await quantos("Validade")) + (await quantos("Compras")) + (await quantos("Avisos"))).toBe(total);
+  // "Todas" é a soma das cinco origens: nenhuma linha fica de fora nem conta duas vezes
+  expect((await quantos("Estoque")) + (await quantos("Validade")) + (await quantos("Compras")) + (await quantos("Propostas")) + (await quantos("Avisos"))).toBe(total);
 
   await expect(linhas).toHaveCount(Math.min(total, 10));
   const ordem = async () => (await linhas.evaluateAll((els) => els.map((el) => el.getAttribute("data-gravidade") ?? ""))).map((g) => GRAVIDADE.indexOf(g));
@@ -94,7 +94,7 @@ test("a tabela vai do mais grave para o menos grave, mostra 10 linhas e abre o r
   }
 
   // filtro por origem: só as linhas daquela origem, na quantidade do botão
-  for (const [nome, origem] of [["Estoque", "Estoque"], ["Validade", "Validade"], ["Compras", "Compras"], ["Avisos", "Aviso"]] as const) {
+  for (const [nome, origem] of [["Estoque", "Estoque"], ["Validade", "Validade"], ["Compras", "Compras"], ["Propostas", "Propostas"], ["Avisos", "Aviso"]] as const) {
     const n = await quantos(nome);
     await origens.getByRole("button", { name: new RegExp(`^${nome}`) }).click();
     if (n === 0) {

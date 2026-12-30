@@ -4,7 +4,7 @@ const rpc = vi.fn();
 const single = vi.fn();
 const revalidatePath = vi.fn();
 let origemLote: Record<string, { data: Array<{ id: number }>; error: { message: string } | null }>;
-let loteConsultado: { data: Record<string, unknown> | null; error: { message: string } | null };
+let loteConsultado: { data: Record<string, unknown> | null; error: { message: string; code?: string } | null };
 const from = vi.fn((table: string) => {
   if (table === "lotes_estoque") {
     return {
@@ -574,7 +574,7 @@ describe("actions de estoque", () => {
 
       expect(result).toEqual({
         ok: false,
-        message: "Há reserva ativa neste lote: é possível baixar no máximo 1 embalagem(ns).",
+        message: "Há reserva ativa neste lote: é possível baixar no máximo 1 embalagem.",
       });
       expect(revalidatePath).not.toHaveBeenCalled();
     });
@@ -593,8 +593,18 @@ describe("actions de estoque", () => {
       });
     });
 
+    it("banco que não respondeu não vira lote inexistente", async () => {
+      loteConsultado = { data: null, error: { message: "timeout" } };
+      const { darBaixaLote } = await import("./estoque");
+
+      const result = await darBaixaLote({ ok: false }, formBaixa());
+
+      expect(result).toEqual({ ok: false, message: "Não foi possível ler este lote. Nada foi gravado: tente de novo." });
+      expect(rpc).not.toHaveBeenCalled();
+    });
+
     it("lote inexistente devolve mensagem clara", async () => {
-      loteConsultado = { data: null, error: { message: "not found" } };
+      loteConsultado = { data: null, error: { code: "PGRST116", message: "not found" } };
       const { darBaixaLote } = await import("./estoque");
 
       const result = await darBaixaLote({ ok: false }, formBaixa());

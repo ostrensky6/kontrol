@@ -20,7 +20,7 @@ import {
   visaoDoEstoque,
 } from "@/lib/estoque/visao-estoque";
 import { hrefFichaInsumo } from "@/lib/estoque/ficha-insumo-rota";
-import { nomeEmbalagemVariavel } from "@/lib/estoque/tipo-embalagem";
+import { unidadeDoLote } from "@/lib/inventario/contagem";
 import {
   filtroEstoqueValido,
   montarEstoqueDisponivel,
@@ -34,7 +34,7 @@ import { PENDENCIAS_DE_ESTOQUE, pendenciasDe } from "@/components/dashboard/agua
 import { carregarPendencias } from "@/lib/pendencias/carregar";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
-import { formatDate, formatDateTime, formatNumber } from "@/lib/formatters";
+import { formatDate, formatDateTime } from "@/lib/formatters";
 import { DownloadButton } from "@/components/common/DownloadButton";
 import { HelpLegend, HelpTip } from "@/components/common/HelpTip";
 import { LeituraDeRotulo } from "@/components/estoque/LerRotuloComIa";
@@ -47,21 +47,12 @@ import { RegistrarConsumoManualForm } from "@/components/estoque/RegistrarConsum
 import { ConsumoMensalPainel } from "@/components/estoque/ConsumoMensalPainel";
 import { lerConsumoMensal, lerPrevisaoInsumo } from "@/lib/estoque/consumo-mensal";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
+import { ROTULO_STATUS_LOTE } from "@/lib/estoque/ficha-insumo";
 import { novaLeitura } from "@/lib/supabase/leitura";
 
 export const dynamic = "force-dynamic";
 // ler o rótulo pela IA pode levar quase um minuto
 export const maxDuration = 60;
-
-const LOTE_STATUS: Record<string, string> = {
-  quarentena: "Quarentena",
-  aceito: "Disponível",
-  em_uso: "Em uso",
-  bloqueado: "Bloqueado",
-  // saldo zerado por qualquer motivo (uso, perda, vencimento); no banco segue 'consumido'
-  consumido: "Esgotado",
-  descartado: "Descartado",
-};
 
 type LoteEstoqueDb = LoteDbBaixa & {
   insumo_id: number;
@@ -244,10 +235,7 @@ export default async function EstoquePage({
     return {
       id: l.id,
       especificacao: ins?.especificacao ?? "—",
-      unidade:
-        baixa.modeloQuantidade === "EMBALAGEM_FECHADA"
-          ? `${nomeEmbalagemVariavel(ins?.tipo_embalagem)}${l.conteudo_embalagem_snapshot ? ` de ${formatNumber(l.conteudo_embalagem_snapshot)} ${ins?.unidade ?? ""}`.trimEnd() : ""}`
-          : ins?.unidade ?? "",
+      unidade: unidadeDoLote(l, ins?.unidade, ins?.tipo_embalagem) ?? "",
       tipoEmbalagem: ins?.tipo_embalagem ?? null,
       codigoLote: l.codigo_lote ?? "—",
       validade: baixa.validade ? formatDate(baixa.validade) : "—",
@@ -256,7 +244,7 @@ export default async function EstoquePage({
       reservado: baixa.reservado,
       modeloQuantidade: baixa.modeloQuantidade,
       status: l.status,
-      statusLabel: LOTE_STATUS[l.status] ?? l.status,
+      statusLabel: ROTULO_STATUS_LOTE[l.status] ?? l.status,
       vencido: loteVencido(baixa.validade, hoje),
       critico: ins?.categoria_compra === "critico",
       estornoDiretoPermitido:

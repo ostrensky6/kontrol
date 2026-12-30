@@ -92,7 +92,7 @@ export function ItemRecebimentoCell({
   function pedirEstorno(recebimentoId?: number) {
     const lancamento = recebimentoId ? recebimentos.find((r) => r.id === recebimentoId) : undefined;
     const resumo = lancamento
-      ? `${lancamento.quantidade} ${unidade} recebido(s) em ${formatDate(lancamento.recebidoEm)}${
+      ? `${lancamento.quantidade} ${unidade}, chegada em ${formatDate(lancamento.recebidoEm)}${
           lancamento.codigoLote ? `, lote ${lancamento.codigoLote}` : ""
         }`
       : `todo o recebimento deste item${recebidoEm ? `, de ${formatDate(recebidoEm)}` : ""}`;

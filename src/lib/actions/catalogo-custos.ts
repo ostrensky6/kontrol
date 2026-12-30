@@ -3,6 +3,7 @@
 import ExcelJS from "exceljs";
 import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
+import { comRetorno } from "@/lib/acoes/com-retorno";
 import { createClient } from "@/lib/supabase/server";
 import { exigirPapelOrcamento } from "@/lib/orcamento/governanca";
 import { lerItemCatalogo } from "@/lib/orcamento/catalogo-custos";
@@ -61,17 +62,19 @@ export async function salvarItemCatalogo(formData: FormData): Promise<EstadoAcao
  * Arquiva (`ativo=0`) ou reativa (`ativo=1`) um item. Usada pelo botão com
  * confirmação, que espera uma ação sem retorno: a recusa é lançada.
  */
-export async function definirAtivoItemCatalogo(formData: FormData): Promise<void> {
-  await exigirPapelOrcamento("gerir_modelos");
-  const id = texto(formData, "catalogo_item_id");
-  if (!id) throw new Error("Item do catálogo não informado.");
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("catalogo_projeto_definir_ativo", {
-    p_id: id,
-    p_ativo: formData.get("ativo") === "1",
+export async function definirAtivoItemCatalogo(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    await exigirPapelOrcamento("gerir_modelos");
+    const id = texto(formData, "catalogo_item_id");
+    if (!id) return falha("Item do catálogo não informado.");
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("catalogo_projeto_definir_ativo", {
+      p_id: id,
+      p_ativo: formData.get("ativo") === "1",
+    });
+    if (error) return falha(mensagemDoBanco(error));
+    revalidatePath(CAMINHO_CATALOGO);
   });
-  if (error) throw new Error(mensagemDoBanco(error));
-  revalidatePath(CAMINHO_CATALOGO);
 }
 
 /**

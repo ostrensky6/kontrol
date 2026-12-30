@@ -1,7 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { relatarErroTecnico } from "@/lib/erros";
 import { lerTudo } from "@/lib/supabase/ler-tudo";
-import { consumoInsumo, gargalo, insumosSelecionados, type Etapa, type InsumoLinha } from "./engine";
+import { consumoInsumo, corridasDaLinha, insumosSelecionados, type Etapa, type InsumoLinha } from "./engine";
 
 export type DemandaLinha = {
   insumo_id: number;
@@ -23,6 +24,12 @@ const numOrNull = (v: unknown) => {
   const n = typeof v === "number" ? v : Number(v);
   return Number.isFinite(n) && n > 0 ? n : null;
 };
+
+/** A frase vai para a tela; a causa técnica, para o registro de erros. */
+function leituraFalhou(oQue: string, erro: { message: string; code?: string }) {
+  relatarErroTecnico({ code: erro.code, message: `Leitura falhou (${oQue}): ${erro.message}` });
+  return new Error(`Não foi possível ler ${oQue}. Tente de novo.`);
+}
 
 function arredondarQuantidadeCompra(
   falta: number,
@@ -56,7 +63,7 @@ export async function computarDemandaPlano(
       .range(de, ate),
   );
   // fonte essencial: um erro aqui não pode virar "plano sem demanda"
-  if (itensError) throw new Error(`Não foi possível ler as análises do plano: ${itensError.message}`);
+  if (itensError) throw leituraFalhou("as análises do plano", itensError);
 
   if (!itens || itens.length === 0) return [];
 
@@ -67,7 +74,7 @@ export async function computarDemandaPlano(
       supabase
         .from("insumo_analise")
         .select(
-          "id, codigo_analise, nome_etapa, nome_atividade, especificacao_insumo, grupo_escolha, alternativa_situacao, quantidade_por_amostra, modo_cobranca, insumo_id, insumos(custo_unitario)",
+          "id, codigo_analise, nome_etapa, nome_atividade, especificacao_insumo, grupo_escolha, alternativa_situacao, quantidade_por_amostra, modo_cobranca, insumo_id, insumos(custo_unitario, fator_conversao)",
         )
         .in("codigo_analise", codigos)
         .order("id")
@@ -76,7 +83,7 @@ export async function computarDemandaPlano(
   ]);
 
   if (etapasError ?? iaError) {
-    throw new Error(`Não foi possível ler etapas e insumos das análises: ${(etapasError ?? iaError)!.message}`);
+    throw leituraFalhou("etapas e insumos das análises", (etapasError ?? iaError)!);
   }
 
   // agrega demanda por insumo_id
@@ -91,7 +98,6 @@ export async function computarDemandaPlano(
     const et = ((etapas ?? []) as Etapa[]).filter(
       (e) => (e as unknown as { codigo_analise: string }).codigo_analise === codigo,
     );
-    const lote = gargalo(et).amostrasPorExecucao;
 
     const linhas: InsumoLinha[] = ((ia ?? []) as unknown[])
       .filter((x) => (x as { codigo_analise: string }).codigo_analise === codigo)
@@ -105,8 +111,11 @@ export async function computarDemandaPlano(
           quantidade_por_amostra: number | null;
           modo_cobranca: string | null;
           insumo_id: number | null;
-          insumos: { custo_unitario: number | null } | null;
+          insumos: { custo_unitario: number | null; fator_conversao?: number | null } | null;
         };
+        // a alternativa escolhida é a mesma do orçamento: compara o custo na unidade de consumo
+        const custo = numOrNull(r.insumos?.custo_unitario);
+        const fator = numOrNull(r.insumos?.fator_conversao) ?? 1;
         return {
           nome_etapa: r.nome_etapa,
           nome_atividade: r.nome_atividade,
@@ -115,14 +124,14 @@ export async function computarDemandaPlano(
           alternativa_situacao: r.alternativa_situacao ?? null,
           quantidade_por_amostra: r.quantidade_por_amostra,
           modo_cobranca: r.modo_cobranca,
-          custo_unitario: r.insumos?.custo_unitario ?? null,
+          custo_unitario: custo == null ? null : custo / fator,
           insumo_id: r.insumo_id,
         };
       });
 
     for (const l of insumosSelecionados(linhas)) {
       if (l.insumo_id == null) continue;
-      const qty = consumoInsumo(l, n, lote > 0 ? Math.ceil(n / lote) : 1);
+      const qty = consumoInsumo(l, n, corridasDaLinha(l, et, n));
       const cur = agg.get(l.insumo_id) ?? {
         especificacao: l.especificacao_insumo ?? "",
         demanda: 0,
@@ -160,13 +169,13 @@ export async function computarDemandaPlano(
   // saldo ou reserva não lidos não podem virar zero: o plano mostraria falta que não existe
   // sem o cadastro do insumo a conversão de unidade cairia em 1 sem aviso
   const erroLeitura = saldoError ?? saldoUnidadeError ?? reservasError ?? insumosError;
-  if (erroLeitura) throw new Error(`Não foi possível ler saldo e reservas do estoque: ${erroLeitura.message}`);
+  if (erroLeitura) throw leituraFalhou("saldo e reservas do estoque", erroLeitura);
   // Leitura sem erro mas sem a linha do insumo (ex.: RLS) também cairia em fator 1.
   const insumosLidos = new Set((insumos ?? []).map((c) => c.id as number));
   const semCadastro = ids.filter((id) => !insumosLidos.has(id));
   if (semCadastro.length > 0) {
     throw new Error(
-      `Cadastro não encontrado para o(s) insumo(s) ${semCadastro.join(", ")}; a conversão de unidade não pode ser presumida.`,
+      `Cadastro não encontrado para ${semCadastro.length === 1 ? "o insumo" : "os insumos"} ${semCadastro.join(", ")}; a conversão de unidade não pode ser presumida.`,
     );
   }
   const sMap = new Map(
@@ -187,12 +196,12 @@ export async function computarDemandaPlano(
       .select("id, modelo_quantidade, conteudo_embalagem_snapshot")
       .in("id", loteIds);
     // sem o lote, a reserva em embalagens seria contada como unidade
-    if (lotesError) throw new Error(`Não foi possível ler os lotes reservados: ${lotesError.message}`);
+    if (lotesError) throw leituraFalhou("os lotes reservados", lotesError);
     const lotesLidos = new Set((lotes ?? []).map((lote) => lote.id as number));
     const lotesSemLeitura = loteIds.filter((id) => !lotesLidos.has(id));
     if (lotesSemLeitura.length > 0) {
       throw new Error(
-        `Lote(s) reservado(s) ${lotesSemLeitura.join(", ")} não encontrado(s); a reserva não pode ser convertida.`,
+        `${lotesSemLeitura.length === 1 ? "Lote reservado" : "Lotes reservados"} ${lotesSemLeitura.join(", ")} sem cadastro; a reserva não pode ser convertida.`,
       );
     }
     for (const lote of lotes ?? []) {

@@ -39,7 +39,7 @@ export default async function CustoDoEstoquePage() {
             error ? (
               <span className="text-sm text-muted-foreground">sem dado</span>
             ) : (
-              <span className="text-sm tabular-nums text-warning-strong" data-testid="custos-divergencias">
+              <span className={`text-sm tabular-nums ${divergentes.length > 0 ? "text-warning-strong" : "text-muted-foreground"}`} data-testid="custos-divergencias">
                 {divergentes.length} {divergentes.length === 1 ? "divergência" : "divergências"}
               </span>
             )
@@ -57,7 +57,7 @@ export default async function CustoDoEstoquePage() {
 
         {error ? (
           <p role="alert" className="rounded-md border border-warning-strong/30 bg-warning-soft px-3 py-2 text-sm text-warning-strong">
-            Sem dado: não foi possível ler o custo do estoque ({error.message}).
+            Sem dado: não foi possível ler o custo do estoque. Recarregue a página em alguns instantes.
           </p>
         ) : (
           <section aria-labelledby="custos-titulo" className="rounded-lg border border-border bg-card p-4">

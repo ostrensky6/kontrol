@@ -17,4 +17,20 @@ describe("previsao de reagentes usa a mesma selecao do planejamento", () => {
       ["Kit B", 10],
     ]);
   });
+
+  it("insumo por corrida segue o lote da etapa dele: 96 amostras são 1 corrida de sequenciamento, não 4", () => {
+    const [previsao] = calcularPrevisaoOperacionalDemanda({
+      analises: [{ codigo_analise: "16S", quantidade_amostras: 96 }],
+      etapas: [
+        { codigo_analise: "16S", nome_etapa: "Extração", nome_atividade: "Colunas", execucoes_por_dia: 2, amostras_por_execucao: 24 },
+        { codigo_analise: "16S", nome_etapa: "Biblioteca", nome_atividade: "Sequenciamento", execucoes_por_dia: 1, amostras_por_execucao: 96 },
+      ],
+      insumos: [
+        { codigo_analise: "16S", nome_etapa: "Biblioteca", nome_atividade: "Sequenciamento", especificacao_insumo: "Kit de corrida", unidade: "kit", quantidade_por_amostra: 1, modo_cobranca: "por_execucao" },
+        { codigo_analise: "16S", nome_etapa: "Extração", nome_atividade: "Colunas", especificacao_insumo: "Controle", unidade: "un", quantidade_por_amostra: 1, modo_cobranca: "por_execucao" },
+      ],
+    });
+    expect(previsao.lotes).toBe(4);
+    expect(previsao.reagentes.map((r) => [r.especificacao, r.consumo_total])).toEqual([["Kit de corrida", 1], ["Controle", 4]]);
+  });
 });

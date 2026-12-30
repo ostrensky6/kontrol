@@ -35,7 +35,8 @@ export function garantirEscrita(
   data: unknown,
   mensagem: string,
 ): void {
-  if (error) throw new Error(error.message || mensagem);
+  // o código do banco segue junto: é ele que vira "sem permissão" ou "já existe" na tela
+  if (error) throw Object.assign(new Error(error.message || mensagem), { code: error.code });
   if (semLinhasAfetadas(data)) {
     throw new EscritaSemEfeitoError(
       `${mensagem} A operação não atingiu nenhum registro — o registro não existe ou seu perfil não tem permissão sobre ele.`,

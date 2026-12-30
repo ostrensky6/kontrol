@@ -42,7 +42,7 @@ export async function exportOrcamentoFinalXlsx(dados: PropostaFinalExport) {
     ["Instituição", info.identidade.nomeLegal],
     ["Número", info.numero],
     ["Versão", info.versao],
-    ["Status", info.status],
+    ["Situação", info.status],
     ["Emitido em", info.emitidoEm ?? ""],
     ["Cliente", info.clienteNome ?? ""],
     ["CNPJ/CPF", info.clienteCnpj ?? ""],
@@ -266,6 +266,12 @@ export async function exportOrcamentoFinalDocx(modelo: ModeloDocumentoProposta) 
             rows: [
               tableRow(["Item", "Qtd.", "Valor unit.", "Valor total"], "cabecalho"),
               ...servicos,
+              ...(modelo.servicos.imposto != null
+                ? [
+                    tableRow(["Subtotal sem impostos", "", "", formatCurrency(modelo.servicos.total - modelo.servicos.imposto)], "grupo"),
+                    tableRow(["Impostos", "", "", formatCurrency(modelo.servicos.imposto)]),
+                  ]
+                : []),
               tableRow(["Total (impostos inclusos)", "", "", formatCurrency(modelo.servicos.total)], "cabecalho"),
             ],
           }),

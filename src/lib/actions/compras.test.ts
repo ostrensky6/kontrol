@@ -557,7 +557,7 @@ describe("recebimento de pedido formal de compra", () => {
 
     await expect(adicionarItemPedido({ ok: false }, formData)).resolves.toEqual({
       ok: false,
-      message: "Insumo inativo. Reative o cadastro para iniciar uma nova operação.",
+      message: "Não foi possível ler o cadastro deste insumo. Nada foi gravado: tente de novo.",
     });
     expect(insert).not.toHaveBeenCalled();
   });

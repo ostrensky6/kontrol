@@ -4,6 +4,7 @@
  * versões, e não dava para filtrar a lista por ele.
  */
 import type { OrcamentoFila } from "./orcamentos-listagem";
+import { statusEfetivoVersaoFinal } from "./rotulos-status";
 
 export type FaseOrcamento = "em_elaboracao" | "revisao" | "emitida" | "aprovada" | "recusada" | "cancelada";
 
@@ -35,6 +36,27 @@ export function faseDoOrcamento(statusDemanda: string | null | undefined, linhas
   const modulos = linhas.filter((l) => l.origem !== "final" && l.status !== "cancelado");
   if (modulos.some((l) => l.grupo === "revisao")) return "revisao";
   return "em_elaboracao";
+}
+
+/** O nome da fase no selo do orçamento aberto, pela mesma regra da lista. */
+export function nomeDaFase(args: {
+  statusDemanda: string | null | undefined;
+  versoes: Array<{ status: string; valido_ate?: string | null }>;
+  /** algum módulo de custo preenchido, esperando ou já com a revisão pedida */
+  emRevisao: boolean;
+}): string {
+  const linha = (origem: LinhaFase["origem"], status: string, grupo: LinhaFase["grupo"]): LinhaFase => ({
+    origem,
+    status,
+    grupo,
+    total: 0,
+    criadoEm: "",
+  });
+  const fase = faseDoOrcamento(args.statusDemanda, [
+    ...args.versoes.map((v) => linha("final", statusEfetivoVersaoFinal(v), "emitidos")),
+    ...(args.emRevisao ? [linha("laboratorio", "enviado", "revisao")] : []),
+  ]);
+  return FASES.find((f) => f.id === fase)?.item ?? fase;
 }
 
 export function resumirFases(fases: FaseOrcamento[]): Record<FaseOrcamento, number> {

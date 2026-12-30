@@ -28,6 +28,7 @@ import {
   vizinhasEtapa,
   type EtapaId,
 } from "@/lib/orcamento/etapas-proposta";
+import { nomeDaFase } from "@/lib/orcamento/fase-orcamento";
 import { NavegacaoEtapas } from "@/components/orcamento/NavegacaoEtapas";
 import {
   detectarCustosZero,
@@ -44,12 +45,10 @@ import {
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
 import {
-  MODALIDADES,
   MODALIDADES_SELECIONAVEIS,
   type OrcamentoAnalisesResumo,
   type OrcamentoProjetoResumo,
 } from "@/lib/orcamento/demanda-detalhe";
-import { TabelaSimples } from "@/components/orcamento/demanda/TabelaSimples";
 import { DemandaCabecalho } from "@/components/orcamento/demanda/DemandaCabecalho";
 import { DemandaAbasEtapas } from "@/components/orcamento/demanda/DemandaAbasEtapas";
 import { ResumoOrcamento } from "@/components/orcamento/demanda/ResumoOrcamento";
@@ -222,12 +221,13 @@ export default async function DemandaDetalhe({
   // ocultas para preservar âncoras e submissões; o redesenho da etapa final em
   // visão própria é tratado na Fase 10.
   const passo = (id: EtapaId) => (etapaAtiva === id ? "" : "hidden");
-  // Oferece as modalidades canônicas; preserva o valor legado atual da demanda
-  // como opção selecionável para não forçar reescrita em saves não relacionados.
-  const opcoesModalidade: Array<[string, string]> =
-    demanda.modalidade && !MODALIDADES_SELECIONAVEIS.some(([value]) => value === demanda.modalidade)
-      ? [[demanda.modalidade, MODALIDADES[demanda.modalidade] ?? demanda.modalidade], ...MODALIDADES_SELECIONAVEIS]
-      : MODALIDADES_SELECIONAVEIS;
+  // Três tipos, sempre. O código antigo do orçamento ocupa o lugar do tipo equivalente,
+  // para que salvar outros dados não o reescreva.
+  const opcoesModalidade = MODALIDADES_SELECIONAVEIS.map(([valor, rotulo]): [string, string] =>
+    demanda.modalidade && valor === normalizarModalidadeOrcamento(demanda.modalidade)
+      ? [demanda.modalidade, rotulo]
+      : [valor, rotulo],
+  );
 
   // --- Proposta final (Fase 10): reconciliação, custo zero e status padronizado ---
   const itensLaboratorioFlat = orcamentosAnalises.flatMap((o) => o.orcamento_itens ?? []);
@@ -275,6 +275,18 @@ export default async function DemandaDetalhe({
   const analisesIncompletas = itensLaboratorioFlat.length > 0 ? analisesComCustoIncompleto(orcamentosAnalises) : [];
   const podeEmitir =
     orcamentoFinal.pronto && !temCustoZeroSemJustificativa && completudeDemanda.completa && analisesIncompletas.length === 0 && !avisoEmBranco;
+  // a mesma lista no resumo das etapas e nos bloqueios da proposta final
+  const pendencias = pendenciasDeEmissao({
+    demandaId,
+    dados: completudeDemanda,
+    laboratorio: moduloAnalises.status,
+    projeto: moduloProjeto.status,
+    consolidacao: orcamentoFinal.pendencias,
+    percentuaisEmBranco: avisoEmBranco,
+    custosZero: custosZero.length,
+    custoIncompleto: analisesIncompletas.length > 0 ? mensagemCustoIncompleto(analisesIncompletas) : null,
+    hrefLaboratorio: `/orcamento/${orcamentosAnalises.at(-1)?.id ?? ""}`,
+  });
   const versaoEmitidaVigente = (versoesFinais ?? []).find((v) => v.status === "emitido");
 
   // --- Idempotência/UI dos módulos (Fase 5) ---
@@ -283,43 +295,6 @@ export default async function DemandaDetalhe({
     laboratorioAtivos: orcamentosAnalises.filter((o) => o.status !== "cancelado").map((o) => o.id),
     projetoAtivos: orcamentosProjeto.filter((o) => o.status !== "cancelado").map((o) => o.id),
   });
-  const pendenciasTabela = [
-    {
-      etapa: "Dados",
-      obrigatoria: true,
-      status: completudeDemanda.completa ? "Completo" : "Pendente",
-      pendencia: completudeDemanda.completa ? "Concluída" : completudeDemanda.pendencias.join("; "),
-      acao: `/orcamento/demandas/${demandaId}?etapa=demanda`,
-    },
-    {
-      etapa: "Laboratório",
-      obrigatoria: exigeAnalises,
-      status: moduloAnalises.label,
-      pendencia: moduloAnalises.pendencias.join("; "),
-      acao: `/orcamento/demandas/${demandaId}?etapa=laboratorio`,
-    },
-    {
-      etapa: "Projeto",
-      obrigatoria: exigeProjeto,
-      status: moduloProjeto.label,
-      pendencia: moduloProjeto.pendencias.join("; "),
-      acao: `/orcamento/demandas/${demandaId}?etapa=projeto`,
-    },
-    {
-      etapa: "Parâmetros",
-      obrigatoria: exigeProjeto,
-      status: podeConsolidar ? "Liberado" : "Bloqueado",
-      pendencia: podeConsolidar ? "custos revisados" : modulosPendentes.join("; "),
-      acao: `/orcamento/demandas/${demandaId}?etapa=parametros`,
-    },
-    {
-      etapa: "Proposta",
-      obrigatoria: true,
-      status: orcamentoFinal.pronto ? "Pronto" : "Bloqueado",
-      pendencia: orcamentoFinal.pendencias.length > 0 ? orcamentoFinal.pendencias.join("; ") : "Pronto para emissão",
-      acao: `/orcamento/demandas/${demandaId}?etapa=final`,
-    },
-  ];
   const itensLaboratorioRecebidos = orcamentosAnalises.flatMap((orcamento) => orcamento.orcamento_itens ?? []);
   const totalAnalisesCusto = totalLaboratorioCusto(itensLaboratorioRecebidos);
   const totalAnalisesPreco = totalLaboratorioPreco(itensLaboratorioRecebidos);
@@ -327,7 +302,6 @@ export default async function DemandaDetalhe({
   // §8.2: valor digitado/escolhido pelo usuário aparece em azul (TOM_ENTRADA).
   // Fluxo contínuo (28/09): "Salvar e ir para …" nos Dados e barra "← anterior · próxima →" nas demais.
   const proximaDosDados = vizinhasEtapa(demanda.modalidade, "demanda").proxima;
-  const hrefDados = `/orcamento/demandas/${demandaId}?etapa=demanda`;
   const proximaDaEtapa = vizinhasEtapa(demanda.modalidade, etapaAtiva).proxima;
   const avisoNavegacao =
     proximaDaEtapa === "parametros" && !podeConsolidar
@@ -381,7 +355,16 @@ export default async function DemandaDetalhe({
 
         {/* Cabeçalho compacto (28/09): os dados completos ficam no formulário da etapa 1. */}
         <div className={abaProposta === "documento" ? "print:hidden" : undefined}>
-          <DemandaCabecalho demanda={demanda} modalidadeCanonica={modalidadeCanonica} completudeDemanda={completudeDemanda} />
+          <DemandaCabecalho
+            demanda={demanda}
+            modalidadeCanonica={modalidadeCanonica}
+            completudeDemanda={completudeDemanda}
+            fase={nomeDaFase({
+              statusDemanda: demanda.status,
+              versoes: versoesFinais ?? [],
+              emRevisao: [...orcamentosAnalises, ...orcamentosProjeto].some((o) => o.status === "enviado") || moduloAnalises.status === "preenchido" || moduloProjeto.status === "preenchido",
+            })}
+          />
         </div>
 
         <DemandaAbasEtapas etapas={etapas} etapaAtiva={etapaAtiva}>
@@ -390,17 +373,7 @@ export default async function DemandaDetalhe({
             <ResumoOrcamento
               custo={orcamentoFinal.subtotalTecnico}
               total={orcamentoFinal.economia.valido && !avisoEmBranco ? orcamentoFinal.totalFinal : null}
-              pendencias={pendenciasDeEmissao({
-                demandaId,
-                dados: completudeDemanda,
-                laboratorio: moduloAnalises.status,
-                projeto: moduloProjeto.status,
-                consolidacao: orcamentoFinal.pendencias,
-                percentuaisEmBranco: avisoEmBranco,
-                custosZero: custosZero.length,
-                custoIncompleto: analisesIncompletas.length > 0 ? mensagemCustoIncompleto(analisesIncompletas) : null,
-                hrefLaboratorio: `/orcamento/${orcamentosAnalises.at(-1)?.id ?? ""}`,
-              })}
+              pendencias={pendencias}
               avisoPercentuais={avisoEmBranco ? null : avisoPercentuaisZerados(parametrosProposta.rates)}
               hrefParametros={`/orcamento/demandas/${demandaId}?etapa=parametros`}
             />
@@ -450,23 +423,6 @@ export default async function DemandaDetalhe({
           demandaId={demandaId}
         />
 
-        <section className={`mt-6 rounded-lg border border-border bg-card p-4 shadow-sm ${passo("demanda")}`}>
-          <h2 className="text-sm font-semibold">Pendências por etapa</h2>
-          <TabelaSimples
-            colunas={["Etapa", "Obrigatório?", "Status", "Pendência", "Ação"]}
-            vazio="Sem pendências operacionais."
-            linhas={pendenciasTabela.map((item) => [
-              item.etapa,
-              item.obrigatoria ? "Sim" : "Não",
-              item.status,
-              item.pendencia,
-              <a key={item.etapa} href={item.acao} className="font-medium text-primary hover:underline">
-                Ir para etapa
-              </a>,
-            ])}
-          />
-        </section>
-
         <DemandaParametros
           classePasso={passo("parametros")}
           podeConsolidar={podeConsolidar}
@@ -490,15 +446,11 @@ export default async function DemandaDetalhe({
           percentuaisZerados={percentuaisZerados(parametrosProposta.rates)}
           avisoZerados={avisoPercentuaisZerados(parametrosProposta.rates)}
           avisoEmBranco={avisoEmBranco}
-          custoIncompleto={analisesIncompletas.length > 0 ? mensagemCustoIncompleto(analisesIncompletas) : null}
-          hrefLaboratorio={`/orcamento/${orcamentosAnalises.at(-1)?.id ?? ""}`}
+          pendencias={pendencias}
           demanda={demanda}
           versaoReformulada={versaoReformulada}
-          temCustoZeroSemJustificativa={temCustoZeroSemJustificativa}
-          completudeDemanda={completudeDemanda}
           erroEmissao={erroEmissao}
           composicaoFinal={composicaoFinal}
-          hrefDados={hrefDados}
           custosZero={custosZero}
           abaProposta={abaProposta}
           erroParametros={erroParametros}
@@ -524,7 +476,13 @@ export default async function DemandaDetalhe({
           completudeDemanda={completudeDemanda}
         />
         {etapaAtiva !== "demanda" && (
-          <NavegacaoEtapas demandaId={demandaId} modalidade={demanda.modalidade} atual={etapaAtiva} aviso={avisoNavegacao} />
+          <NavegacaoEtapas
+            demandaId={demandaId}
+            modalidade={demanda.modalidade}
+            atual={etapaAtiva}
+            aviso={avisoNavegacao}
+            semProxima={etapaAtiva === "parametros" && autorizadoParametros}
+          />
         )}
       </main>
     </div>

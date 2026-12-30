@@ -13,7 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { FormAcao, type AcaoFormulario } from "./FormAcao";
+import { FormAcao, type AcaoFormulario } from "@/components/common/FormAcao";
 
 export type ModeloResumo = { id: number; nome: string; descricao: string | null; itens: number };
 

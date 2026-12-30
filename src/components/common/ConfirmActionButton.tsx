@@ -1,8 +1,10 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { useFormStatus } from "react-dom";
 
+import { FALHA_SEM_MOTIVO, type AcaoFormulario } from "@/components/common/FormAcao";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { formularioSemPerda } from "@/lib/formulario-sem-perda";
 import { MOTIVO_MIN_PADRAO, erroMotivo, normalizarMotivo, type MotivoConfirmacao } from "./motivo";
 
 function BotaoConfirmar({ label, destrutivo }: { label: string; destrutivo: boolean }) {
@@ -37,6 +40,8 @@ function BotaoConfirmar({ label, destrutivo }: { label: string; destrutivo: bool
  * e recebe os `fields` como inputs ocultos. Use para exclusões de entidades-raiz
  * e ações irreversíveis (emitir, revisar, cancelar) onde um clique acidental seria custoso.
  * O diálogo (Radix) prende o foco, fecha com Esc e devolve o foco ao botão.
+ * Se a action recusar (`{ ok: false, message }`), o motivo aparece no próprio
+ * diálogo, que continua aberto.
  *
  * `motivo` (opcional): mostra um campo de texto obrigatório no diálogo; o valor
  * (sem espaços nas pontas) chega à action no FormData com a chave `motivo.name`.
@@ -53,7 +58,7 @@ export function ConfirmActionButton({
   triggerClassName = "toque-texto text-xs text-muted-foreground/80 hover:text-danger-strong",
   motivo,
 }: {
-  action: (formData: FormData) => void | Promise<void>;
+  action: AcaoFormulario;
   fields: Record<string, string | number>;
   trigger: ReactNode;
   titulo: string;
@@ -66,6 +71,7 @@ export function ConfirmActionButton({
 }) {
   const [aberto, setAberto] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [recusa, setRecusa] = useState<string | null>(null);
   const motivoId = useId();
   const minimo = motivo?.minLength ?? MOTIVO_MIN_PADRAO;
 
@@ -79,7 +85,18 @@ export function ConfirmActionButton({
       }
       formData.set(motivo.name, normalizarMotivo(texto));
     }
-    await action(formData);
+    setRecusa(null);
+    try {
+      const resultado = await action(formData);
+      if (resultado && !resultado.ok) {
+        setRecusa(resultado.message ?? FALHA_SEM_MOTIVO);
+        return;
+      }
+    } catch (falhou) {
+      unstable_rethrow(falhou);
+      setRecusa(FALHA_SEM_MOTIVO);
+      return;
+    }
     setAberto(false);
   }
 
@@ -88,7 +105,10 @@ export function ConfirmActionButton({
       open={aberto}
       onOpenChange={(proximo) => {
         setAberto(proximo);
-        if (!proximo) setErro(null);
+        if (!proximo) {
+          setErro(null);
+          setRecusa(null);
+        }
       }}
     >
       <DialogTrigger asChild>
@@ -103,7 +123,11 @@ export function ConfirmActionButton({
             <div>{mensagem}</div>
           </DialogDescription>
         </DialogHeader>
-        <form action={confirmar} className="grid gap-4">
+        <form
+          action={confirmar}
+          {...formularioSemPerda(erro || recusa ? { ok: false, message: erro ?? recusa } : null)}
+          className="grid gap-4"
+        >
           {Object.entries(fields).map(([k, v]) => (
             <input key={k} type="hidden" name={k} value={String(v)} />
           ))}
@@ -130,6 +154,11 @@ export function ConfirmActionButton({
                 </p>
               )}
             </div>
+          )}
+          {recusa && (
+            <p role="alert" className="text-sm text-destructive">
+              {recusa}
+            </p>
           )}
           <DialogFooter>
             <button

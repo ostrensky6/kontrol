@@ -7,7 +7,9 @@ import { getCadastrosParaImportacao, type CadastroConfig } from "@/lib/cadastros
 import { carregarPlanilha } from "@/lib/cadastros/leitura-planilha";
 import { registrarErro } from "@/lib/monitoramento/erros";
 import { mensagemDoBanco, type EstadoAcao } from "@/lib/erros";
+import { avisoDeLeitura } from "@/lib/supabase/conferir-leitura";
 import { semLinhasAfetadas } from "@/lib/supabase/escrita";
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { criariaCicloLocal } from "@/lib/cadastros/locais";
 import {
   QUANTIDADE_INSUMO_KEY,
@@ -48,6 +50,7 @@ import {
   type UnidadePatrimonio,
 } from "@/lib/equipamentos/patrimonios";
 import { conflitoPatrimonio, gravarPatrimonios, lerUnidadesPatrimonio } from "@/lib/equipamentos/patrimonios-banco";
+import { quantos } from "@/lib/plural";
 
 /** Retorno padrão (EstadoAcao, src/lib/erros.ts) + id do registro criado. */
 export type FormState = EstadoAcao & {
@@ -763,7 +766,8 @@ async function conferirCategoriaCurta(
   const recusa = `Escolha uma categoria da lista: ${CATEGORIAS_CURTAS.join(", ")}.`;
   if (id == null) return recusa;
   const { data, error } = await supabase.from("insumos").select("nome_item").eq("id", id).maybeSingle();
-  if (error) return recusa;
+  const semLeitura = avisoDeLeitura("a categoria gravada neste insumo", { error });
+  if (semLeitura) return semLeitura;
   return String((data as { nome_item?: string | null } | null)?.nome_item ?? "") === String(valor) ? null : recusa;
 }
 
@@ -1070,14 +1074,18 @@ async function quantidadesAtuaisInsumos(
   supabase: Awaited<ReturnType<typeof createClientUntyped>>,
   existingRows: Record<string, unknown>[],
 ) {
-  const { data: lotes, error } = await supabase
-    .from("lotes_estoque")
-    .select("insumo_id, status, quantidade_atual, validade, validade_apos_abertura, data_abertura");
+  const { data: lotes, error } = await lerTudo<LoteInsumo>((de, ate) =>
+    supabase
+      .from("lotes_estoque")
+      .select("id, insumo_id, status, quantidade_atual, validade, validade_apos_abertura, data_abertura")
+      .order("id")
+      .range(de, ate),
+  );
   if (error) return null;
   return new Map(
     projetarQuantidadeInsumos(
       existingRows.map((row) => ({ id: row.id })),
-      (lotes ?? []) as LoteInsumo[],
+      lotes,
     ).map((row) => [String(row.id), Number(row.quantidade ?? 0)]),
   );
 }
@@ -1439,11 +1447,11 @@ export async function importarCadastrosWorkbook(
     resumo.reduce((acc, item) => acc + item[campo], 0);
   const totalErros = resumo.reduce((acc, item) => acc + item.erros.length, 0);
   const partes = [
-    `${soma("inseridos")} inserido(s)`,
-    `${soma("atualizados")} atualizado(s)`,
+    quantos(soma("inseridos"), "inserido"),
+    quantos(soma("atualizados"), "atualizado"),
     `${soma("inalterados")} sem alteração`,
   ];
-  if (soma("ignorados") > 0) partes.push(`${soma("ignorados")} linha(s) com erro não importada(s)`);
+  if (soma("ignorados") > 0) partes.push(quantos(soma("ignorados"), "linha com erro não importada", "linhas com erro não importadas"));
 
   return {
     ok: totalErros === 0,
