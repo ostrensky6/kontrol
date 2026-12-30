@@ -27,6 +27,10 @@ export const STATUS_FINAL_CLS: Record<StatusPropostaFinal, string> = {
   aguardando_revisao: "bg-warning-soft text-warning-strong",
   pronta_para_emitir: "bg-brand-100 text-brand-800 dark:bg-brand-950/50 dark:text-brand-300",
   emitida: "bg-success-soft text-success-strong",
+  enviada: "bg-success-soft text-success-strong",
+  aprovada: "bg-success-soft text-success-strong",
+  recusada: "bg-danger-soft text-danger-strong",
+  vencida: "bg-warning-soft text-warning-strong",
   substituida: "bg-muted text-muted-foreground",
   cancelada: "bg-muted text-muted-foreground",
 };

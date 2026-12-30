@@ -13,9 +13,13 @@ describe("Início: previsão e indicadores que não respondem", () => {
 
   it("mostra 'sem dado' em Repor e Propostas e some com os gráficos", () => {
     expect(inicio).toContain('value: erroPrevisao ? "sem dado" : comprarAgora.length');
-    expect(inicio).toContain('value: erroDashboard ? "sem dado" : enviados');
+    // o número das propostas vem da leitura das propostas (não da visão de indicadores)
+    expect(inicio).toContain('value: comOCliente == null ? "sem dado" : comOCliente');
     expect(inicio).toMatch(/const gastos =\s+erroDashboard\s+\? null/);
-    expect(inicio).toContain("const funil = verOrcamentos && !erroDashboard");
+    expect(inicio).toContain("const funil = orcamentosInicio?.funil ?? null");
+    expect(inicio).toContain("Orçamentos: sem dado.");
+    // a visão de indicadores não conta mais orçamentos: contava custo revisado como proposta enviada
+    expect(inicio).not.toContain("orcamentos_enviados");
     expect(inicio).toContain("Indicadores: sem dado.");
     expect(inicio).toContain("A leitura da previsão de compra não respondeu");
   });

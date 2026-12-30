@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { emitirOrcamentoFinalDaDemanda, salvarParametrosEconomicosDaDemanda } from "@/lib/actions/demandas";
 import { VALIDADE_MAXIMA_DIAS } from "@/lib/orcamento/numero-digitado";
-import { rotuloStatusVersaoFinal } from "@/lib/orcamento/rotulos-status";
+import { rotuloStatusVersaoFinal, statusEfetivoVersaoFinal } from "@/lib/orcamento/rotulos-status";
+import { rotuloAbrirVersao, type SituacaoVigente } from "@/lib/orcamento/versao-vigente";
 import { HelpTip } from "@/components/common/HelpTip";
 import { DocumentoProposta } from "@/components/orcamento/documento/DocumentoProposta";
 import { PainelInterno } from "@/components/orcamento/interno/PainelInterno";
@@ -36,7 +37,8 @@ type Props = {
   classePasso: string;
   statusFinal: StatusPropostaFinal;
   orcamentoFinal: ReturnType<typeof consolidarOrcamentoFinal>;
-  versaoEmitidaVigente: VersaoFinalResumo | undefined;
+  /** a versão que vale hoje (emitida, enviada, aprovada, recusada ou vencida), com a situação dela */
+  vigente: { versao: VersaoFinalResumo; situacao: SituacaoVigente } | null;
   autorizadoEmitir: boolean;
   demandaId: number;
   operacaoEmissaoId: string;
@@ -74,7 +76,7 @@ export function DemandaPropostaFinal({
   classePasso,
   statusFinal,
   orcamentoFinal,
-  versaoEmitidaVigente,
+  vigente,
   autorizadoEmitir,
   demandaId,
   operacaoEmissaoId,
@@ -127,12 +129,12 @@ export function DemandaPropostaFinal({
             )}
           </div>
           <div className="flex flex-wrap items-end gap-2">
-            {versaoEmitidaVigente && (
+            {vigente && (
               <Link
-                href={`/orcamento/final/${versaoEmitidaVigente.id}`}
+                href={`/orcamento/final/${vigente.versao.id}`}
                 className="rounded-md border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-muted"
               >
-                Abrir versão emitida ({versaoEmitidaVigente.numero})
+                {rotuloAbrirVersao(vigente.situacao, vigente.versao.numero)}
               </Link>
             )}
             {!autorizadoEmitir ? (
@@ -307,7 +309,7 @@ export function DemandaPropostaFinal({
                 {versao.numero}
               </Link>
               <span>v{versao.versao}</span>
-              <span>{rotuloStatusVersaoFinal(versao.status)}</span>
+              <span>{rotuloStatusVersaoFinal(statusEfetivoVersaoFinal(versao))}</span>
               <span>{versao.valido_ate ? `válida até ${formatDate(versao.valido_ate)}` : "sem validade"}</span>
               <span className="font-semibold tabular-nums md:text-right">{brl(Number(versao.total_final ?? 0))}</span>
             </div>

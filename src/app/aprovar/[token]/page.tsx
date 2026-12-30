@@ -94,13 +94,22 @@ async function lerPropostaPublica(token: string): Promise<PayloadPublico | null 
   }
 }
 
-/** Título da aba: a empresa emissora, nunca o Kontrol (ferramenta interna). */
+/**
+ * O que aparece fora da página (aba, prévia do link em mensagens): a empresa emissora,
+ * nunca o Kontrol nem a descrição dele (ferramenta interna). Link com segredo no
+ * endereço não entra em buscador.
+ */
+const FORA_DA_PAGINA = {
+  description: "Proposta comercial para conferência e resposta.",
+  robots: { index: false, follow: false },
+} satisfies Metadata;
+
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
   const { token } = await params;
   const payload = await lerPropostaPublica(token);
-  if (payload === LEITURA_FALHOU || !payload?.versao) return { title: "Proposta comercial" };
+  if (payload === LEITURA_FALHOU || !payload?.versao) return { title: "Proposta comercial", ...FORA_DA_PAGINA };
   const { identidade } = resolverIdentidadeComAviso(payload.snapshot?.demanda?.instituicao);
-  return { title: `Proposta ${payload.versao.numero} · ${identidade.nomeLegal}` };
+  return { title: `Proposta ${payload.versao.numero} · ${identidade.nomeLegal}`, ...FORA_DA_PAGINA };
 }
 
 export default async function AprovacaoPublicaPage({

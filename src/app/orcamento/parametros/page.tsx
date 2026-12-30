@@ -295,11 +295,11 @@ export default async function ParametrosEconomicosPage() {
             ])}
           />
           <PainelCustos
-            titulo="Custos recebidos"
+            titulo="Custos usados na simulação"
             itens={[
-              ["Laboratório", brl(custoMedio), `${quantos(breakdowns.length, "análise")} no catálogo`],
-              ["Projeto", brl(totalProjetoCusto), `${quantos(projetosCalculados.length, "orçamento recente", "orçamentos recentes")}`],
-              ["Consolidado", brl(custoMedio + totalProjetoCusto), "base de simulação antes dos parâmetros"],
+              // um é média e o outro é soma: não se somam (auditoria de 30/12)
+              ["Laboratório", brl(custoMedio), `custo médio por análise, ${quantos(breakdowns.length, "análise")} no catálogo`],
+              ["Projeto", brl(totalProjetoCusto), `soma de ${quantos(projetosCalculados.length, "orçamento recente", "orçamentos recentes")}`],
             ]}
           />
           <section className="rounded-lg border border-border bg-card shadow-sm">
@@ -336,7 +336,6 @@ export default async function ParametrosEconomicosPage() {
             linhas={parametrosProjeto.map((parametro) => [
               parametro.label,
               pct(parametro.percentualMedio),
-              "projeto",
               versaoMaisRecente(versoes as VersaoParametro[] | null | undefined, "projeto"),
               brl(parametro.impacto),
             ])}
@@ -586,8 +585,8 @@ function TabelaParametros({
 }: {
   titulo: string;
   subtitulo: string;
-  /** [campo, valor com unidade, versão, impacto] */
-  linhas: string[][];
+  /** [campo, valor com unidade, versão, impacto]: quatro colunas, nem mais nem menos */
+  linhas: Array<[campo: string, valor: string, versao: string, impacto: string]>;
 }) {
   if (linhas.length === 0) {
     return <LinhaVazia titulo={titulo} texto="Sem dados suficientes para calcular impacto." />;

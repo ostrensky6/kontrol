@@ -268,7 +268,7 @@ export function DemandaForm({
               />
               <div className="col-span-6">
                 <label htmlFor="demanda-instituicao" className={lbl} title="Empresa que emite a proposta (cabeçalho do documento)">
-                  Empresa emissora
+                  Empresa emissora <Obrigatorio />
                 </label>
                 <select id="demanda-instituicao" name="instituicao" defaultValue={opcaoInstituicao(demanda.instituicao)} className={campo}>
                   <option value="">Escolha…</option>
@@ -777,7 +777,7 @@ function CamposDemandaLeitura({
         <ResumoLeitura rotulo="Título" valor={demanda.titulo} largo />
         <ResumoLeitura rotulo="Cliente" valor={demanda.cliente_nome} />
         <ResumoLeitura rotulo="Contato" valor={demanda.cliente_contato} />
-        <ResumoLeitura rotulo="Instituição emissora" valor={demanda.instituicao} />
+        <ResumoLeitura rotulo="Empresa emissora" valor={demanda.instituicao} />
         <ResumoLeitura rotulo="Responsável interno" valor={demanda.responsavel_interno} />
         <ResumoLeitura rotulo="Prazo esperado" valor={formatarData(demanda.prazo_esperado)} />
         <ResumoLeitura rotulo="Amostras" valor={quantidadeAmostras ? `${quantidadeAmostras} · ${matrizAmostra || "matriz não informada"}` : null} />

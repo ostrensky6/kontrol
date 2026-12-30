@@ -63,11 +63,11 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         titulo: "Início",
         itens: [
           "'Aguardando você' vem primeiro: é o que depende da sua decisão. O mesmo quadro abre pelo sino, em qualquer tela.",
-          "Cinco números, e cada um abre a lista que o explica: Sem estoque, Vencidos ou vencendo, Repor, Compras abertas e Propostas com o cliente. Os três do estoque são os mesmos do topo de Estoque → Situação.",
+          "Cinco números, e cada um abre a lista que o explica: Sem estoque, Vencidos ou vencendo, Repor, Compras abertas e Propostas com o cliente. Os três do estoque são os mesmos do topo de Estoque → Situação. Propostas com o cliente conta as propostas emitidas ou enviadas que ainda valem e abre o Histórico só com elas.",
           "'Precisa de atenção hoje' é uma tabela com cinco colunas: Origem, Item, Situação, Prazo e Ação. As origens são Estoque, Validade, Compras e Avisos; os botões acima da tabela filtram por origem.",
           "A tabela vai do mais grave para o menos grave: Urgente (sem estoque, lote vencido, entrega atrasada), Atenção (abaixo do mínimo, lote vencendo, aviso não lido) e Em andamento (compra dentro do prazo). Com a mesma gravidade, as origens se alternam.",
           "A tabela mostra 10 linhas; 'Ver todos' abre o resto ali mesmo. Compra só solicitada aparece como 'aguardando aprovação' e nunca como atrasada. Prazo calculado pelo sistema aparece como 'estimada'.",
-          "Os gráficos aparecem para Supervisor e Administrador, e só quando há dados.",
+          "Os gráficos aparecem para Supervisor e Administrador, e só quando há dados. O funil mostra um orçamento por fase, com a mesma regra da lista de Orçamentos.",
         ],
       },
       {

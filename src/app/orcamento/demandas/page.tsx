@@ -36,7 +36,7 @@ export default async function DemandasPage({
     await Promise.all([
       leitura.de("orçamentos", supabase
         .from("demandas_propostas")
-        .select("id, titulo, cliente_id, cliente_nome, modalidade, status, prioridade, data_solicitacao, prazo_esperado, projeto_id, descricao, escopo_preliminar, matriz_amostra, quantidade_amostras_estimada, prazo_tecnico_dias, criado_em")
+        .select("id, titulo, cliente_id, cliente_nome, modalidade, instituicao, status, prioridade, data_solicitacao, prazo_esperado, projeto_id, descricao, escopo_preliminar, matriz_amostra, quantidade_amostras_estimada, prazo_tecnico_dias, criado_em")
         .order("criado_em", { ascending: false })),
       leitura.de("projetos", supabase.from("projetos").select("id, nome").order("nome")),
       carregarLinhasOrcamentos(leitura),

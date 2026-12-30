@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  LABEL_STATUS_FINAL,
   detectarCustosZero,
   montarComponentesTecnicos,
   reconciliarComposicao,
@@ -130,5 +131,23 @@ describe("statusPropostaFinal — linguagem padronizada", () => {
 
   it("emitida quando há versão vigente emitida", () => {
     expect(statusPropostaFinal({ ...base, ultimaVersaoStatus: "emitido" })).toBe("emitida");
+  });
+
+  // Auditoria de 30/12: enviada, aprovada, recusada e vencida voltavam a "Pronta para emitir".
+  it("a situação da versão que vale hoje domina o selo da etapa", () => {
+    expect(statusPropostaFinal({ ...base, situacaoVigente: "emitida" })).toBe("emitida");
+    expect(statusPropostaFinal({ ...base, situacaoVigente: "enviada" })).toBe("enviada");
+    expect(statusPropostaFinal({ ...base, situacaoVigente: "aprovada" })).toBe("aprovada");
+    expect(statusPropostaFinal({ ...base, situacaoVigente: "recusada" })).toBe("recusada");
+    expect(statusPropostaFinal({ ...base, situacaoVigente: "vencida" })).toBe("vencida");
+    // vale mesmo com os dados do orçamento incompletos: a proposta já saiu
+    expect(statusPropostaFinal({ ...base, demandaCompleta: false, situacaoVigente: "enviada" })).toBe("enviada");
+  });
+
+  it("todo estado da etapa tem um nome para a tela", () => {
+    for (const estado of ["enviada", "aprovada", "recusada", "vencida"] as const) {
+      expect(LABEL_STATUS_FINAL[estado]).toBeTruthy();
+    }
+    expect(LABEL_STATUS_FINAL.enviada).toBe("Enviada ao cliente");
   });
 });

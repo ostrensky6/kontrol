@@ -1,4 +1,6 @@
 import { modalidadeExigeLaboratorio, modalidadeExigeProjeto } from "./orcamento-economico";
+import { LABEL_STATUS_FINAL } from "./proposta-final";
+import type { SituacaoVigente } from "./versao-vigente";
 import { quantos } from "@/lib/plural";
 
 export type EtapaId = "demanda" | "laboratorio" | "projeto" | "parametros" | "final" | "historico";
@@ -40,6 +42,8 @@ export type EntradaEtapasProposta = {
   /** imposto ou lucro ainda não informado neste orçamento */
   parametrosEmBranco?: boolean;
   orcamentoFinalPronto: boolean;
+  /** situação da proposta que vale hoje (versaoVigente); sem proposta, a etapa diz Pronto ou Bloqueado */
+  situacaoProposta?: SituacaoVigente | null;
   versoesFinais: number;
 };
 
@@ -100,6 +104,8 @@ export function montarEtapasProposta(args: EntradaEtapasProposta): EtapaProposta
   // sair de "pendente" antes de o orçamento de projeto ficar ativo.
   const laboratorioBloqueiaProjeto = exigeAnalises && args.laboratorioStatus === "pendente";
 
+  const propostaFeita = ["emitida", "enviada", "aprovada"].includes(args.situacaoProposta ?? "");
+
   const etapas: EtapaProposta[] = [
     {
       id: "demanda",
@@ -154,8 +160,9 @@ export function montarEtapasProposta(args: EntradaEtapasProposta): EtapaProposta
     {
       id: "final",
       label: "Proposta final",
-      estado: args.orcamentoFinalPronto ? "pendente" : "bloqueado",
-      status: args.orcamentoFinalPronto ? "Pronto" : "Bloqueado",
+      // proposta com o cliente ou aprovada: etapa feita; vencida ou recusada pede nova versão
+      estado: propostaFeita ? "concluido" : args.orcamentoFinalPronto ? "pendente" : "bloqueado",
+      status: args.situacaoProposta ? LABEL_STATUS_FINAL[args.situacaoProposta] : args.orcamentoFinalPronto ? "Pronto" : "Bloqueado",
       aplicavel: true,
       obrigatoria: true,
       href: hrefEtapa(args.demandaId, "final"),

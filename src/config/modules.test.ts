@@ -127,6 +127,20 @@ describe("hrefAtivoNaBarra", () => {
     expect(orcamentos.children.some((c) => c.href === "/orcamento")).toBe(false);
   });
 
+  // Auditoria de 30/12: na proposta emitida e nos custos, nenhuma aba ficava marcada.
+  it("Orçamentos: proposta emitida e telas de custos marcam a aba Orçamentos", () => {
+    const orcamentos = APP_MODULES.find((m) => m.id === "orcamentos")!;
+    const visiveis = orcamentos.children.filter((c) => c.showInTopNav !== false);
+    for (const rota of ["/orcamento/final/12", "/orcamento/7", "/orcamento/projetos/3"]) {
+      expect(hrefAtivoNaBarra(visiveis, rota), rota).toBe("/orcamento/demandas");
+    }
+    // as outras abas continuam ganhando nas rotas delas
+    expect(hrefAtivoNaBarra(visiveis, "/orcamento/historico")).toBe("/orcamento/historico");
+    expect(hrefAtivoNaBarra(visiveis, "/orcamento/fundos")).toBe("/orcamento/fundos");
+    expect(hrefAtivoNaBarra(visiveis, "/orcamento/parametros")).toBe("/orcamento/configuracoes");
+    expect(hrefAtivoNaBarra(visiveis, "/orcamento/modelos/4")).toBe("/orcamento/configuracoes");
+  });
+
   it("Compras: do pedido ao recebimento, um item da barra para cada passo", () => {
     const compras = APP_MODULES.find((m) => m.id === "compras")!;
     const visiveis = compras.children.filter((c) => c.showInTopNav !== false);

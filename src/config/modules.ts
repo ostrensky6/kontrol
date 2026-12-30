@@ -311,6 +311,8 @@ export const APP_MODULES: AppModule[] = [
         desc: "entrada comercial e orçamentos pendentes",
         icon: "Inbox",
         shortcut: "O",
+        // proposta emitida (/orcamento/final) e custos (/orcamento/7, /orcamento/projetos) são telas do orçamento
+        ativoTambem: ["/orcamento"],
       },
       {
         href: "/orcamento/demandas/nova",

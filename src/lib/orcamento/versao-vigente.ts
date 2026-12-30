@@ -1,0 +1,46 @@
+import { statusEfetivoVersaoFinal } from "./rotulos-status";
+
+/** Situação da proposta que vale hoje para o orçamento. */
+export type SituacaoVigente = "emitida" | "enviada" | "aprovada" | "recusada" | "vencida";
+
+const SITUACAO_DO_STATUS: Record<string, SituacaoVigente> = {
+  emitido: "emitida",
+  enviado: "enviada",
+  alterado_reenviado: "enviada",
+  aprovado: "aprovada",
+  convertido_projeto: "aprovada",
+};
+
+const SITUACAO_SO_NA_MAIS_NOVA: Record<string, SituacaoVigente> = {
+  vencido: "vencida",
+  recusado: "recusada",
+  rejeitado: "recusada",
+};
+
+/**
+ * A versão da proposta que vale hoje: a mais nova que espera o cliente ou que ele
+ * aprovou. Sem nenhuma, a mais nova continua à vista se venceu ou foi recusada.
+ * Cancelada ou substituída por último, nenhuma vale e o orçamento volta à emissão.
+ *
+ * `versoes` vem da mais nova para a mais antiga. A validade passada conta como
+ * vencida mesmo antes de a rotina da noite gravar a situação.
+ */
+export function versaoVigente<T extends { status: string; valido_ate?: string | null }>(
+  versoes: readonly T[],
+  hoje?: string,
+): { versao: T; situacao: SituacaoVigente } | null {
+  const efetivo = (versao: T) => statusEfetivoVersaoFinal(versao, hoje);
+  for (const versao of versoes) {
+    const situacao = SITUACAO_DO_STATUS[efetivo(versao)];
+    if (situacao) return { versao, situacao };
+  }
+  const maisNova = versoes[0];
+  const situacao = maisNova ? SITUACAO_SO_NA_MAIS_NOVA[efetivo(maisNova)] : undefined;
+  return maisNova && situacao ? { versao: maisNova, situacao } : null;
+}
+
+/** Texto do botão que abre a versão: emitida e enviada são a mesma versão emitida. */
+export function rotuloAbrirVersao(situacao: SituacaoVigente, numero: string) {
+  const nome = situacao === "enviada" ? "emitida" : situacao;
+  return `Abrir versão ${nome} (${numero})`;
+}

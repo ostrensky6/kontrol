@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { faseDoOrcamento, nomeDaFase, resumirFases, valorDoOrcamento, type LinhaFase } from "./fase-orcamento";
+import { faseDoOrcamento, grupoDoModulo, nomeDaFase, resumirFases, valorDoOrcamento, type LinhaFase } from "./fase-orcamento";
 
 const modulo = (status: string, grupo: LinhaFase["grupo"], total = 0): LinhaFase => ({ origem: "laboratorio", status, grupo, total, criadoEm: "2026-09-01" });
 const versao = (status: string, total: number, criadoEm = "2026-09-10"): LinhaFase => ({ origem: "final", status, grupo: "emitidos", total, criadoEm });
@@ -69,5 +69,26 @@ describe("nomeDaFase (selo do orçamento aberto)", () => {
     expect(nomeDaFase({ statusDemanda: "orcada", versoes: [{ status: "enviado", valido_ate: "2999-01-01" }], emRevisao: true })).toBe("Emitida");
     expect(nomeDaFase({ statusDemanda: "orcada", versoes: [{ status: "enviado", valido_ate: "2020-01-01" }], emRevisao: false })).toBe("Emitida");
     expect(nomeDaFase({ statusDemanda: null, versoes: [{ status: "aprovado" }], emRevisao: false })).toBe("Aprovada");
+  });
+});
+
+// O Início conta as fases sem ler os valores: a regra do grupo é a mesma da lista.
+describe("grupo do módulo de custo só pela situação", () => {
+  it("laboratório: revisão concluída ou marcada como revisada fica em revisão", () => {
+    expect(grupoDoModulo("laboratorio", "enviado", "revisado")).toBe("revisao");
+    expect(grupoDoModulo("laboratorio", "rascunho", "revisado")).toBe("revisao");
+    expect(grupoDoModulo("laboratorio", "rascunho", "preenchido")).toBe("em_elaboracao");
+    expect(grupoDoModulo("laboratorio", "rascunho", null)).toBe("em_elaboracao");
+  });
+
+  it("projeto: só a revisão concluída fica em revisão", () => {
+    expect(grupoDoModulo("projeto", "enviado")).toBe("revisao");
+    expect(grupoDoModulo("projeto", "rascunho")).toBe("em_elaboracao");
+  });
+
+  it("aprovado, recusado e cancelado são decididos", () => {
+    expect(grupoDoModulo("laboratorio", "aprovado", "revisado")).toBe("decididos");
+    expect(grupoDoModulo("projeto", "recusado")).toBe("decididos");
+    expect(grupoDoModulo("projeto", "cancelado")).toBe("decididos");
   });
 });

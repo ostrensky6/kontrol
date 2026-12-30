@@ -19,7 +19,7 @@ import { formatCurrency as brl, formatDate, formatDateTime } from "@/lib/formatt
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 import { MODALIDADES_SELECIONAVEIS } from "@/lib/orcamento/demanda-detalhe";
-import { dadosDaVersao, repartirPreco, versaoAtendeFiltros } from "@/lib/orcamento/historico-filtro";
+import { dadosDaVersao, OPCOES_STATUS_HISTORICO, repartirPreco, versaoAtendeFiltros } from "@/lib/orcamento/historico-filtro";
 import { nomeModalidade } from "@/lib/orcamento/orcamento-economico";
 import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { hojeCalendario, rotuloStatusVersaoFinal, statusEfetivoVersaoFinal } from "@/lib/orcamento/rotulos-status";
@@ -107,20 +107,6 @@ type VersaoFinal = {
 };
 
 type VersaoComAnterior = VersaoFinal & { anterior: VersaoFinal | null };
-
-const statusOptions = [
-  ["", "Todos"],
-  ["emitido", "Emitido"],
-  ["enviado", "Enviado"],
-  ["alterado_reenviado", "Alterado e reenviado"],
-  ["aprovado", "Aprovado"],
-  ["rejeitado", "Rejeitado"],
-  ["recusado", "Recusado"],
-  ["vencido", "Vencido"],
-  ["substituido", "Substituído"],
-  ["cancelado", "Cancelado"],
-  ["convertido_projeto", "Convertido em projeto"],
-] as const;
 
 export default async function HistoricoOrcamentosPage({
   searchParams,
@@ -231,8 +217,8 @@ export default async function HistoricoOrcamentosPage({
           </div>
           <label htmlFor="historico-status" className="sr-only">Situação</label>
           <select id="historico-status" name="status" defaultValue={filtros.status ?? ""} className={`${campoCls} w-full sm:w-48`}>
-            {statusOptions.map(([value, label]) => (
-              <option key={value || "todos"} value={value}>{value ? label : "Todas as situações"}</option>
+            {OPCOES_STATUS_HISTORICO.map(([value, label]) => (
+              <option key={value || "todos"} value={value}>{label}</option>
             ))}
           </select>
           <label htmlFor="historico-cliente" className="sr-only">Cliente</label>

@@ -936,6 +936,8 @@ const baseStore = (): Store => {
         cliente_id: 1,
         cliente_nome: "Cliente Demo",
         modalidade: "projeto_analises_custos",
+        // a empresa emissora é exigida para emitir (rodada de 30/12)
+        instituicao: "GIA / UFPR",
         projeto_id: 1,
         descricao: "Demanda de demonstração para a etapa de parâmetros.",
         escopo_preliminar: "Escopo demonstrativo com laboratório e projeto.",
@@ -1076,6 +1078,7 @@ const baseStore = (): Store => {
       cliente_id: 1,
       cliente_nome: "Cliente Demo",
       modalidade: "projeto",
+      instituicao: "GIA / UFPR",
       projeto_id: 1,
       descricao: "Proposta de demonstração para o editor de custos de projeto.",
       escopo_preliminar: "Campanha de campo com equipe e viagens.",

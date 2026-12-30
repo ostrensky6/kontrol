@@ -7,6 +7,7 @@ describe("avaliarCompletudeDemanda", () => {
       titulo: "Analises de agua",
       cliente_nome: "Cliente",
       modalidade: "analises",
+      instituicao: "ATGC",
       escopo_preliminar: "10 amostras",
       matriz_amostra: "Água",
       quantidade_amostras_estimada: 10,
@@ -24,6 +25,7 @@ describe("avaliarCompletudeDemanda", () => {
       titulo: "Projeto ambiental",
       cliente_nome: "Cliente",
       modalidade: "projeto",
+      instituicao: "GIA / UFPR",
       descricao: "Escopo inicial",
     });
 
@@ -35,10 +37,11 @@ describe("avaliarCompletudeDemanda", () => {
       titulo: "Projeto ambiental",
       cliente_nome: "Cliente",
       modalidade: "projeto",
+      instituicao: "ATGC",
     });
 
     expect(resultado.completa).toBe(false);
-    expect(resultado.faltante).toBe(25);
+    expect(resultado.faltante).toBe(20);
     expect(resultado.pendencias).toEqual(["descrever o escopo ou a descrição"]);
   });
 
@@ -48,9 +51,10 @@ describe("avaliarCompletudeDemanda", () => {
     });
 
     expect(resultado.completa).toBe(false);
-    expect(resultado.faltante).toBe(83);
+    expect(resultado.faltante).toBe(86);
     expect(resultado.pendencias).toEqual([
       "informar o título",
+      "escolher a empresa emissora",
       "informar o cliente (cadastrado ou pelo nome)",
       "descrever o escopo ou a descrição",
       "informar matriz ou tipo de amostra",
@@ -63,6 +67,7 @@ describe("avaliarCompletudeDemanda", () => {
       titulo: "Análises",
       cliente_nome: "Cliente",
       modalidade: "analises",
+      instituicao: "ATGC",
       escopo_preliminar: "Escopo",
     });
 
@@ -71,5 +76,32 @@ describe("avaliarCompletudeDemanda", () => {
       "informar matriz ou tipo de amostra",
       "informar quantidade estimada de amostras",
     ]);
+  });
+
+  // Auditoria de 30/12: em branco, a proposta saía como GIA / UFPR sem ninguém escolher.
+  it("sem empresa emissora escolhida, o orçamento não está pronto para emitir", () => {
+    const resultado = avaliarCompletudeDemanda({
+      titulo: "Analises de agua",
+      cliente_nome: "Cliente",
+      modalidade: "analises",
+      escopo_preliminar: "10 amostras",
+      matriz_amostra: "Água",
+      quantidade_amostras_estimada: 10,
+    });
+
+    expect(resultado.completa).toBe(false);
+    expect(resultado.pendencias).toEqual(["escolher a empresa emissora"]);
+  });
+
+  it("texto antigo que não é GIA / UFPR nem ATGC não vale como empresa emissora", () => {
+    const resultado = avaliarCompletudeDemanda({
+      titulo: "Projeto ambiental",
+      cliente_nome: "Cliente",
+      modalidade: "projeto",
+      instituicao: "Laboratório",
+      descricao: "Escopo inicial",
+    });
+
+    expect(resultado.pendencias).toEqual(["escolher a empresa emissora"]);
   });
 });

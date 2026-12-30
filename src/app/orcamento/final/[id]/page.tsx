@@ -5,6 +5,7 @@ import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { HelpTip } from "@/components/common/HelpTip";
 import { SubmitButton } from "@/components/common/SubmitButton";
 import { CancelarComMotivo } from "@/components/orcamento/CancelarComMotivo";
+import { ClassificarVersao } from "@/components/orcamento/ClassificarVersao";
 import { DocumentoProposta } from "@/components/orcamento/documento/DocumentoProposta";
 import { ExportOrcamentoFinalButtons } from "@/components/orcamento/ExportOrcamentoFinalButtons";
 import { FormEstado } from "@/components/orcamento/FormEstado";
@@ -43,7 +44,7 @@ import {
 } from "@/lib/orcamento/rotulos-status";
 import { ehTipoResposta } from "@/lib/orcamento/resposta-cliente";
 import { textosDaVersao } from "@/lib/orcamento/textos-proposta";
-import { STATUS_APROVADOS, STATUS_VIVOS, estaVencida } from "@/lib/orcamento/transicoes-versao";
+import { STATUS_APROVADOS, STATUS_VIVOS, classificacoesPermitidas, estaVencida } from "@/lib/orcamento/transicoes-versao";
 import { entradaDoSnapshot, mascararPessoalVisao, montarFundos, montarVisaoInterna } from "@/lib/orcamento/visao-interna";
 import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
@@ -197,6 +198,10 @@ export default async function OrcamentoFinalPage({
         ? "Criar ou revogar o link exige a permissão “Orçamentos: Emitir proposta”."
         : null;
   const linkAtivo = links.find((l) => !l.revogado && !l.aprovado_em);
+  // O retorno do cliente se registra aqui mesmo, com as mesmas regras do Histórico (auditoria de 30/12).
+  const retornosPossiveis = podeClassificar
+    ? classificacoesPermitidas({ status: versao.status, valido_ate: versao.valido_ate, hoje, outraAprovada: Boolean(outraAprovada) })
+    : [];
 
   const snapshot = lerSnapshot(versao.snapshot);
   const demanda = snapshot.demanda ?? demandaAtual;
@@ -423,6 +428,12 @@ export default async function OrcamentoFinalPage({
               ehTipoResposta(r.tipo) ? [{ id: r.id, tipo: r.tipo, nome: r.nome, mensagem: r.mensagem, em: r.respondido_em }] : [],
             )}
           />
+
+          {retornosPossiveis.length > 0 && (
+            <div className="mt-2 max-w-xs">
+              <ClassificarVersao recolhido versaoId={versao.id} numero={versao.numero} action={classificarVersaoFinal} opcoes={retornosPossiveis} />
+            </div>
+          )}
 
           <nav aria-label="Modo de exibição" className="mt-3 flex gap-1 border-b border-border">
             {[

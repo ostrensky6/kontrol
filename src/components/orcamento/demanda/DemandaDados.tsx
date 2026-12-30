@@ -74,7 +74,7 @@ export function DemandaDados({
               <EscolhaModalidade id="d-modalidade" name="modalidade" empilhado={false} colunas={2} opcoes={opcoesModalidade} valorInicial={demanda.modalidade ?? "analises"} className="col-span-6" />
               <EscolhaPrioridade id="d-prioridade" name="prioridade" valorInicial={demanda.prioridade ?? "normal"} className="col-span-6" />
               <div className="col-span-3">
-                <label htmlFor="orcamento-instituicao" className={lbl}>Empresa emissora</label>
+                <label htmlFor="orcamento-instituicao" className={lbl}>Empresa emissora {obrigatorio}</label>
                 <select {...hydrationSafe} id="orcamento-instituicao" name="instituicao" defaultValue={opcaoInstituicao(demanda.instituicao)} className={campo}>
                   <option value="">Escolha…</option>
                   {OPCOES_INSTITUICAO.map((opcao) => <option key={opcao.valor} value={opcao.valor}>{opcao.rotulo}</option>)}

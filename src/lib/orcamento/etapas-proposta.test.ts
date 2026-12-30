@@ -109,6 +109,18 @@ describe("montarEtapasProposta — modelo único", () => {
     expect(etapa("projeto_com_analises", "projeto")).toMatchObject({ aplicavel: true });
   });
 
+  // Auditoria de 30/12: depois de emitir, a etapa continuava dizendo "Pronto".
+  it("com proposta valendo, a etapa final diz a situação dela", () => {
+    const pronta = { parametrosLiberados: true, orcamentoFinalPronto: true };
+    expect(etapa("analises", "final", pronta)).toMatchObject({ status: "Pronto", estado: "pendente" });
+    expect(etapa("analises", "final", { ...pronta, situacaoProposta: "enviada" })).toMatchObject({ status: "Enviada ao cliente", estado: "concluido" });
+    expect(etapa("analises", "final", { ...pronta, situacaoProposta: "aprovada" })).toMatchObject({ status: "Aprovada", estado: "concluido" });
+    // vencida ou recusada pede nova versão: a etapa continua por fazer
+    expect(etapa("analises", "final", { ...pronta, situacaoProposta: "vencida" })).toMatchObject({ status: "Vencida", estado: "pendente" });
+    // e vale mesmo com algo mudado depois da emissão
+    expect(etapa("analises", "final", { situacaoProposta: "emitida" })).toMatchObject({ status: "Emitida" });
+  });
+
   it("parâmetros e final ficam bloqueados até liberação", () => {
     expect(etapa("projeto_com_analises", "parametros")).toMatchObject({ estado: "bloqueado", status: "Bloqueado" });
     expect(etapa("projeto_com_analises", "final")).toMatchObject({ estado: "bloqueado", status: "Bloqueado" });

@@ -24,6 +24,44 @@ const VIVA = ["emitido", "enviado", "alterado_reenviado"];
 const APROVADA = ["aprovado", "convertido_projeto"];
 const RECUSADA = ["recusado", "rejeitado"];
 
+/** Etapa dos custos de laboratório, pela situação gravada e pela operacional. */
+export function etapaLaboratorio(status: string, statusOperacional: string) {
+  if (status === "cancelado") return "Cancelado";
+  if (["aprovado", "recusado"].includes(status)) return "Decidido";
+  if (["enviado"].includes(status) || statusOperacional === "revisado") return "Pronto para revisão";
+  if (statusOperacional === "preenchido") return "Custos preenchidos";
+  return "Custos pendentes";
+}
+
+/** Etapa dos custos de projeto, pela situação gravada e por ter ou não itens. */
+export function etapaProjeto(status: string, quantidadeItens: number) {
+  if (status === "cancelado") return "Cancelado";
+  if (["aprovado", "recusado"].includes(status)) return "Decidido";
+  if (status === "enviado") return "Pronto para revisão";
+  if (quantidadeItens > 0) return "Custos preenchidos";
+  return "Custos pendentes";
+}
+
+export function grupoDocumento(status: string, etapaAtual: string): LinhaFase["grupo"] {
+  if (["aprovado", "recusado", "cancelado"].includes(status)) return "decididos";
+  if (status === "enviado" || etapaAtual === "Pronto para revisão") return "revisao";
+  return "em_elaboracao";
+}
+
+/**
+ * Grupo do módulo de custo só pela situação, sem ler itens nem valores: a mesma
+ * regra da lista de Orçamentos, para quem só conta fases (o funil do Início).
+ */
+export function grupoDoModulo(
+  origem: "laboratorio" | "projeto",
+  status: string,
+  statusOperacional?: string | null,
+): LinhaFase["grupo"] {
+  // ter ou não itens só separa "preenchido" de "pendente", que caem no mesmo grupo
+  const etapa = origem === "laboratorio" ? etapaLaboratorio(status, statusOperacional ?? "pendente") : etapaProjeto(status, 0);
+  return grupoDocumento(status, etapa);
+}
+
 export function faseDoOrcamento(statusDemanda: string | null | undefined, linhas: LinhaFase[]): FaseOrcamento {
   if (statusDemanda === "cancelada") return "cancelada";
   const versoes = linhas.filter((l) => l.origem === "final");

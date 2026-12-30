@@ -24,6 +24,10 @@ describe("status da versão final", () => {
     expect(rotuloStatusVersaoFinal("alterado_reenviado")).toBe("Alterada e reenviada");
     expect(rotuloStatusVersaoFinal("desconhecido")).toBe("desconhecido");
     expect(rotuloStatusModulo("rascunho")).toBe("Rascunho");
+    // nos custos, "enviado" no banco quer dizer revisão concluída: a tela diz "Revisado",
+    // como a aba e o selo da etapa (auditoria de 30/12). "Enviada" fica para a proposta.
+    expect(rotuloStatusModulo("enviado")).toBe("Revisado");
+    expect(rotuloStatusVersaoFinal("enviado")).toBe("Enviada");
     expect(rotuloStatusOrcamento("em_analise")).toBe("Em análise");
     expect(rotuloStatusOrcamento(null)).toBe("—");
     // 02:00 UTC ainda é o dia anterior em São Paulo (UTC−3).
