@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { rotuloAbrirVersao, versaoVigente } from "./versao-vigente";
+import { aprovadaQueSeguraEmissao, rotuloAbrirVersao, versaoVigente } from "./versao-vigente";
 
 const HOJE = "2026-12-30";
 const v = (numero: string, status: string, valido_ate: string | null = "2027-01-29") => ({ numero, status, valido_ate });
@@ -62,6 +62,34 @@ describe("versão que vale hoje para o orçamento", () => {
   it("cancelada ou substituída por último: nenhuma proposta vale", () => {
     expect(versaoVigente([v("110/2026", "cancelado")], HOJE)).toBeNull();
     expect(versaoVigente([v("110/2026-v2", "cancelado"), v("110/2026", "vencido", "2026-11-01")], HOJE)).toBeNull();
+  });
+});
+
+// Rodada 3 de 30/12: com a proposta aprovada, a tela ainda oferecia "Emitir versão final" e
+// só o banco recusava, depois do clique. A regra é a da emissão no banco (0126 e 0139).
+describe("proposta aprovada segura a emissão de outra versão", () => {
+  const aprovada = { id: 7, ...v("107/2026", "aprovado"), versao: 1 };
+
+  it("sem proposta aprovada, nada segura a emissão", () => {
+    expect(aprovadaQueSeguraEmissao([], null)).toBeNull();
+    expect(aprovadaQueSeguraEmissao([{ id: 1, ...v("106/2026", "enviado"), versao: 1 }], null)).toBeNull();
+    expect(aprovadaQueSeguraEmissao([{ id: 2, ...v("106/2026", "cancelado"), versao: 1 }], null)).toBeNull();
+  });
+
+  it("aprovada, ou já virada em projeto, sem reformulação aberta: segura", () => {
+    expect(aprovadaQueSeguraEmissao([aprovada], null)).toMatchObject({ id: 7, numero: "107/2026" });
+    expect(aprovadaQueSeguraEmissao([{ ...aprovada, status: "convertido_projeto" }], null)).toMatchObject({ id: 7 });
+  });
+
+  it("a reformulação aberta dessa mesma proposta libera a emissão", () => {
+    expect(aprovadaQueSeguraEmissao([aprovada], 7)).toBeNull();
+  });
+
+  it("reformulação de outra versão não libera; com duas aprovadas vale a de maior versão", () => {
+    expect(aprovadaQueSeguraEmissao([aprovada], 3)).toMatchObject({ id: 7 });
+    const nova = { id: 9, ...v("107/2026-v2", "aprovado"), versao: 2 };
+    expect(aprovadaQueSeguraEmissao([aprovada, nova], 7)).toMatchObject({ id: 9 });
+    expect(aprovadaQueSeguraEmissao([nova, aprovada], 9)).toBeNull();
   });
 });
 

@@ -55,14 +55,6 @@ export function resolverIdentidadeInstitucional(valor?: string | null) {
   return null;
 }
 
-export function exigirIdentidadeInstitucional(valor?: string | null) {
-  const identidade = resolverIdentidadeInstitucional(valor);
-  if (!identidade) {
-    throw new Error("Identidade institucional ausente ou inválida para emissão final. Informe GIA / UFPR ou ATGC na demanda.");
-  }
-  return identidade;
-}
-
 /**
  * Versão que nunca lança, para telas e exportações de versões já emitidas:
  * sem instituição reconhecida, usa GIA / UFPR e devolve um aviso para exibir.

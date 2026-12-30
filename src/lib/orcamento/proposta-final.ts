@@ -27,7 +27,7 @@ export type StatusPropostaFinal =
   | "cancelada";
 
 export const LABEL_STATUS_FINAL: Record<StatusPropostaFinal, string> = {
-  bloqueada: "Bloqueada",
+  bloqueada: "Com pendências",
   em_composicao: "Em composição",
   aguardando_revisao: "Aguardando revisão",
   pronta_para_emitir: "Pronta para emitir",

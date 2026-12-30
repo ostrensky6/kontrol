@@ -191,20 +191,6 @@ export async function atualizarCatalogoAnalise(formData: FormData): Promise<Esta
   }, "Cadastro da análise salvo.");
 }
 
-export async function inativarAnalise(formData: FormData) {
-  const codigo = txtReq(formData, "codigo");
-  if (!codigo) return;
-  const supabase = await createClient();
-  garantirEscrita(
-    await supabase
-      .from("analises")
-      .update({ ativo: false, ofertavel: false })
-      .eq("codigo", codigo)
-      .select("codigo"),
-  );
-  revalidarReceita(codigo);
-}
-
 // =====================================================================
 // Etapas
 // =====================================================================

@@ -194,3 +194,91 @@ test("rodada 2: cada sugestão de reposição em Compras leva à ficha do insumo
   await primeira.click();
   await expect(page).toHaveURL(/\/estoque\/insumos\/\d+$/);
 });
+
+// Rodada 3: o caminho mais comum de uma proposta não tinha teste de tela (o cliente aprova
+// pelo link), e com a proposta aprovada a tela ainda oferecia emitir outra, que o banco recusa.
+test("rodada 3: o cliente aprova pelo link a proposta enviada por e-mail, e a emissão espera a reformulação ou o cancelamento", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const { numero, abrir } = await emitirVersao(page);
+  await abrir.click();
+  await expect(page).toHaveURL(/\/orcamento\/final\/\d+$/);
+  const proposta = new URL(page.url()).pathname;
+
+  // a mensagem pronta conta que o ajuste também se pede pelo link
+  await page.getByRole("button", { name: "Enviar por e-mail" }).click();
+  const dialogo = page.getByRole("dialog", { name: `Enviar a proposta ${numero}` });
+  await expect(dialogo).toContainText("O cliente recebe o link para ler, aprovar ou pedir um ajuste.");
+  await expect(dialogo.getByLabel("Mensagem")).toHaveValue(/peça pelo mesmo link ou responda a esta mensagem/);
+  await dialogo.getByLabel("E-mail do cliente").fill("cliente@example.invalid");
+  await dialogo.getByRole("button", { name: "Enviar ao cliente" }).click();
+  await expect(page.getByText(`Proposta ${numero} enviada a cliente@example.invalid.`)).toBeVisible();
+
+  // o endereço enviado não fica guardado: o roteiro abre outro link da mesma versão
+  await page.getByText("Link de aprovação do cliente:").click();
+  await page.getByRole("button", { name: "Criar link de aprovação" }).click();
+  const endereco = await page.getByLabel("Endereço do link de aprovação").inputValue();
+
+  const visitante = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const cliente = await visitante.newPage();
+  await cliente.goto(new URL(endereco).pathname);
+  const resposta = cliente.getByRole("region", { name: "Resposta à proposta" });
+  await resposta.getByLabel("Seu nome (para registro da aprovação)").fill("Maria Cliente");
+  await resposta.getByRole("button", { name: "Aprovar proposta" }).click();
+  await expect(resposta.getByText(/^✓ Proposta aprovada por Maria Cliente em /)).toBeVisible();
+  await expect(resposta.getByRole("button", { name: "Aprovar proposta" })).toHaveCount(0);
+  await visitante.close();
+
+  // a equipe vê a aprovação na proposta e no orçamento
+  await page.goto(proposta);
+  await expect(page.getByRole("main").getByText("Aprovada", { exact: true }).first()).toBeVisible();
+  await page.goto("/orcamento/demandas/1?etapa=final");
+  await expect(abaProposta(page)).toContainText("Aprovada");
+  await expect(page.getByRole("link", { name: `Abrir versão aprovada (${numero})` })).toHaveAttribute("href", proposta);
+
+  // aprovada, não se emite outra por cima: a tela diz os dois caminhos em vez de deixar o banco recusar
+  const final = page.locator("#final");
+  await expect(final.getByRole("button", { name: "Emitir versão final" })).toHaveCount(0);
+  const aviso = final.getByRole("note").filter({ hasText: `A proposta ${numero} está aprovada` });
+  await expect(aviso).toContainText("Para mudar o que foi combinado");
+  await expect(aviso.getByRole("link", { name: "reformule pelos custos de projeto" })).toHaveAttribute("href", "/orcamento/demandas/1?etapa=projeto");
+  await expect(aviso.getByRole("link", { name: "cancele a aprovação" })).toHaveAttribute("href", proposta);
+  await expect(final).not.toContainText("Emissão bloqueada");
+
+  // cancelada a aprovação, o orçamento volta a poder emitir
+  await aviso.getByRole("link", { name: "cancele a aprovação" }).click();
+  await expect(page).toHaveURL(new RegExp(`${proposta}$`));
+  await page.getByRole("button", { name: "Cancelar proposta" }).click();
+  const cancelar = page.getByRole("dialog", { name: "Cancelar esta proposta?" });
+  await cancelar.getByLabel("Motivo do cancelamento").fill("Roteiro de teste da rodada 3");
+  await cancelar.getByRole("button", { name: "Cancelar proposta" }).click();
+  await expect(page.getByRole("main").getByText("Cancelada", { exact: true }).first()).toBeVisible();
+  await page.goto("/orcamento/demandas/1?etapa=final");
+  await expect(final.getByRole("button", { name: "Emitir versão final" })).toBeEnabled();
+  await expect(final.getByRole("note").filter({ hasText: "está aprovada" })).toHaveCount(0);
+});
+
+test.describe("rodada 3 no celular", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("Privilégios: uma função por vez, sem nada escondido à direita", async ({ page }) => {
+    await page.goto("/governanca/privilegios");
+    const funcao = page.getByLabel("Função mostrada");
+    await expect(funcao).toBeVisible();
+    const caixa = page.locator("form table").first().locator("xpath=..");
+    const sobraParaOLado = () => caixa.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(await sobraParaOLado()).toBeLessThanOrEqual(1);
+    await expect(page.getByRole("columnheader", { name: "Solicitante", exact: true })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Supervisor", exact: true })).toBeHidden();
+
+    await funcao.selectOption({ label: "Supervisor" });
+    await expect(page.getByRole("columnheader", { name: "Supervisor", exact: true })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Solicitante", exact: true })).toBeHidden();
+    expect(await sobraParaOLado()).toBeLessThanOrEqual(1);
+    // trocar a função mostrada não é uma alteração de privilégio
+    await expect(page.getByText("Alterações não salvas")).toBeHidden();
+
+    // mexer numa caixinha é; nada é salvo aqui, para não mudar os privilégios dos outros testes
+    await page.getByRole("checkbox", { name: /^Supervisor: / }).first().click();
+    await expect(page.getByText("Alterações não salvas")).toBeVisible();
+  });
+});

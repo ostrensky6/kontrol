@@ -43,6 +43,22 @@ export function versaoVigente<T extends { status: string; valido_ate?: string | 
   return maisNova && situacao ? { versao: maisNova, situacao } : null;
 }
 
+/**
+ * A proposta aprovada que segura a emissão de outra versão. É a regra do banco
+ * (0126 e 0139): com uma aprovada, só se emite de novo na reformulação aberta
+ * dela, ao reabrir os custos de projeto. Sem isso, é preciso cancelar a aprovação.
+ */
+export function aprovadaQueSeguraEmissao<T extends { id: number; status: string; versao?: number | null }>(
+  versoes: readonly T[],
+  reformulacaoDeId: number | null | undefined,
+): T | null {
+  const aprovada = versoes
+    .filter((versao) => versao.status === "aprovado" || versao.status === "convertido_projeto")
+    .sort((a, b) => Number(b.versao ?? 0) - Number(a.versao ?? 0))[0];
+  if (!aprovada || aprovada.id === reformulacaoDeId) return null;
+  return aprovada;
+}
+
 /** Texto do botão que abre a versão: emitida e enviada são a mesma versão emitida. */
 export function rotuloAbrirVersao(situacao: SituacaoVigente, numero: string) {
   const nome = situacao === "enviada" ? "emitida" : situacao;

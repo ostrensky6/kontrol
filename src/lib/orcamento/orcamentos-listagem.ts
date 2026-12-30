@@ -4,7 +4,27 @@ import { createClient } from "@/lib/supabase/server";
 import type { Leitura } from "@/lib/supabase/leitura";
 import { etapaLaboratorio, etapaProjeto, grupoDocumento } from "@/lib/orcamento/fase-orcamento";
 import { hojeCalendario, statusEfetivoVersaoFinal } from "@/lib/orcamento/rotulos-status";
-import type { OrcamentoRow } from "@/components/orcamento/OrcamentosTable";
+
+/** Uma linha de orçamento (custos de laboratório, custos do projeto ou proposta emitida). */
+export type OrcamentoRow = {
+  key: string;
+  href: string;
+  titulo: string;
+  cliente: string;
+  projeto: string;
+  data: string;
+  tipo: string;
+  tipoLabel: string;
+  analises: number;
+  custosProjeto: number;
+  total: number;
+  status: string;
+  statusLabel: string;
+  etapaAtual?: string;
+  responsavel?: string;
+  atualizadoEm?: string;
+  proximaAcao?: string;
+};
 
 const STATUS: Record<string, string> = {
   rascunho: "Rascunho",

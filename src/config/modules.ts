@@ -2,7 +2,7 @@ import type { Accent, NavGroup, NavIcon, NavLink } from "@/components/layout/Sid
 import { getCadastrosOrdenados } from "@/lib/cadastros/config";
 import { GRUPOS_CADASTROS, rotaDoGrupo } from "@/lib/cadastros/grupos";
 import { acessoDaRota } from "@/config/acesso-modulos";
-import { nivelPapel, papelAlcanca, type PapelUsuario } from "@/lib/auth/permissions";
+import { papelAlcanca, type PapelUsuario } from "@/lib/auth/permissions";
 
 export type Role = PapelUsuario;
 export type NavigationProfile = {
@@ -42,10 +42,6 @@ export type AppModule = {
   activePaths: string[];
   children: ModuleChild[];
 };
-
-export function nivelDoPapel(papel?: string | null) {
-  return nivelPapel(papel);
-}
 
 export function permiteMinRole(perfil: NavigationProfile, minRole?: Role) {
   if (!minRole) return true;
@@ -466,10 +462,6 @@ export function getModulesForProfile(perfil: NavigationProfile) {
     ...module,
     children: filtrarChildrenPorPerfil(module.children, perfil),
   })).filter((module) => permiteMinRole(perfil, module.minRole) && module.children.length > 0);
-}
-
-export function getModuleForProfile(moduleId: AppModuleId, perfil: NavigationProfile) {
-  return getModulesForProfile(perfil).find((module) => module.id === moduleId) ?? null;
 }
 
 /**

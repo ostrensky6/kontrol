@@ -52,6 +52,10 @@ type Props = {
   pendencias: PendenciaEmissao[];
   demanda: DemandaDetalhe;
   versaoReformulada: VersaoFinalResumo | null;
+  /** proposta aprovada sem reformulação aberta: o banco não emite outra por cima dela */
+  aprovadaSegurando: VersaoFinalResumo | null;
+  /** o orçamento tem custos de projeto, que é por onde a aprovada se reformula */
+  temProjeto: boolean;
   erroEmissao: string | undefined;
   composicaoFinal: ComposicaoReconciliada;
   custosZero: ItemCustoZero[];
@@ -87,6 +91,8 @@ export function DemandaPropostaFinal({
   pendencias,
   demanda,
   versaoReformulada,
+  aprovadaSegurando,
+  temProjeto,
   erroEmissao,
   composicaoFinal,
   custosZero,
@@ -137,7 +143,7 @@ export function DemandaPropostaFinal({
                 {rotuloAbrirVersao(vigente.situacao, vigente.versao.numero)}
               </Link>
             )}
-            {!autorizadoEmitir ? (
+            {aprovadaSegurando ? null : !autorizadoEmitir ? (
               <p className="text-xs text-muted-foreground">
                 A emissão é feita por coordenador ou superior, ou por quem tem a permissão “Orçamentos: Emitir proposta”.
               </p>
@@ -175,7 +181,24 @@ export function DemandaPropostaFinal({
             {versaoReformulada.numero}, que fica no histórico.
           </p>
         )}
-        {!podeEmitir && (
+        {aprovadaSegurando && (
+          <p role="note" className="mt-2 rounded-md bg-muted px-3 py-1.5 text-xs">
+            A proposta {aprovadaSegurando.numero} está aprovada e é a que vale. Para mudar o que foi combinado,{" "}
+            {temProjeto && (
+              <>
+                <Link href={`/orcamento/demandas/${demandaId}?etapa=projeto`} className="font-medium underline">
+                  reformule pelos custos de projeto
+                </Link>{" "}
+                ou{" "}
+              </>
+            )}
+            <Link href={`/orcamento/final/${aprovadaSegurando.id}`} className="font-medium underline">
+              cancele a aprovação
+            </Link>
+            {temProjeto ? "." : " e emita de novo."}
+          </p>
+        )}
+        {!podeEmitir && !aprovadaSegurando && (
           <p className="mt-2 text-right text-xs text-warning-strong">
             Emissão bloqueada:{" "}
             {quantos(Math.max(pendencias.length, 1), "pendência")}{" "}

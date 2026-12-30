@@ -29,7 +29,7 @@ import {
   type EtapaId,
 } from "@/lib/orcamento/etapas-proposta";
 import { nomeDaFase } from "@/lib/orcamento/fase-orcamento";
-import { versaoVigente } from "@/lib/orcamento/versao-vigente";
+import { aprovadaQueSeguraEmissao, versaoVigente } from "@/lib/orcamento/versao-vigente";
 import { NavegacaoEtapas } from "@/components/orcamento/NavegacaoEtapas";
 import {
   detectarCustosZero,
@@ -464,6 +464,8 @@ export default async function DemandaDetalhe({
           pendencias={pendencias}
           demanda={demanda}
           versaoReformulada={versaoReformulada}
+          aprovadaSegurando={aprovadaQueSeguraEmissao(versoesFinais ?? [], reformulacaoDeId)}
+          temProjeto={exigeProjeto}
           erroEmissao={erroEmissao}
           composicaoFinal={composicaoFinal}
           custosZero={custosZero}

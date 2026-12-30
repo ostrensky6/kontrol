@@ -79,9 +79,3 @@ export function resolverIdentificadorInterno(
     entidadeId: Number(match[2]),
   };
 }
-
-export function formatoIdentificadorInterno(
-  codigo: string,
-): "kontrol_interno" | null {
-  return resolverIdentificadorInterno(codigo) ? "kontrol_interno" : null;
-}

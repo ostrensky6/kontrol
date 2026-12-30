@@ -1,14 +1,12 @@
 "use server";
 
 import { unidadeDoLote } from "@/lib/inventario/contagem";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { usuarioAtual } from "@/lib/auth/roles";
 import { mensagemDoBanco } from "@/lib/erros";
 import { garantirLeitura } from "@/lib/supabase/conferir-leitura";
 import { createClientUntyped } from "@/lib/supabase/server";
 import {
-  destinoScanner,
   entidadeScannerParaTipo,
   entidadeTipoRotaCurta,
   parseRotaCurtaKontrol,
@@ -19,11 +17,6 @@ import {
   resolverIdentificadorInterno,
 } from "@/lib/scanner/identificadores";
 import { buscarIdentificadorAtivo } from "@/lib/scanner/vinculos-codigo";
-import type { FormState } from "./cadastros";
-
-function texto(formData: FormData, chave: string) {
-  return String(formData.get(chave) ?? "").trim();
-}
 
 const TABELAS_ENTIDADE: Record<EntidadeScanner, string> = {
   lote: "lotes_estoque",
@@ -596,46 +589,4 @@ export async function resolverCodigoPlanejamento(
     ...detalhe,
     message: "Lote identificado. Confira se corresponde ao insumo esperado antes de registrar.",
   };
-}
-
-export async function resolverCodigoEscaneado(
-  _prev: FormState,
-  formData: FormData,
-): Promise<FormState> {
-  const parsed = resolverSchema.safeParse({
-    codigo: texto(formData, "codigo") || texto(formData, "valor_lido"),
-  });
-  if (!parsed.success) {
-    return { ok: false, message: parsed.error.issues[0]?.message ?? "Código inválido." };
-  }
-
-  const { codigo } = parsed.data;
-  const { valor: resolvido, aviso } = await tentarLer(() => resolverCodigo(codigo));
-  if (aviso !== null) return { ok: false, message: aviso };
-  if (!resolvido) {
-    await registrarEventoScan({
-      codigo,
-      resultado: "nao_encontrado",
-      contexto: { origem: "resolver_codigo" },
-    });
-    redirect(`/scanner/desconhecido?codigo=${encodeURIComponent(codigo)}`);
-  }
-
-  const { valor: existe, aviso: semCadastro } = await tentarLer(() =>
-    entidadeEscaneavelExiste(resolvido.tipo, resolvido.id),
-  );
-  if (semCadastro !== null) return { ok: false, message: semCadastro };
-  await registrarEventoScan({
-    codigo,
-    formato: resolvido.formato,
-    tipo: resolvido.tipo,
-    id: resolvido.id,
-    resultado: existe ? "encontrado" : "nao_encontrado",
-    contexto: { origem: "resolver_codigo" },
-  });
-
-  if (!existe) {
-    redirect(`/scanner/desconhecido?codigo=${encodeURIComponent(codigo)}`);
-  }
-  redirect(destinoScanner(resolvido.tipo, resolvido.id));
 }

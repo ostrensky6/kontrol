@@ -18,7 +18,7 @@ describe("mensagem que acompanha a proposta", () => {
       "Olá, Maria Souza.",
       "Segue a nossa proposta ORC-000012-v2, Monitoramento de peixes por eDNA. Você pode ler o documento completo e aprovar por este link, sem precisar de cadastro:",
       "https://kontrol.exemplo/aprovar/abc",
-      "A proposta vale até 28/01/2027. Se quiser ajustar alguma coisa, é só responder a esta mensagem.",
+      "A proposta vale até 28/01/2027. Se quiser ajustar alguma coisa, peça pelo mesmo link ou responda a esta mensagem.",
       "ATGC Genética Ambiental Ltda.",
     ].join("\n\n"));
   });

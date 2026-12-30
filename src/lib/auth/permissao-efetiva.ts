@@ -32,13 +32,6 @@ export function podeEditarAnalises() {
 /** Atalho: a caixinha manda (migration 0124). */
 export const pode = temPermissao;
 
-/** Lança erro legível quando falta a permissão (para ações chamadas por <form>). */
-export async function exigirPermissao(chave: PermissaoUsuario) {
-  if (await temPermissao(chave)) return;
-  const rotulo = PERMISSOES.find((item) => item.key === chave)?.label ?? chave;
-  throw new Error(`Sem permissão: peça ao administrador a permissão “${rotulo}” em Usuários.`);
-}
-
 /** Mensagem padrão das ações que devolvem { ok, message }. */
 export function semPermissao(chave: PermissaoUsuario) {
   const rotulo = PERMISSOES.find((item) => item.key === chave)?.label ?? chave;

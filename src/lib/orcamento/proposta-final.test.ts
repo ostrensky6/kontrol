@@ -149,5 +149,7 @@ describe("statusPropostaFinal — linguagem padronizada", () => {
       expect(LABEL_STATUS_FINAL[estado]).toBeTruthy();
     }
     expect(LABEL_STATUS_FINAL.enviada).toBe("Enviada ao cliente");
+    // rodada 3: o selo diz o mesmo que a aba da etapa, e a lista ao lado diz o que falta
+    expect(LABEL_STATUS_FINAL.bloqueada).toBe("Com pendências");
   });
 });
