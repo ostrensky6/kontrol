@@ -120,6 +120,8 @@ test("Parâmetros: a tabela de projeto mostra a versão e o impacto em reais, e 
   await page.goto("/orcamento/parametros");
   const tabela = page.getByRole("region", { name: "Impacto dos parâmetros de projeto" });
   const linhas = tabela.getByRole("row").filter({ has: page.getByRole("cell") });
+  // a página chega em partes: espera a tabela antes de contar as linhas
+  await expect(linhas.first()).toBeVisible();
   const quantas = await linhas.count();
   expect(quantas).toBeGreaterThan(0);
   for (let i = 0; i < quantas; i += 1) {

@@ -22,14 +22,18 @@ const SITUACAO_SO_NA_MAIS_NOVA: Record<string, SituacaoVigente> = {
  * aprovou. Sem nenhuma, a mais nova continua à vista se venceu ou foi recusada.
  * Cancelada ou substituída por último, nenhuma vale e o orçamento volta à emissão.
  *
- * `versoes` vem da mais nova para a mais antiga. A validade passada conta como
- * vencida mesmo antes de a rotina da noite gravar a situação.
+ * Com o número da versão em cada linha, a ordem de chegada não importa: vale a
+ * maior. Sem ele, `versoes` precisa vir da mais nova para a mais antiga. A
+ * validade passada conta como vencida mesmo antes de a rotina da noite gravar
+ * a situação.
  */
-export function versaoVigente<T extends { status: string; valido_ate?: string | null }>(
-  versoes: readonly T[],
+export function versaoVigente<T extends { status: string; valido_ate?: string | null; versao?: number | null }>(
+  lista: readonly T[],
   hoje?: string,
 ): { versao: T; situacao: SituacaoVigente } | null {
   const efetivo = (versao: T) => statusEfetivoVersaoFinal(versao, hoje);
+  const numerada = lista.every((versao) => typeof versao.versao === "number");
+  const versoes = numerada ? [...lista].sort((a, b) => Number(b.versao) - Number(a.versao)) : lista;
   for (const versao of versoes) {
     const situacao = SITUACAO_DO_STATUS[efetivo(versao)];
     if (situacao) return { versao, situacao };

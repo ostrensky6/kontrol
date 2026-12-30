@@ -2708,8 +2708,9 @@ function emitirOrcamentoFinalTransacional(args: Row) {
   const validadeDias = Number(args.p_validade_dias ?? 30);
   const validoAte = new Date(Date.now() + validadeDias * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
+  // como o banco (0126): a nova emissão substitui todas as versões vivas ainda não aprovadas
   store.orcamento_final_versoes = (store.orcamento_final_versoes ?? []).map((row) =>
-    Number(row.demanda_id) === demandaId && row.status === "emitido"
+    Number(row.demanda_id) === demandaId && ["emitido", "enviado", "alterado_reenviado"].includes(String(row.status))
       ? { ...row, status: "substituido", substituido_em: criadoEm }
       : row,
   );

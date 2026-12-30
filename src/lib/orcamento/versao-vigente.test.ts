@@ -36,6 +36,19 @@ describe("versão que vale hoje para o orçamento", () => {
     });
   });
 
+  // Os testes de tela mostraram: quando a lista chega da mais antiga para a mais nova, a
+  // proposta antiga (enviada) passava na frente da versão que acabou de ser emitida.
+  it("não depende da ordem em que as versões chegam: a de maior versão vem primeiro", () => {
+    const antiga = { ...v("106/2026", "enviado"), versao: 1 };
+    const nova = { ...v("106/2026-v2", "emitido"), versao: 2 };
+    expect(versaoVigente([antiga, nova], HOJE)).toMatchObject({ situacao: "emitida", versao: { numero: "106/2026-v2" } });
+    expect(versaoVigente([nova, antiga], HOJE)).toMatchObject({ situacao: "emitida", versao: { numero: "106/2026-v2" } });
+    // a mais nova cancelada não deixa a antiga vencida reaparecer
+    const cancelada = { ...v("110/2026-v2", "cancelado"), versao: 2 };
+    const vencida = { ...v("110/2026", "vencido", "2026-11-01"), versao: 1 };
+    expect(versaoVigente([vencida, cancelada], HOJE)).toBeNull();
+  });
+
   it("validade passada vira vencida, sem esperar a rotina da noite", () => {
     expect(versaoVigente([v("108/2026", "enviado", "2026-12-29")], HOJE)).toMatchObject({ situacao: "vencida" });
     expect(versaoVigente([v("108/2026", "vencido", "2026-12-01")], HOJE)).toMatchObject({ situacao: "vencida" });
