@@ -42,6 +42,14 @@ describe("nome repetido no cadastro", () => {
     );
   });
 
+  it("se o banco responde com erro, a mensagem sai só com o nome digitado", async () => {
+    const limit = async () => ({ data: [{ id: 1 }], error: { message: "tempo esgotado" } });
+    const banco = { from: () => ({ select: () => ({ ilike: () => ({ limit }) }) }) };
+    expect(await mensagemNomeRepetido(banco, REPETIDO, "Agarose")).toBe(
+      "Já existe um insumo com este nome: “Agarose”. Edite o que já existe ou use outro nome.",
+    );
+  });
+
   it("outra recusa segue o caminho normal", async () => {
     const banco = cliente([]);
     expect(await mensagemNomeRepetido(banco, { code: "23502", message: "null value" }, "A")).toBeNull();

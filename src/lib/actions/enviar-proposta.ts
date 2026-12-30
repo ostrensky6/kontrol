@@ -85,10 +85,16 @@ export async function enviarPropostaPorEmail(_estado: EstadoAcao, formData: Form
       link: `${origem}${link.caminho}`,
     });
   } catch (erro) {
-    // escrita-sem-conferencia: o e-mail não saiu; se a revogação falhar, o link continua listado na tela para revogar à mão
-    await supabase.from("orcamento_projeto_links").update({ revogado: true }).eq("id", link.linkId);
     relatar(erro);
-    return falha(motivoDaFalha(erro));
+    const { data: revogado, error: erroRevogar } = await supabase
+      .from("orcamento_projeto_links")
+      .update({ revogado: true })
+      .eq("id", link.linkId)
+      .select("id");
+    if (!erroRevogar && revogado?.length) return falha(motivoDaFalha(erro));
+    if (erroRevogar) relatar(erroRevogar);
+    revalidatePath(`/orcamento/final/${versaoId}`);
+    return falha(`${motivoDaFalha(erro)} O link criado continua valendo. Revogue em “Link de aprovação do cliente”.`);
   }
 
   const registro = `Enviada por e-mail a ${para}.`;

@@ -175,10 +175,9 @@ export async function salvarSignatario(_estado: EstadoAcao, formData: FormData):
   };
   const signatarioId = id(formData, "id");
   const supabase = await createClient();
-  const tabela = supabase.from("proposta_signatarios");
   const { data, error } = await (signatarioId
-    ? tabela.update(registro).eq("id", signatarioId).select("id")
-    : tabela.insert(registro).select("id"));
+    ? supabase.from("proposta_signatarios").update(registro).eq("id", signatarioId).select("id")
+    : supabase.from("proposta_signatarios").insert(registro).select("id"));
   if (error?.code === "23505") return falha(`${pessoa.nome} já está na lista de quem assina.`);
   if (error) return falha(mensagemDoBanco(error));
   if (!data?.length) return falha("Nada foi salvo: seu perfil não pode alterar quem assina.");

@@ -44,15 +44,16 @@ export async function mensagemNomeRepetido(
   if (digitado) {
     try {
       const colunas = ["id", coluna, extra, inativo ? "ativo" : null].filter(Boolean).join(", ");
-      const { data } = await (cliente as ClienteLeitura)
+      const { data, error } = await (cliente as ClienteLeitura)
         .from(tabela)
         .select(colunas)
         // % e _ do nome são texto, não curinga
         .ilike(coluna, digitado.replace(/[\\%_]/g, "\\$&"))
         .limit(1);
-      registro = (data as Registro[] | null)?.[0];
-    } catch {
       // sem a leitura, a mensagem sai só com o nome digitado
+      if (!error) registro = (data as Registro[] | null)?.[0];
+    } catch {
+      // idem: a consulta nem respondeu
     }
   }
   const nomeGravado = textoLimpo(registro?.[coluna]) || digitado;

@@ -64,6 +64,17 @@ describe("enviar a proposta por e-mail", () => {
     expect(banco.orcamento_final_versoes[0].status).toBe("emitido");
   });
 
+  it("se o e-mail não sai e o link não é revogado, avisa que ele continua valendo", async () => {
+    enviar.mockImplementation(async () => {
+      // o banco não alcança o link na hora de revogar
+      getMockSupabaseStore().orcamento_projeto_links = [];
+      throw Object.assign(new Error("550 no such user"), { responseCode: 550 });
+    });
+    const estado = await mandar();
+    expect(estado.ok).toBe(false);
+    expect(estado.message).toMatch(/endereço do cliente foi recusado.*link criado continua valendo.*Revogue/);
+  });
+
   it("senha recusada não chega a criar link", async () => {
     conferir.mockRejectedValue(Object.assign(new Error("Invalid login"), { code: "EAUTH" }));
     expect((await mandar()).message).toContain("senha de app na Vercel");
