@@ -9,6 +9,8 @@ export type OrigemErro = "servidor" | "navegador" | "banco";
 export type RegistroErro = {
   origem: OrigemErro;
   mensagem: string;
+  /** "aviso" = nada falhou para a pessoa: fica no registro, fora de Erros do app e das notificações (0204) */
+  situacao?: "aviso";
   rota?: string | null;
   codigo?: string | null;
   digest?: string | null;
@@ -24,6 +26,7 @@ export type LinhaErroApp = {
   digest: string | null;
   detalhe: string | null;
   usuario_id: string | null;
+  situacao?: "aviso";
 };
 
 // Mesmos limites dos checks da 0141.
@@ -62,5 +65,6 @@ export function normalizarRegistro(registro: RegistroErro): LinhaErroApp {
     digest: cortar(registro.digest, LIMITES.digest),
     detalhe: cortar(registro.detalhe, LIMITES.detalhe),
     usuario_id: typeof registro.usuarioId === "string" && UUID.test(registro.usuarioId) ? registro.usuarioId : null,
+    ...(registro.situacao === "aviso" && { situacao: "aviso" as const }),
   };
 }

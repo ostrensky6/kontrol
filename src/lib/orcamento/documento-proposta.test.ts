@@ -223,6 +223,18 @@ describe("montarDocumentoProposta", () => {
     expect(montar({ demanda: semPrazo }).avisos.join(" ")).not.toMatch(/prazo técnico em branco/i);
   });
 
+  it("traz quem assina e avisa a equipe enquanto a escolha falta", () => {
+    const falta = /quem assina/;
+    expect(montar().assinante).toBeNull();
+    expect(montar().avisos.join(" ")).toMatch(falta);
+    expect(montar({ rascunho: true }).avisos.join(" ")).toMatch(falta);
+    // proposta encerrada não muda mais: não há o que escolher
+    expect(montar({ versao: { ...versao, status: "aprovado" } }).avisos.join(" ")).not.toMatch(falta);
+    const escolhida = montar({ textos: { ...textos, assinante: { nome: "Ana Souza", cargo: "Bióloga" } } });
+    expect(escolhida.assinante).toEqual({ nome: "Ana Souza", cargo: "Bióloga" });
+    expect(escolhida.avisos.join(" ")).not.toMatch(falta);
+  });
+
   it("prévia da elaboração não tem número", () => {
     const doc = montar({ rascunho: true });
     expect(doc.numero).toBe("Prévia");

@@ -405,7 +405,7 @@ export const CADASTROS: Record<string, CadastroConfig> = {
         min: 0,
         max: 1,
         step: "0.01",
-        ajuda: "Parte do valor do equipamento gasta com manutenção por ano, em fração: **0,05 = 5%**.",
+        ajuda: "Parte do valor do equipamento gasta com manutenção por ano, em fração: **0,05 = 5%**. Em branco vale 0.",
         exemplo: "Equipamento de R$ 100.000 com 0,05 → R$ 5.000 por ano de manutenção.",
         grupo: "Manutenção",
       },

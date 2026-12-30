@@ -10,7 +10,9 @@ import { ExportOrcamentoFinalButtons } from "@/components/orcamento/ExportOrcame
 import { FormEstado } from "@/components/orcamento/FormEstado";
 import { PainelInterno } from "@/components/orcamento/interno/PainelInterno";
 import { RespostasDoCliente } from "@/components/orcamento/documento/RespostasDoCliente";
-import { LinkPublicoPainel, type LinkPublicoResumo } from "@/components/orcamento/LinkPublicoPainel";
+import { EnviarPropostaEmail } from "@/components/orcamento/EnviarPropostaEmail";
+import { LinkPublicoPainel, type DadosMensagemCliente, type LinkPublicoResumo } from "@/components/orcamento/LinkPublicoPainel";
+import { contaDaProposta } from "@/lib/notifications/email-proposta";
 import { PrintButton } from "@/components/orcamento/PrintButton";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -208,6 +210,7 @@ export default async function OrcamentoFinalPage({
       ...(snapshot.orcamentos_analises ?? []).flatMap((o) => (o.orcamento_itens ?? []).map((i) => i.codigo_analise)),
       ...(snapshot.orcamentos_projeto ?? []).flatMap((o) => (o.orcamento_projeto_analises ?? []).map((i) => i.codigo_analise)),
     ],
+    comSignatarios: viva && !vencida && podeEmitir,
   });
   const visao = montarVisaoInterna(entradaDoSnapshot(versao.snapshot, total, complementos.nomesAnalises));
   const fundos = montarFundos(
@@ -271,6 +274,16 @@ export default async function OrcamentoFinalPage({
     ]),
   ) as Record<(typeof PARAMETROS_PROPOSTA)[number]["chave"], number>;
   const podeAlterarPercentuais = !motivoSemPercentuais && versao.status !== "cancelado";
+  const podeEnviar = viva && !vencida && podeEmitir && !outraAprovada && !versaoMaisNova;
+  const mensagemCliente: DadosMensagemCliente = {
+    numero: versao.numero,
+    titulo: demanda?.titulo ?? null,
+    contato: demanda?.cliente_contato ?? null,
+    email: demanda?.cliente_email ?? null,
+    telefone: demanda?.cliente_telefone ?? null,
+    empresa: identidade.nomeLegal,
+    validoAte: versao.valido_ate,
+  };
   const origens = snapshot.consolidado?.origens ?? [];
   const orcamentosOrigem = [
     ...(snapshot.orcamentos_analises ?? []).map((o) => `Laboratório nº ${o.id ?? "—"} (${o.status ? rotuloStatusModulo(o.status) : "—"})`),
@@ -353,6 +366,14 @@ export default async function OrcamentoFinalPage({
                   }
                   confirmLabel="Cancelar proposta"
                   triggerClassName="inline-flex h-8 items-center rounded-md border border-danger-strong/30 px-3 text-xs font-medium text-danger-strong hover:bg-danger-soft"
+                />
+              )}
+              {podeEnviar && (
+                <EnviarPropostaEmail
+                  versaoId={versao.id}
+                  mensagem={mensagemCliente}
+                  remetente={contaDaProposta()?.endereco ?? null}
+                  avisos={documento.avisos}
                 />
               )}
               <ExportOrcamentoFinalButtons
@@ -447,17 +468,9 @@ export default async function OrcamentoFinalPage({
                 <LinkPublicoPainel
                   versaoId={versao.id}
                   links={links}
-                  podeCriar={viva && !vencida && podeEmitir && !outraAprovada && !versaoMaisNova}
+                  podeCriar={podeEnviar}
                   motivoSemLink={motivoSemLink}
-                  mensagem={{
-                    numero: versao.numero,
-                    titulo: demanda?.titulo ?? null,
-                    contato: demanda?.cliente_contato ?? null,
-                    email: demanda?.cliente_email ?? null,
-                    telefone: demanda?.cliente_telefone ?? null,
-                    empresa: identidade.nomeLegal,
-                    validoAte: versao.valido_ate,
-                  }}
+                  mensagem={mensagemCliente}
                   criar={criarLinkPublico}
                   revogar={revogarLinkPublico}
                 />
@@ -558,6 +571,7 @@ export default async function OrcamentoFinalPage({
                     action: salvarTextosVersao,
                     campos: { versao_id: versao.id },
                     textos,
+                    signatarios: complementos.signatarios,
                     aviso: "Salva nesta versão, sem trocar o número. O link do cliente mostra o texto novo e a alteração fica na auditoria.",
                   }
                 : null

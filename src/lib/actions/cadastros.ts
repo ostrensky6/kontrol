@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCadastrosParaImportacao, type CadastroConfig } from "@/lib/cadastros/config";
 import { carregarPlanilha } from "@/lib/cadastros/leitura-planilha";
+import { mensagemNomeRepetido } from "@/lib/cadastros/nome-repetido";
 import { registrarErro } from "@/lib/monitoramento/erros";
 import { mensagemDoBanco, type EstadoAcao } from "@/lib/erros";
 import { avisoDeLeitura } from "@/lib/supabase/conferir-leitura";
@@ -123,6 +124,12 @@ const optTexto = (max: number) =>
     (v) => (v === "" || v == null ? null : String(v).trim()),
     z.string().max(max, `Até ${max.toLocaleString("pt-BR")} caracteres`).nullable(),
   );
+
+/** caixinha em que "não veio" é diferente de "desmarcada" (coluna ausente na planilha não muda nada) */
+const marcacaoOpcional = z.preprocess(
+  (v) => (v === undefined || v === null || v === "" ? undefined : ["on", "true", "sim", "1"].includes(String(v).trim().toLowerCase()) || v === true),
+  z.boolean().optional(),
+);
 
 function dateFromInput(value: unknown): Date | null {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
@@ -285,8 +292,13 @@ const SCHEMAS: Record<string, z.ZodType<Record<string, unknown>>> = {
     data_aquisicao: optDate,
     data_validade: optDate,
     vida_util_anos: optNum({ min: 0 }),
-    percentual_manutencao_anual: optNum({ min: 0, max: 1 }),
+    // em branco = sem manutenção; a coluna não aceita vazio
+    percentual_manutencao_anual: optNum({ min: 0, max: 1 }).transform((v) => v ?? 0),
     manutencao_anual_fixa: optNum({ min: 0 }),
+    // equipamento de outra instituição, cobrado por amostra
+    custo_parceiro_por_amostra: optNum({ min: 0 }),
+    custo_parceiro_estimado: marcacaoOpcional,
+    custo_parceiro_fonte: optTexto(500),
     possui: z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean()),
   }).transform((d) => ({
     ...d,
@@ -331,10 +343,7 @@ const SCHEMAS: Record<string, z.ZodType<Record<string, unknown>>> = {
       // 0168: sinônimos (antes eram descartados aqui e não gravavam)
       sinonimos: optStr,
       // 0174: produto controlado (só pela FUNPAR) e laboratório dono
-      controlado: z.preprocess(
-        (v) => (v === undefined || v === null || v === "" ? undefined : ["on", "true", "sim", "1"].includes(String(v).trim().toLowerCase()) || v === true),
-        z.boolean().optional(),
-      ),
+      controlado: marcacaoOpcional,
       laboratorio_id: optNum({ min: 0 }),
       // 0187: textos da planilha de solicitação de compras
       descricao_detalhada: optTexto(4000),
@@ -514,6 +523,11 @@ function mensagemRecusa(error: ErroBanco, emUso?: string) {
   if (error.code === "23503" && texto && !/violates|foreign key|constraint/i.test(texto)) return texto;
   if (error.code === "23503" && emUso) return emUso;
   return mensagemDoBanco(error);
+}
+
+/** Recusa de criação ou edição: nome repetido diz qual registro já existe e não conta como erro do app. */
+async function recusaAoGravar(supabase: unknown, slug: string, dados: Record<string, unknown>, error: ErroBanco) {
+  return (await mensagemNomeRepetido(supabase, error, slug === "insumos" ? dados.especificacao : dados.nome)) ?? mensagemRecusa(error);
 }
 
 function textoCurto(valor: unknown, limite: number): string | undefined {
@@ -786,6 +800,9 @@ export async function salvarRegistro(
   const objFormulario = aplicarPadroesCadastro(slug, formToObject(formData));
   // checkbox desmarcado não vem no formulário (na planilha, coluna ausente não muda nada)
   if (slug === "insumos" && !("controlado" in objFormulario)) objFormulario.controlado = "false";
+  if (slug === "equipamentos" && "custo_parceiro_por_amostra" in objFormulario && !("custo_parceiro_estimado" in objFormulario)) {
+    objFormulario.custo_parceiro_estimado = "false";
+  }
   const { schema, obj } = schemaEObjeto(slug, objFormulario, {
     podeVerSalario: slug === "tecnicos" ? await podeVerSalario() : false,
     contexto: "formulario",
@@ -858,7 +875,7 @@ export async function salvarRegistro(
     const payload = payloadEdicao(slug, parsed.data, new Set(Object.keys(obj)));
     // o RLS recusa sem erro (0 linhas): sem esta conferência a tela diria "Atualizado."
     const { data, error } = await supabase.from(tabela).update(payload).eq("id", id).select("id");
-    if (error) return { ok: false, message: mensagemRecusa(error) };
+    if (error) return { ok: false, message: await recusaAoGravar(supabase, slug, parsed.data, error) };
     if (!data?.length) return { ok: false, message: NADA_ALTERADO };
 
     if (codigosBarras) {
@@ -904,7 +921,7 @@ export async function salvarRegistro(
       p_quantidade_embalagens: quantidadeParsed.data,
       p_operacao_id: operacaoId,
     });
-    if (error) return { ok: false, message: mensagemRecusa(error) };
+    if (error) return { ok: false, message: await recusaAoGravar(supabase, slug, parsed.data, error) };
 
     const createdId = (data as { insumo_id?: number } | null)?.insumo_id;
     if (typeof createdId !== "number" || !Number.isSafeInteger(createdId) || createdId <= 0) {
@@ -938,7 +955,7 @@ export async function salvarRegistro(
   }
 
   const { data, error } = await supabase.from(tabela).insert(payload).select("id").single();
-  if (error) return { ok: false, message: mensagemRecusa(error) };
+  if (error) return { ok: false, message: await recusaAoGravar(supabase, slug, parsed.data, error) };
 
   const createdId = data?.id;
   if (typeof createdId !== "number" || !Number.isSafeInteger(createdId) || createdId <= 0) {
@@ -1260,7 +1277,7 @@ async function importarCadastro(
       }
       const { data: atualizada, error } = await supabase.from(tabela).update(payload).eq("id", alvoId).select("id");
       if (error) {
-        falhar([`Linha ${linha.excelRow}: ${mensagemRecusa(error)}`]);
+        falhar([`Linha ${linha.excelRow}: ${await recusaAoGravar(supabase, cfg.slug, parsed.data, error)}`]);
         continue;
       }
       // só conta como atualizada a linha que o banco devolveu (RLS barra sem erro)
@@ -1310,7 +1327,7 @@ async function importarCadastro(
         p_operacao_id: operacaoIdDeterministico(arquivoHash, cfg.slug, linha.excelRow),
       });
       if (error) {
-        falhar([`Linha ${linha.excelRow}: ${mensagemRecusa(error)}`]);
+        falhar([`Linha ${linha.excelRow}: ${await recusaAoGravar(supabase, cfg.slug, parsed.data, error)}`]);
         continue;
       }
       if (naturalKey) naturaisImportados.add(naturalKey);
@@ -1342,7 +1359,7 @@ async function importarCadastro(
 
     const { error } = await supabase.from(tabela).insert(parsed.data);
     if (error) {
-      falhar([`Linha ${linha.excelRow}: ${mensagemRecusa(error)}`]);
+      falhar([`Linha ${linha.excelRow}: ${await recusaAoGravar(supabase, cfg.slug, parsed.data, error)}`]);
       continue;
     }
     if (naturalKey) naturaisImportados.add(naturalKey);
@@ -1390,9 +1407,11 @@ export async function importarCadastrosWorkbook(
   }
   if (planilha.leitor === "reserva") {
     // O leitor principal falhou; os valores vieram do leitor simples. Fica
-    // registrado para sabermos que tipo de arquivo o ExcelJS não aceita.
+    // registrado para sabermos que tipo de arquivo o ExcelJS não aceita, como
+    // aviso: a importação deu certo para a pessoa.
     await registrarErro({
       origem: "servidor",
+      situacao: "aviso",
       mensagem: `Importação de cadastros: leitor de reserva usado (${file.name})`,
       rota: "/cadastros",
       detalhe: planilha.falhaPrincipal ?? null,
@@ -1432,7 +1451,7 @@ export async function importarCadastrosWorkbook(
       };
     }
     if (planilha.leitor === "reserva") {
-      item.avisos.unshift("Planilha lida só pelos valores das células (formatos, fórmulas e imagens foram ignorados).");
+      item.avisos.unshift("Planilha lida só pelos valores das células (fórmulas, cores e imagens foram ignoradas).");
     }
     if (pelo === "cabecalho") {
       item.avisos.unshift(`A aba "${sheet.name}" foi importada como ${cfg.titulo} pelos nomes das colunas.`);

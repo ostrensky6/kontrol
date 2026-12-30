@@ -596,6 +596,12 @@ const baseStore = (): Store => {
     { id: 1, codigo: "ATGC", nome_legal: "ATGC Genética Ambiental Ltda.", cnpj: null, endereco: null, telefone: null, email: null, site: null },
     { id: 2, codigo: "GIA", nome_legal: "Grupo Integrado de Aquicultura e Estudos Ambientais", cnpj: null, endereco: null, telefone: null, email: null, site: null },
   ],
+  // 0204: quem assina a proposta
+  proposta_signatarios: [
+    { id: 1, nome: "Assinante E2E", cargo: "Responsável pelo laboratório", registro: "CRBio 00000/07-D", ordem: 1, ativo: true },
+    { id: 2, nome: "Assinante sem cargo E2E", cargo: null, registro: null, ordem: 2, ativo: true },
+    { id: 3, nome: "Assinante fora da lista E2E", cargo: null, registro: null, ordem: 3, ativo: false },
+  ],
   proposta_secoes_padrao: ["ATGC", "GIA"].flatMap((empresa, i) => [
     { id: 10 + i * 2, empresa_codigo: empresa, chave: "prazos", titulo: "Prazos e entregas", ordem: 10, ativo: true,
       texto: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Relatório técnico no prazo técnico informado." }] }] } },
@@ -873,7 +879,7 @@ const baseStore = (): Store => {
     { funcao: "cadastrar_insumo", ligada: true, provedor: null },
     { funcao: "textos_termo", ligada: true, provedor: null },
     { funcao: "pedido_texto_livre", ligada: true, provedor: null },
-    { funcao: "resumir_projeto", ligada: false, provedor: null },
+    { funcao: "resumir_projeto", ligada: true, provedor: null },
     // 0199
     { funcao: "comparar_orcamentos", ligada: true, provedor: null },
     { funcao: "ler_rotulo", ligada: true, provedor: null },
@@ -1588,6 +1594,7 @@ class MockQuery {
   private notFilters: { column: string; values: string[] }[] = [];
   private isFilters: { column: string; value: null }[] = [];
   private orFilters: { column: string; operator: string; values: string[] }[][] = [];
+  private textFilters: { column: string; value: string }[] = [];
   private comparisonFilters: { column: string; operator: "gt" | "gte" | "lt" | "lte"; value: unknown }[] = [];
   private mutation: null | { type: "insert" | "update" | "delete" | "upsert"; payload?: Row | Row[] } = null;
   private columns: string[] | null = null;
@@ -1622,6 +1629,12 @@ class MockQuery {
 
   eq(column: string, value: unknown) {
     this.filters.push({ column, value });
+    return this;
+  }
+
+  /** só o que o app usa: nome inteiro, sem diferenciar maiúsculas; \\% e \\_ são texto */
+  ilike(column: string, value: string) {
+    this.textFilters.push({ column, value: value.replace(/\\([\\%_])/g, "$1").toLocaleLowerCase("pt-BR") });
     return this;
   }
 
@@ -1869,6 +1882,7 @@ class MockQuery {
           return filter.values.some((esperado) => valoresIguais(valor, esperado));
         }),
       ) &&
+      this.textFilters.every((filter) => String(row[filter.column] ?? "").toLocaleLowerCase("pt-BR") === filter.value) &&
       this.comparisonFilters.every((filter) => {
         const comparison = compararValores(valorDaColuna(row, filter.column), filter.value);
         if (filter.operator === "gt") return comparison > 0;
@@ -2679,7 +2693,14 @@ function emitirOrcamentoFinalTransacional(args: Row) {
   const versoesDaDemanda = (store.orcamento_final_versoes ?? []).filter((row) => Number(row.demanda_id) === demandaId);
   const versao = Math.max(0, ...versoesDaDemanda.map((row) => Number(row.versao) || 0)) + 1;
   const id = nextId("orcamento_final_versoes");
-  const numero = `OF-2026-${String(demandaId).padStart(4, "0")}-v${versao}`;
+  // 0204: número corrido a partir de 106; a versão só aparece da segunda em diante
+  store.proposta_numeros ??= [];
+  let numerada = store.proposta_numeros.find((row) => Number(row.demanda_id) === demandaId);
+  if (!numerada) {
+    numerada = { demanda_id: demandaId, numero: Math.max(105, ...store.proposta_numeros.map((row) => Number(row.numero))) + 1 };
+    store.proposta_numeros.push(numerada);
+  }
+  const numero = `${numerada.numero}/2026${versao > 1 ? `-v${versao}` : ""}`;
   const criadoEm = new Date().toISOString();
   const validadeDias = Number(args.p_validade_dias ?? 30);
   const validoAte = new Date(Date.now() + validadeDias * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -3125,6 +3146,42 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
         store.pedidos_internos_itens = (store.pedidos_internos_itens ?? []).filter(doPedido);
         store.pedidos_internos_aprovacoes = (store.pedidos_internos_aprovacoes ?? []).filter(doPedido);
         return { data: { pedido_id: id, pedido_compra_id: pedido.pedido_compra_id ?? null, status_origem: pedido.status, arquivos: [] }, error: null };
+      }
+      // 0204: apagar orçamento. Versão curta (orçamento e versões); as regras completas estão no teste SQL.
+      if (fn === "situacao_exclusao_orcamentos" || fn === "excluir_orcamento") {
+        const pode = mockTemPermissao("orcamentos.cancelar", sessao);
+        const perfil = (store.perfis ?? []).find((item) => item.id === MOCK_USER_ID);
+        const podeEnviados = (sessao.papel ?? perfil?.papel) === "admin";
+        const versoes = (store.orcamento_final_versoes ?? []) as Row[];
+        const foram = new Set(
+          versoes
+            .filter(
+              (v) =>
+                !["emitido", "substituido", "cancelado"].includes(String(v.status)) ||
+                (store.orcamento_projeto_links ?? []).some((link) => valoresIguais(link.orcamento_final_versao_id, v.id)),
+            )
+            .map((v) => Number(v.demanda_id)),
+        );
+        if (fn === "situacao_exclusao_orcamentos") {
+          return { data: { pode, pode_enviados: podeEnviados, autorizados: "Pessoa autorizada E2E", enviados: [...foram] }, error: null };
+        }
+        const id = Number(args.p_demanda_id);
+        const demanda = (store.demandas_propostas ?? []).find((row) => Number(row.id) === id);
+        const recusa = !pode
+          ? "Você não tem permissão para apagar orçamentos."
+          : !demanda
+            ? "Orçamento não encontrado. Atualize a página."
+            : foram.has(id) && !podeEnviados
+              ? "A proposta deste orçamento já foi ao cliente. Só Pessoa autorizada E2E pode apagar."
+              : foram.has(id) && args.p_ciente_enviado !== true
+                ? "A proposta já foi ao cliente. Confirme que está ciente antes de apagar."
+                : null;
+        if (recusa) return { data: null, error: { message: recusa, code: pode && demanda ? "22023" : "42501" } };
+        const numeros = versoes.filter((v) => Number(v.demanda_id) === id).map((v) => String(v.numero));
+        store.orcamento_final_versoes = versoes.filter((v) => Number(v.demanda_id) !== id);
+        store.demanda_analises = (store.demanda_analises ?? []).filter((row) => Number(row.demanda_id) !== id);
+        store.demandas_propostas = (store.demandas_propostas ?? []).filter((row) => Number(row.id) !== id);
+        return { data: { copia_id: 1, titulo: demanda!.titulo, numeros, foi_ao_cliente: foram.has(id) }, error: null };
       }
       // 0201: apagar o histórico de compras. Versão curta (pedido, compra ligada e compra de
       // pendência); as regras completas e o estoque intacto estão no teste SQL da 0201.

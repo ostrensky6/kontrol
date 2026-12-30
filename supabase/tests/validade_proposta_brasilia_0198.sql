@@ -183,7 +183,8 @@ begin
   if (select valido_ate from public.orcamento_final_versoes where id = (v_v1->>'id')::bigint) <> current_date - 1 + 30 then
     raise exception '0198: a validade da proposta emitida às 22h ganhou um dia';
   end if;
-  if v_v1->>'numero' not like 'OF-' || v_ano || '-%' then
+  -- desde a 0204 o número é "106/2026"
+  if v_v1->>'numero' not like '%/' || v_ano then
     raise exception '0198: ano do número fora do dia de Brasília: %', v_v1->>'numero';
   end if;
 

@@ -1,6 +1,6 @@
 "use server";
 
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { comRetorno } from "@/lib/acoes/com-retorno";
@@ -21,6 +21,7 @@ import { linhasViagemFaltantes, normalizarMeses } from "@/lib/project-budget/edi
 import { mensagemConclusaoCatalogo } from "@/lib/project-budget/catalogo-vivo";
 import { registrarVersaoParametrosEconomicos } from "@/lib/orcamento/parametros-versionamento";
 import { exigirPapelOrcamento } from "@/lib/orcamento/governanca";
+import { gravarLinkPublico } from "@/lib/orcamento/link-publico";
 import { recusaSemPermissao } from "@/lib/orcamento/permissao-acao";
 import { motivoArquivosRecusados } from "@/lib/pedido/anexos";
 import { moduloBloqueadoParaEdicao } from "@/lib/orcamento/ciclo-vida-modulo";
@@ -846,60 +847,18 @@ export async function salvarViagensProjeto(formData: FormData): Promise<EstadoAc
   return comRetorno(() => salvarViagensProjetoInterno(formData));
 }
 
-const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
-
 type EstadoLink = EstadoAcao & { caminho?: string };
 
-/**
- * Gera o link público de aprovação de uma versão da proposta (ORC-2,
- * funcionalidade do app antigo restaurada). O código bruto volta uma única vez
- * para a tela; o banco guarda só o hash SHA-256. Mesma permissão na tela e no
- * banco (RLS): "Orçamentos: Emitir proposta".
- */
+/** Link público de aprovação de uma versão da proposta; ver gravarLinkPublico. */
 export async function criarLinkPublico(_estado: EstadoLink, formData: FormData): Promise<EstadoLink> {
   const recusa = await recusaSemPermissao("emitir_final");
   if (recusa) return recusa;
   const versaoId = numero(formData, "versao_id");
   if (!versaoId) return falha("Proposta não identificada.");
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: versao, error: versaoError } = await supabase
-    .from("orcamento_final_versoes")
-    .select("id, demanda_id, status, valido_ate")
-    .eq("id", versaoId)
-    .maybeSingle();
-  const semVersao = avisoDeLeitura("esta proposta", { error: versaoError });
-  if (semVersao) return falha(semVersao);
-  if (!versao) return falha("Proposta não encontrada.");
-  if (!["emitido", "enviado", "alterado_reenviado"].includes(versao.status)) {
-    return falha("Link de aprovação só existe para proposta emitida ou enviada, ainda não aprovada.");
-  }
-  // Módulo de projeto ativo, quando houver (o link também vale sem ele — 0126).
-  const { data: projeto, error: projetoError } = await supabase
-    .from("orcamento_projetos")
-    .select("id")
-    .eq("demanda_id", versao.demanda_id)
-    .neq("status", "cancelado")
-    .order("id", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const semProjeto = avisoDeLeitura("os custos desta proposta", { error: projetoError });
-  if (semProjeto) return falha(semProjeto);
-
-  const token = randomBytes(24).toString("base64url");
-  const { error } = await supabase.from("orcamento_projeto_links").insert({
-    orcamento_projeto_id: projeto?.id ?? null,
-    orcamento_final_versao_id: versao.id,
-    token_hash: hashToken(token),
-    criado_por: user?.id ?? null,
-  });
-  if (error) return falha(mensagemDoBanco(error));
-
-  revalidatePath(`/orcamento/final/${versao.id}`);
-  return { ok: true, message: "Link criado.", caminho: `/aprovar/${token}` };
+  const link = await gravarLinkPublico(await createClient(), versaoId);
+  if ("erro" in link) return falha(link.erro);
+  revalidatePath(`/orcamento/final/${versaoId}`);
+  return { ok: true, message: "Link criado.", caminho: link.caminho };
 }
 
 export async function revogarLinkPublico(_estado: EstadoAcao, formData: FormData): Promise<EstadoAcao> {

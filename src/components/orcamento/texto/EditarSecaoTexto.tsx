@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { rascunharDescricaoDaProposta } from "@/lib/actions/rascunho-proposta";
 import { ESTADO_INICIAL, type EstadoAcao } from "@/lib/erros";
 import type { DocTexto } from "@/lib/orcamento/texto-rico";
-import type { TextosProposta } from "@/lib/orcamento/textos-proposta";
+import type { Assinante, TextosProposta } from "@/lib/orcamento/textos-proposta";
 import { EditorTextoRico } from "./EditorTextoRico";
 
 export type DestinoTextos = {
@@ -21,6 +21,8 @@ export type DestinoTextos = {
   aviso: string;
   /** orçamento em elaboração de onde a IA pode rascunhar a descrição */
   rascunhoDaDemanda?: number | null;
+  /** quem pode assinar pela empresa (Orçamentos › Documento da proposta); null = lista não lida */
+  signatarios?: Assinante[] | null;
 };
 
 /** Bloco de texto do documento com "Editar": troca só a parte `alvo` e salva o conjunto. */

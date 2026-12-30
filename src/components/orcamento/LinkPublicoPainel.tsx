@@ -115,7 +115,7 @@ export function LinkPublicoPainel({
             </a>
           </div>
           <p className="text-xs text-muted-foreground">
-            O Kontrol não envia sozinho: a mensagem abre no seu e-mail ou WhatsApp e você confere antes de mandar.
+            A mensagem abre no seu e-mail ou WhatsApp e você confere antes de mandar. Para o Kontrol enviar, use “Enviar por e-mail” no alto da página.
             {!mensagem.email && " Este cliente está sem e-mail no orçamento."}
           </p>
         </div>

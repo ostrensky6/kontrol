@@ -162,6 +162,20 @@ describe("exportOrcamentoFinalDocx (documento do cliente)", () => {
     expect(core).not.toContain("Kontrol");
   });
 
+  it("assina com a pessoa escolhida; sem escolha, só com a empresa", async () => {
+    const modelo = documento(propostaBase);
+    await exportOrcamentoFinalDocx({ ...modelo, assinante: { nome: "Ana Souza", cargo: "Bióloga", registro: "CRBio 1" } });
+    const assinada = await textoDoDocx(saveAsMock.mock.calls[0][0] as Blob);
+    for (const trecho of ["Ana Souza", "Bióloga", "CRBio 1"]) expect(assinada).toContain(trecho);
+    await exportOrcamentoFinalDocx(modelo);
+    expect(await textoDoDocx(saveAsMock.mock.calls[1][0] as Blob)).toContain("Pela proponente");
+  });
+
+  it("número com barra não quebra o nome do arquivo", async () => {
+    await exportOrcamentoFinalDocx({ ...documento(propostaBase), numero: "106/2026-v2" });
+    expect(saveAsMock.mock.calls[0][1]).toBe("proposta-106_2026-v2.docx");
+  });
+
   it("gera XLSX GIA com criador e instituição GIA", async () => {
     const gia = montarPropostaFinalExport({
       ...propostaBase,

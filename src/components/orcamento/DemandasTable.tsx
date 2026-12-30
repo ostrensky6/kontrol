@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Copy } from "lucide-react";
+import { Copy, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import { DataTable } from "@/components/common/DataTable";
-import { CLASSE_BOTAO_ICONE, IconeAcao } from "@/components/common/IconeAcao";
+import { CLASSE_BOTAO_ICONE, CLASSE_BOTAO_ICONE_PERIGO, IconeAcao } from "@/components/common/IconeAcao";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/app/StatusBadge";
+import { ApagarOrcamentoDialog, type SituacaoApagar } from "@/components/orcamento/ApagarOrcamentoDialog";
 import { formatCurrency as brl } from "@/lib/formatters";
 import { FASES, type FaseOrcamento } from "@/lib/orcamento/fase-orcamento";
 
@@ -40,6 +42,8 @@ export type DemandaRow = {
   valorEstimado: boolean;
   completudeLabel: string;
   completa: boolean;
+  /** null = a pessoa não apaga orçamentos: sem o ícone */
+  apagar: SituacaoApagar | null;
 };
 
 function Valor({ row }: { row: DemandaRow }) {
@@ -70,7 +74,20 @@ function Copiar({ id }: { id: number }) {
   );
 }
 
-const columns: ColumnDef<DemandaRow, unknown>[] = [
+function Apagar({ row, abrir }: { row: DemandaRow; abrir: (row: DemandaRow) => void }) {
+  if (!row.apagar) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => abrir(row)}
+      className={`${CLASSE_BOTAO_ICONE_PERIGO} ${row.apagar.bloqueio ? "opacity-50" : ""}`}
+    >
+      <IconeAcao icone={Trash2} rotulo={row.apagar.bloqueio ? "Apagar orçamento: veja quem pode" : "Apagar orçamento"} />
+    </button>
+  );
+}
+
+const montarColunas = (abrirApagar: (row: DemandaRow) => void): ColumnDef<DemandaRow, unknown>[] => [
   {
     accessorKey: "titulo",
     header: "Orçamento",
@@ -127,79 +144,103 @@ const columns: ColumnDef<DemandaRow, unknown>[] = [
     enableSorting: false,
     enableGlobalFilter: false,
     meta: { align: "center" },
-    cell: ({ row }) => <Copiar id={row.original.id} />,
+    cell: ({ row }) => (
+      <span className="inline-flex items-center gap-1">
+        <Copiar id={row.original.id} />
+        <Apagar row={row.original} abrir={abrirApagar} />
+      </span>
+    ),
   },
 ];
 
 export function DemandasTable({ rows }: { rows: DemandaRow[] }) {
+  const [apagando, setApagando] = useState<DemandaRow | null>(null);
+  const [aviso, setAviso] = useState("");
+  const columns = useMemo(() => montarColunas(setApagando), []);
+
   return (
-    <DataTable
-      data={rows}
-      columns={columns}
-      searchPlaceholder="Buscar orçamento, cliente ou projeto…"
-      emptyText="Nenhum orçamento ainda."
-      // Busca e Fase à vista; Modalidade, Completude e Projeto em "Mais filtros" (como no Histórico).
-      filtrosVisiveis={1}
-      filters={[
-        {
-          columnId: "faseLabel",
-          label: "Fase",
-          options: FASES.filter((f) => rows.some((row) => row.fase === f.id)).map((f) => ({ value: f.item, label: f.item })),
-        },
-        {
-          columnId: "modalidadeLabel",
-          label: "Modalidade",
-          options: [...new Set(rows.map((row) => row.modalidadeLabel))].map((value) => ({ value, label: value })),
-        },
-        {
-          columnId: "completudeLabel",
-          label: "Completude",
-          options: [...new Set(rows.map((row) => row.completudeLabel))].map((value) => ({ value, label: value })),
-        },
-        {
-          columnId: "projeto",
-          label: "Projeto",
-          options: [...new Set(rows.map((row) => row.projeto).filter((value) => value !== "—"))].map((value) => ({
-            value,
-            label: value,
-          })),
-        },
-      ]}
-      getMobileTitle={(row) => (
-        <Link href={`/orcamento/demandas/${row.id}`} className="text-primary hover:underline">
-          {row.titulo}
-        </Link>
+    <>
+      <p role="status" className="mb-2 rounded-md bg-success-soft px-3 py-1.5 text-sm text-success-strong empty:hidden">{aviso}</p>
+      {apagando?.apagar && (
+        <ApagarOrcamentoDialog
+          key={apagando.id}
+          orcamento={{ id: apagando.id, titulo: apagando.titulo, apagar: apagando.apagar }}
+          aoFechar={() => setApagando(null)}
+          aoApagar={(mensagem) => {
+            setAviso(mensagem);
+            setApagando(null);
+          }}
+        />
       )}
-      getMobileDescription={(row) =>
-        [row.cliente, row.modalidadeLabel, row.projeto !== "—" ? row.projeto : null].filter(Boolean).join(" · ")
-      }
-      getMobileMeta={(row) => (
-        <StatusBadge status={TOM_FASE[row.fase]} label={row.faseLabel} className="whitespace-nowrap" />
-      )}
-      getMobileActions={(row) => (
-        <>
-          <span className="text-sm">
-            {row.valor != null ? (
-              <>
-                <span className="font-semibold tabular-nums">{brl(row.valor)}</span>
-                {row.valorEstimado && <span className="ml-1 text-xs text-muted-foreground">estimativa</span>}
-              </>
-            ) : (
-              <span className="text-muted-foreground">Sem valor ainda</span>
-            )}
-          </span>
-          <Badge
-            className={
-              row.completa
-                ? "ml-auto bg-success-soft text-success-strong"
-                : "ml-auto bg-warning-soft text-warning-strong"
-            }
-          >
-            {row.completudeLabel}
-          </Badge>
-          <Copiar id={row.id} />
-        </>
-      )}
-    />
+      <DataTable
+        data={rows}
+        columns={columns}
+        searchPlaceholder="Buscar orçamento, cliente ou projeto…"
+        emptyText="Nenhum orçamento ainda."
+        // Busca e Fase à vista; Modalidade, Completude e Projeto em "Mais filtros" (como no Histórico).
+        filtrosVisiveis={1}
+        filters={[
+          {
+            columnId: "faseLabel",
+            label: "Fase",
+            options: FASES.filter((f) => rows.some((row) => row.fase === f.id)).map((f) => ({ value: f.item, label: f.item })),
+          },
+          {
+            columnId: "modalidadeLabel",
+            label: "Modalidade",
+            options: [...new Set(rows.map((row) => row.modalidadeLabel))].map((value) => ({ value, label: value })),
+          },
+          {
+            columnId: "completudeLabel",
+            label: "Completude",
+            options: [...new Set(rows.map((row) => row.completudeLabel))].map((value) => ({ value, label: value })),
+          },
+          {
+            columnId: "projeto",
+            label: "Projeto",
+            options: [...new Set(rows.map((row) => row.projeto).filter((value) => value !== "—"))].map((value) => ({
+              value,
+              label: value,
+            })),
+          },
+        ]}
+        getMobileTitle={(row) => (
+          <Link href={`/orcamento/demandas/${row.id}`} className="text-primary hover:underline">
+            {row.titulo}
+          </Link>
+        )}
+        getMobileDescription={(row) =>
+          [row.cliente, row.modalidadeLabel, row.projeto !== "—" ? row.projeto : null].filter(Boolean).join(" · ")
+        }
+        getMobileMeta={(row) => (
+          <StatusBadge status={TOM_FASE[row.fase]} label={row.faseLabel} className="whitespace-nowrap" />
+        )}
+        getMobileActions={(row) => (
+          <>
+            <span className="text-sm">
+              {row.valor != null ? (
+                <>
+                  <span className="font-semibold tabular-nums">{brl(row.valor)}</span>
+                  {row.valorEstimado && <span className="ml-1 text-xs text-muted-foreground">estimativa</span>}
+                </>
+              ) : (
+                <span className="text-muted-foreground">Sem valor ainda</span>
+              )}
+            </span>
+            <Badge
+              className={
+                row.completa
+                  ? "ml-auto bg-success-soft text-success-strong"
+                  : "ml-auto bg-warning-soft text-warning-strong"
+              }
+            >
+              {row.completudeLabel}
+            </Badge>
+            <Copiar id={row.id} />
+            <Apagar row={row} abrir={setApagando} />
+          </>
+        )}
+      />
+    </>
   );
 }

@@ -22,6 +22,8 @@ export type LinhaServico = { descricao: string; quantidade: number };
  * inteira, que é uma corrida só.
  */
 export type ServicoCliente = { codigo: string; nome?: string; linhas?: LinhaServico[] };
+/** Quem assina pela empresa: cópia do cadastro no dia da escolha, para o documento não mudar depois. */
+export type Assinante = { nome: string; cargo?: string; registro?: string };
 export type TextosProposta = {
   descricao: DocTexto | null;
   secoes: SecaoTexto[];
@@ -29,6 +31,8 @@ export type TextosProposta = {
   /** impostos em linha própria, abaixo dos serviços; ausente = dentro de cada valor */
   impostoSeparado?: boolean;
   servicos?: ServicoCliente[];
+  /** ausente = ninguém escolhido: a assinatura sai só com o nome da empresa */
+  assinante?: Assinante;
 };
 export type SecaoPadrao = { chave: string; titulo: string; texto: unknown; ordem: number; ativo: boolean };
 
@@ -39,6 +43,8 @@ const LIMITE_SECOES = 30;
 const LIMITE_SERVICOS = 200;
 const LIMITE_LINHAS_SERVICO = 40;
 export const LIMITE_NOME_SERVICO = 200;
+export const LIMITE_NOME_ASSINANTE = 120;
+export const LIMITE_REGISTRO_ASSINANTE = 60;
 
 type Objeto = Record<string, unknown>;
 
@@ -65,6 +71,18 @@ function normalizarLinhas(valor: unknown): LinhaServico[] {
     const quantidade = Number(bruta.quantidade);
     return descricao && Number.isFinite(quantidade) && quantidade > 0 ? [{ descricao, quantidade }] : [];
   });
+}
+
+/** Quem assina, com espaços aparados; sem nome não há assinante. */
+export function normalizarAssinante(valor: unknown): Assinante | null {
+  if (!ehObjeto(valor)) return null;
+  const campo = (bruto: unknown, limite: number) =>
+    typeof bruto === "string" ? bruto.replace(/\s+/g, " ").trim().slice(0, limite).trim() : "";
+  const nome = campo(valor.nome, LIMITE_NOME_ASSINANTE);
+  if (!nome) return null;
+  const cargo = campo(valor.cargo, LIMITE_NOME_ASSINANTE);
+  const registro = campo(valor.registro, LIMITE_REGISTRO_ASSINANTE);
+  return { nome, ...(cargo && { cargo }), ...(registro && { registro }) };
 }
 
 /** Nomes e divisões por análise; código repetido fica com o primeiro, sem nada a mostrar sai. */
@@ -103,12 +121,14 @@ export function normalizarTextosProposta(valor: unknown): TextosProposta | null 
   }
   const detalhamento = valor.detalhamento === "servico" || valor.detalhamento === "itens" ? valor.detalhamento : undefined;
   const servicos = normalizarServicos(valor.servicos);
+  const assinante = normalizarAssinante(valor.assinante);
   return {
     descricao: normalizarTexto(valor.descricao),
     secoes,
     ...(detalhamento && { detalhamento }),
     ...(valor.impostoSeparado === true && { impostoSeparado: true }),
     ...(servicos.length > 0 && { servicos }),
+    ...(assinante && { assinante }),
   };
 }
 
@@ -155,6 +175,7 @@ export function resolverTextosDemanda(args: {
     detalhamento: salvo?.detalhamento ?? "servico",
     ...(salvo?.impostoSeparado && { impostoSeparado: true }),
     ...(salvo?.servicos && { servicos: salvo.servicos }),
+    ...(salvo?.assinante && { assinante: salvo.assinante }),
   };
 }
 

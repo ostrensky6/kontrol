@@ -118,7 +118,8 @@ begin
   if not exists (select 1 from public.ia_configuracao where ligada and cotacao_dolar = 5.7)
      or not exists (select 1 from public.ia_provedores where provedor = 'deepseek' and modelo = 'deepseek-v4-pro')
      or not exists (select 1 from public.ia_funcoes where funcao = 'ler_orcamento' and provedor = 'openai')
-     or not exists (select 1 from public.ia_funcoes where funcao = 'resumir_projeto' and not ligada) then
+     -- função fora do envio não muda (resumir_projeto está ligada desde a 0204)
+     or not exists (select 1 from public.ia_funcoes where funcao = 'resumir_projeto' and ligada) then
     raise exception '0197: configuração não foi salva';
   end if;
 end $$;

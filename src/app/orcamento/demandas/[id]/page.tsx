@@ -316,6 +316,7 @@ export default async function DemandaDetalhe({
         identidade: resolverIdentidadeComAviso(demanda.instituicao).identidade,
         codigosAnalises: [...itensLaboratorioFlat.map((i) => i.codigo_analise), ...analisesProjetoFlat.map((i) => i.codigo_analise)],
         comSecoes: true,
+        comSignatarios: autorizadoTextos,
       })
     : null;
   const visaoViva = montarVisaoInterna({
@@ -462,6 +463,7 @@ export default async function DemandaDetalhe({
           autorizadoTextos={autorizadoTextos}
           podeRascunhar={podeRascunhar}
           textosVivos={textosVivos}
+          signatarios={complementosProposta?.signatarios ?? null}
           versoesFinais={versoesFinais}
         />
 

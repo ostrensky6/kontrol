@@ -790,8 +790,19 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Revise os parâmetros econômicos (margens, impostos) antes de emitir. Imposto e lucro nascem em branco: preencha em cada orçamento. Sem eles o orçamento não é emitido; em 0%, a emissão pede confirmação.",
           "Na aba 'Documento do cliente', escolha como a tabela sai: 'Por serviço' mostra uma linha por análise e uma só para a execução do projeto; 'Item a item' abre pessoal, material e viagens. O total é o mesmo.",
           "Emita a proposta. Depois da aprovação, o Coordenador recebe um aviso e cria o planejamento pelo botão 'Gerar planejamento desta proposta'; nada é criado sozinho.",
-          "Na proposta emitida, abra 'Link de aprovação do cliente' e crie o link: aparece uma mensagem pronta, que você manda pelo seu e-mail ou WhatsApp. O Kontrol não envia nada sozinho.",
+          "Escolha quem assina a proposta na aba 'Documento do cliente', na seção Aceite. A lista de pessoas, com cargo e registro profissional, fica em Orçamentos → Configurações → Documento da proposta.",
+          "A emissão dá o número à proposta: 106/2026, 107/2026 e assim por diante. A segunda versão do mesmo orçamento sai como 106/2026-v2.",
+          "Na proposta emitida, 'Enviar por e-mail' abre a mensagem pronta: confira o endereço e o texto e envie. O cliente recebe o link para ler e aprovar, e a proposta passa a 'Enviada ao cliente'. Nada sai sem você apertar o botão.",
+          "Se preferir WhatsApp ou o seu próprio e-mail, abra 'Link de aprovação do cliente' e crie o link: a mesma mensagem aparece pronta para copiar.",
           "Pelo mesmo link o cliente aprova, pede um ajuste ou diz que não vai seguir. A resposta aparece no alto da proposta e a coordenação recebe um aviso. Para atender a um ajuste, mude o orçamento e emita uma nova versão; para encerrar, use 'Registrar como recusada'.",
+        ],
+      },
+      {
+        titulo: "Apagar um orçamento",
+        itens: [
+          "Na lista de orçamentos, a lixeira em 'Ações' apaga o orçamento com os custos e as propostas dele, depois de uma confirmação. Uma cópia fica guardada.",
+          "Proposta que já foi ao cliente (enviada, aprovada, recusada ou com link criado) só pode ser apagada pelas pessoas que a direção autorizou. Para as outras, a lixeira mostra quem pode.",
+          "Orçamento com planejamento aberto não pode ser apagado: cancele ou exclua o planejamento antes.",
         ],
       },
       {
@@ -802,7 +813,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         ],
       },
     ],
-    termos: ["proposta", "preço", "snapshot", "aprovação", "venda"],
+    termos: ["proposta", "preço", "snapshot", "aprovação", "venda", "número", "numeração", "assinatura", "quem assina", "enviar", "e-mail", "link", "apagar", "excluir", "lixeira"],
   },
   {
     id: "orcamento-projetos",
@@ -1274,7 +1285,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Procurar insumos repetidos no cadastro: em Cadastros → Qualidade dos cadastros, botão 'Procurar parecidos'.",
           "Redigir textos do termo de referência: na ficha do insumo, botão 'Redigir textos'.",
           "Pedir em texto livre: em 'Novo pedido', botão 'Montar itens'.",
-          "Resumir o projeto: no alto da página do projeto. Começa desligada; ligue na tabela de funções.",
+          "Resumir o projeto: no alto da página do projeto, botão 'Resumir o projeto'.",
           "Responder perguntas: na busca do topo (lupa ou Ctrl+K), escreva a pergunta e termine com '?'.",
           "Rascunhar a descrição da proposta: na prévia do documento, em Editar a descrição. Só os nomes das análises e o número de amostras são enviados. Começa desligada; ligue na tabela de funções.",
           "Resumir o que pedir primeiro: em Estoque → Situação.",

@@ -4,6 +4,7 @@ import { formatDate } from "@/lib/formatters";
 import { HelpTip } from "@/components/common/HelpTip";
 import { DemandasTable, type DemandaRow } from "@/components/orcamento/DemandasTable";
 import { avaliarCompletudeDemanda } from "@/lib/orcamento/demanda-completude";
+import { apagarNaLinha, lerSituacaoExclusao } from "@/lib/orcamento/exclusao-orcamento";
 import { carregarLinhasOrcamentos, type OrcamentoFila } from "@/lib/orcamento/orcamentos-listagem";
 import { FASES, faseDoOrcamento, resumirFases, valorDoOrcamento } from "@/lib/orcamento/fase-orcamento";
 import { PageShell } from "@/components/app/PageShell";
@@ -31,7 +32,7 @@ export default async function DemandasPage({
   const leitura = novaLeitura("/orcamento/demandas");
   const { status: statusFiltro } = await searchParams;
   const supabase = await createClient();
-  const [{ data: demandas }, { data: projetos }, linhasFunil] =
+  const [{ data: demandas }, { data: projetos }, linhasFunil, { data: exclusao }] =
     await Promise.all([
       leitura.de("orçamentos", supabase
         .from("demandas_propostas")
@@ -39,7 +40,9 @@ export default async function DemandasPage({
         .order("criado_em", { ascending: false })),
       leitura.de("projetos", supabase.from("projetos").select("id, nome").order("nome")),
       carregarLinhasOrcamentos(leitura),
+      leitura.de("quem pode apagar orçamentos", supabase.rpc("situacao_exclusao_orcamentos")),
     ]);
+  const situacaoExclusao = lerSituacaoExclusao(exclusao);
   // Módulos e propostas de cada orçamento: dão a fase e o valor da linha.
   const linhasPorDemanda = new Map<number, OrcamentoFila[]>();
   for (const linha of linhasFunil) {
@@ -71,6 +74,7 @@ export default async function DemandasPage({
       valorEstimado: origem === "estimativa",
       completudeLabel: completude.completa ? "Pronta" : `${completude.faltante}% faltante`,
       completa: completude.completa,
+      apagar: apagarNaLinha(situacaoExclusao, d.id as number),
     };
   });
   const resumoFases = resumirFases(linhas.map((linha) => linha.fase));
@@ -104,6 +108,7 @@ export default async function DemandasPage({
         help={
           <HelpTip title="Orçamentos">
             <p>O orçamento é o processo; a <b>proposta</b> é o documento emitido ao final para o cliente.</p>
+            <p>A lixeira em <b>Ações</b> apaga o orçamento inteiro, com confirmação. Se a proposta já foi ao cliente, só as pessoas autorizadas pela direção apagam.</p>
             <p>Cada orçamento segue um caminho conforme a <b>modalidade</b>: só análises laboratoriais, só projeto, ou projeto com análises.</p>
           </HelpTip>
         }

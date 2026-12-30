@@ -1,5 +1,6 @@
 import { HelpTip } from "@/components/common/HelpTip";
 import { SubmitButton } from "@/components/common/SubmitButton";
+import { SignatariosProposta } from "@/components/orcamento/documento/SignatariosProposta";
 import { EditorSecaoPadrao } from "@/components/orcamento/documento/EditorSecaoPadrao";
 import { FormEstado } from "@/components/orcamento/FormEstado";
 import { Input } from "@/components/ui/input";
@@ -31,7 +32,7 @@ export default async function DocumentoPropostaPage({
   const empresaAtiva = EMPRESAS.find((e) => e.codigo === empresaParam) ?? EMPRESAS[0];
   const [podeCadastro, podeTextos] = await Promise.all([pode("cadastros.editar"), podeOrcamento("emitir_final")]);
   const supabase = await createClient();
-  const [{ data: empresa }, { data: secoes }] = await Promise.all([
+  const [{ data: empresa }, { data: secoes }, { data: signatarios }] = await Promise.all([
     leitura.de("empresas emissoras", supabase.from("empresas_emissoras").select("*").eq("codigo", empresaAtiva.codigo).maybeSingle()),
     leitura.de("seções padrão da proposta", supabase
       .from("proposta_secoes_padrao")
@@ -39,6 +40,11 @@ export default async function DocumentoPropostaPage({
       .eq("empresa_codigo", empresaAtiva.codigo)
       .order("ordem")
       .order("chave")),
+    leitura.de("quem assina a proposta", supabase
+      .from("proposta_signatarios")
+      .select("id, nome, cargo, registro, ativo")
+      .order("ordem")
+      .order("nome")),
   ]);
 
   const campo = "mt-1 h-8";
@@ -74,52 +80,65 @@ export default async function DocumentoPropostaPage({
         </nav>
 
         <div className="mt-4 grid gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <section aria-labelledby="dados-empresa" className="h-fit rounded-lg border border-border bg-card p-4 shadow-sm">
-            <div className="flex items-center gap-1">
-              <h2 id="dados-empresa" className="text-sm font-semibold">Dados cadastrais</h2>
-              <HelpTip title="Dados cadastrais">
-                <p>Aparecem no cabeçalho, no rodapé e na assinatura da proposta.</p>
-              </HelpTip>
-            </div>
-            {!empresa ? (
-              <p className="mt-3 text-sm text-warning-strong">Cadastro da empresa não encontrado: a migration 0135 ainda não foi aplicada neste banco.</p>
-            ) : (
-              <FormEstado action={salvarEmpresaEmissora} className="mt-3 grid grid-cols-12 gap-x-3 gap-y-2">
-                <input type="hidden" name="codigo" value={empresaAtiva.codigo} />
-                <div className="col-span-12">
-                  <label htmlFor="emp-nome" className={rotulo}>Razão social</label>
-                  <Input id="emp-nome" name="nome_legal" defaultValue={empresa.nome_legal} required disabled={!podeCadastro} className={campo} />
-                </div>
-                <div className="col-span-12 sm:col-span-5">
-                  <label htmlFor="emp-cnpj" className={rotulo}>CNPJ</label>
-                  <Input id="emp-cnpj" name="cnpj" defaultValue={empresa.cnpj ?? ""} placeholder="00.000.000/0000-00" disabled={!podeCadastro} className={campo} />
-                </div>
-                <div className="col-span-12 sm:col-span-7">
-                  <label htmlFor="emp-tel" className={rotulo}>Telefone</label>
-                  <Input id="emp-tel" name="telefone" defaultValue={empresa.telefone ?? ""} placeholder="(41) 0000-0000" disabled={!podeCadastro} className={campo} />
-                </div>
-                <div className="col-span-12">
-                  <label htmlFor="emp-end" className={rotulo}>Endereço</label>
-                  <Input id="emp-end" name="endereco" defaultValue={empresa.endereco ?? ""} placeholder="Rua, número · cidade/UF · CEP" disabled={!podeCadastro} className={campo} />
-                </div>
-                <div className="col-span-12 sm:col-span-6">
-                  <label htmlFor="emp-email" className={rotulo}>E-mail</label>
-                  <Input id="emp-email" name="email" type="email" defaultValue={empresa.email ?? ""} disabled={!podeCadastro} className={campo} />
-                </div>
-                <div className="col-span-12 sm:col-span-6">
-                  <label htmlFor="emp-site" className={rotulo}>Site</label>
-                  <Input id="emp-site" name="site" defaultValue={empresa.site ?? ""} placeholder="www.exemplo.com.br" disabled={!podeCadastro} className={campo} />
-                </div>
-                <div className="col-span-12 flex items-center justify-end">
-                  {podeCadastro ? (
-                    <SubmitButton size="sm">Salvar dados</SubmitButton>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">Somente consulta: alterar exige a permissão “Cadastros: editar”.</span>
-                  )}
-                </div>
-              </FormEstado>
-            )}
-          </section>
+          <div className="space-y-4">
+            <section aria-labelledby="dados-empresa" className="h-fit rounded-lg border border-border bg-card p-4 shadow-sm">
+              <div className="flex items-center gap-1">
+                <h2 id="dados-empresa" className="text-sm font-semibold">Dados cadastrais</h2>
+                <HelpTip title="Dados cadastrais">
+                  <p>Aparecem no cabeçalho, no rodapé e na assinatura da proposta.</p>
+                </HelpTip>
+              </div>
+              {!empresa ? (
+                <p className="mt-3 text-sm text-warning-strong">Cadastro da empresa não encontrado: a migration 0135 ainda não foi aplicada neste banco.</p>
+              ) : (
+                <FormEstado action={salvarEmpresaEmissora} className="mt-3 grid grid-cols-12 gap-x-3 gap-y-2">
+                  <input type="hidden" name="codigo" value={empresaAtiva.codigo} />
+                  <div className="col-span-12">
+                    <label htmlFor="emp-nome" className={rotulo}>Razão social</label>
+                    <Input id="emp-nome" name="nome_legal" defaultValue={empresa.nome_legal} required disabled={!podeCadastro} className={campo} />
+                  </div>
+                  <div className="col-span-12 sm:col-span-5">
+                    <label htmlFor="emp-cnpj" className={rotulo}>CNPJ</label>
+                    <Input id="emp-cnpj" name="cnpj" defaultValue={empresa.cnpj ?? ""} placeholder="00.000.000/0000-00" disabled={!podeCadastro} className={campo} />
+                  </div>
+                  <div className="col-span-12 sm:col-span-7">
+                    <label htmlFor="emp-tel" className={rotulo}>Telefone</label>
+                    <Input id="emp-tel" name="telefone" defaultValue={empresa.telefone ?? ""} placeholder="(41) 0000-0000" disabled={!podeCadastro} className={campo} />
+                  </div>
+                  <div className="col-span-12">
+                    <label htmlFor="emp-end" className={rotulo}>Endereço</label>
+                    <Input id="emp-end" name="endereco" defaultValue={empresa.endereco ?? ""} placeholder="Rua, número · cidade/UF · CEP" disabled={!podeCadastro} className={campo} />
+                  </div>
+                  <div className="col-span-12 sm:col-span-6">
+                    <label htmlFor="emp-email" className={rotulo}>E-mail</label>
+                    <Input id="emp-email" name="email" type="email" defaultValue={empresa.email ?? ""} disabled={!podeCadastro} className={campo} />
+                  </div>
+                  <div className="col-span-12 sm:col-span-6">
+                    <label htmlFor="emp-site" className={rotulo}>Site</label>
+                    <Input id="emp-site" name="site" defaultValue={empresa.site ?? ""} placeholder="www.exemplo.com.br" disabled={!podeCadastro} className={campo} />
+                  </div>
+                  <div className="col-span-12 flex items-center justify-end">
+                    {podeCadastro ? (
+                      <SubmitButton size="sm">Salvar dados</SubmitButton>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Somente consulta: alterar exige a permissão “Cadastros: editar”.</span>
+                    )}
+                  </div>
+                </FormEstado>
+              )}
+            </section>
+
+            <section aria-labelledby="quem-assina" className="rounded-lg border border-border bg-card p-4 shadow-sm">
+              <div className="flex items-center gap-1">
+                <h2 id="quem-assina" className="text-sm font-semibold">Quem assina</h2>
+                <HelpTip title="Quem assina">
+                  <p>Pessoas que podem assinar a proposta, pela <b>ATGC</b> ou pelo <b>GIA</b>. Em cada proposta, a escolha é feita na seção Aceite do documento.</p>
+                  <p>Desmarque <b>Na lista</b> para tirar alguém. Propostas em que a pessoa já foi escolhida não mudam.</p>
+                </HelpTip>
+              </div>
+              <SignatariosProposta signatarios={signatarios ?? []} podeEditar={podeTextos} />
+            </section>
+          </div>
 
           <section aria-labelledby="secoes-padrao" className="space-y-3">
             <div>

@@ -157,10 +157,11 @@ export async function exportOrcamentoFinalDocx(modelo: ModeloDocumentoProposta) 
           }),
         ]
       : [];
-  const assinatura = (titulo: string, nome: string) => [
+  const assinatura = (titulo: string, nome: string, detalhes: Array<string | undefined> = []) => [
     docParagraph(" "),
     docParagraph("______________________________________________"),
     docParagraph(nome, { bold: true }),
+    ...detalhes.flatMap((linha) => (linha ? [docParagraph(linha, { size: 18 })] : [])),
     docParagraph(titulo, { size: 18, color: cinza }),
     docParagraph("Data: ____/____/________", { size: 18, color: cinza }),
   ];
@@ -285,7 +286,9 @@ export async function exportOrcamentoFinalDocx(modelo: ModeloDocumentoProposta) 
 
           secao(modelo.numeracao.aceite, "Aceite"),
           docParagraph("De acordo com os termos desta proposta."),
-          ...assinatura("Pela proponente", empresa.nomeLegal),
+          ...(modelo.assinante
+            ? assinatura("Pela proponente", modelo.assinante.nome, [modelo.assinante.cargo, modelo.assinante.registro, empresa.nomeLegal])
+            : assinatura("Pela proponente", empresa.nomeLegal)),
           ...assinatura("De acordo, pelo cliente", cliente.nome === "—" ? "Nome e cargo" : cliente.nome),
         ],
       },
