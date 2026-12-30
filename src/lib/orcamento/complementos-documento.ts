@@ -4,7 +4,7 @@ import type { Leitura } from "@/lib/supabase/leitura";
 import type { createClient } from "@/lib/supabase/server";
 import { empresaDeRegistro, type EmpresaEmissora } from "./empresas-emissoras";
 import type { IdentidadeInstitucional } from "./identidade-institucional";
-import type { SecaoPadrao } from "./textos-proposta";
+import { normalizarAssinante, type Assinante, type SecaoPadrao } from "./textos-proposta";
 
 type Cliente = Awaited<ReturnType<typeof createClient>>;
 
@@ -17,10 +17,21 @@ type Cliente = Awaited<ReturnType<typeof createClient>>;
 export async function carregarComplementosDocumento(
   supabase: Cliente,
   leitura: Leitura,
-  args: { identidade: IdentidadeInstitucional; codigosAnalises: Array<string | null | undefined>; comSecoes?: boolean },
-): Promise<{ nomesAnalises: Record<string, string>; empresa: EmpresaEmissora; secoesPadrao: SecaoPadrao[] }> {
+  args: {
+    identidade: IdentidadeInstitucional;
+    codigosAnalises: Array<string | null | undefined>;
+    comSecoes?: boolean;
+    /** só para as telas em que se escolhe quem assina */
+    comSignatarios?: boolean;
+  },
+): Promise<{
+  nomesAnalises: Record<string, string>;
+  empresa: EmpresaEmissora;
+  secoesPadrao: SecaoPadrao[];
+  signatarios: Assinante[] | null;
+}> {
   const codigos = [...new Set(args.codigosAnalises.filter((c): c is string => Boolean(c)))];
-  const [analises, empresa, secoes] = await Promise.all([
+  const [analises, empresa, secoes, signatarios] = await Promise.all([
     codigos.length
       ? leitura.de("nomes das análises", supabase.from("analises").select("codigo, nome").in("codigo", codigos))
       : Promise.resolve({ data: [] as Array<{ codigo: string; nome: string | null }> }),
@@ -35,6 +46,12 @@ export async function carregarComplementosDocumento(
             .order("ordem"),
         )
       : Promise.resolve({ data: [] as SecaoPadrao[] }),
+    args.comSignatarios
+      ? leitura.de(
+          "quem assina a proposta",
+          supabase.from("proposta_signatarios").select("nome, cargo, registro").eq("ativo", true).order("ordem").order("nome"),
+        )
+      : Promise.resolve({ data: null }),
   ]);
 
   const nomesAnalises: Record<string, string> = {};
@@ -44,5 +61,6 @@ export async function carregarComplementosDocumento(
     nomesAnalises,
     empresa: empresaDeRegistro(empresa.data, args.identidade),
     secoesPadrao: (secoes.data ?? []) as SecaoPadrao[],
+    signatarios: signatarios.data?.flatMap((s) => normalizarAssinante(s) ?? []) ?? null,
   };
 }

@@ -4391,6 +4391,36 @@ export type Database = {
           },
         ]
       }
+      proposta_signatarios: {
+        Row: {
+          ativo: boolean
+          atualizado_em: string
+          cargo: string | null
+          id: number
+          nome: string
+          ordem: number
+          registro: string | null
+        }
+        Insert: {
+          ativo?: boolean
+          atualizado_em?: string
+          cargo?: string | null
+          id?: never
+          nome: string
+          ordem?: number
+          registro?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          atualizado_em?: string
+          cargo?: string | null
+          id?: never
+          nome?: string
+          ordem?: number
+          registro?: string | null
+        }
+        Relationships: []
+      }
       proposta_secoes_padrao: {
         Row: {
           ativo: boolean
@@ -5437,6 +5467,11 @@ export type Database = {
         Returns: Json
       }
       gerar_reposicao_automatica: { Args: never; Returns: Json }
+      excluir_orcamento: {
+        Args: { p_ciente_enviado?: boolean; p_demanda_id: number; p_motivo?: string }
+        Returns: Json
+      }
+      situacao_exclusao_orcamentos: { Args: never; Returns: Json }
       ler_orcamento_publico: { Args: { p_token: string }; Returns: Json }
       liberar_plano: { Args: { p_planejamento_id: number }; Returns: undefined }
       marcar_todas_notificacoes_lidas: { Args: never; Returns: number }

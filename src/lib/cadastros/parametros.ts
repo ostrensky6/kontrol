@@ -34,6 +34,7 @@ export const ROTULOS_PARAMETROS: Record<string, string> = {
   janela_dashboard_vencimento_dias: "Janela de vencimento na página inicial (dias)",
   janela_consumo_previsao_dias: "Janela de saídas para previsão de reposição (dias)",
   prazo_tramitacao_compra_dias: "Tramitação da compra na universidade (dias)",
+  proposta_numero_inicial: "Número da primeira proposta",
 };
 
 export function rotuloParametro(chave: string) {

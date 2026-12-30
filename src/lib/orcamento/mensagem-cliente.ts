@@ -2,7 +2,17 @@ import { formatDate } from "@/lib/formatters";
 
 export type MensagemProposta = { assunto: string; corpo: string };
 
+/** Marca que a pessoa vê na mensagem; no envio pelo Kontrol vira o endereço do link. */
+export const MARCA_DO_LINK = "[link da proposta]";
+
 const EMAIL = /^[^\s@?&,;]+@[^\s@?&,;]+\.[^\s@?&,;]+$/;
+
+export const ehEmail = (valor: string) => EMAIL.test(valor);
+
+/** Troca a marca pelo link; se a pessoa apagou a marca, o link vai no fim. */
+export function corpoComLink(corpo: string, link: string): string {
+  return corpo.includes(MARCA_DO_LINK) ? corpo.replaceAll(MARCA_DO_LINK, link) : `${corpo}\n\n${link}`;
+}
 
 /** O campo Contato herda e-mail ou telefone do cadastro: só serve de saudação quando é um nome. */
 function nomeDaPessoa(contato: string | null | undefined): string | null {
@@ -34,7 +44,7 @@ export function mensagemDaProposta(dados: {
   };
 }
 
-/** Abre o programa de e-mail da pessoa com a mensagem pronta; o Kontrol não envia nada sozinho. */
+/** Abre o programa de e-mail da pessoa com a mensagem pronta. */
 export function enderecoEmail(email: string | null | undefined, mensagem: MensagemProposta): string {
   const destino = email?.trim() ?? "";
   const corpo = mensagem.corpo.replace(/\n/g, "\r\n");

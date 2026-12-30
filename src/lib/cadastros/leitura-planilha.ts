@@ -7,8 +7,8 @@ import JSZip from "jszip";
  * O ExcelJS é o leitor principal, mas recusa alguns .xlsx válidos (com
  * imagens, gráficos, tabelas dinâmicas, validações ou fórmulas compartilhadas
  * em formatos que ele não entende). Quando isso acontece, um leitor de
- * reserva abre o pacote e lê só os valores das células, ignorando todo o
- * resto, e monta uma pasta de trabalho do ExcelJS com esses valores. A
+ * reserva abre o pacote e lê só os valores das células (e quais estão em
+ * porcentagem), ignorando todo o resto, e monta uma pasta de trabalho do ExcelJS com esses valores. A
  * importação só precisa de nomes de aba e valores.
  */
 export type PlanilhaCarregada = {
@@ -90,6 +90,30 @@ function nomeAbaSeguro(nome: string, usados: Set<string>) {
   return candidato;
 }
 
+/** Formatos de porcentagem que já vêm no Excel (0% e 0,00%); os demais ficam em <numFmts>. */
+const PERCENTUAIS_NATIVOS: ReadonlyArray<[string, string]> = [["9", "0%"], ["10", "0.00%"]];
+
+/**
+ * Estilos de célula com formato de porcentagem, pelo número usado em s="…". O
+ * Excel grava 50% como 0,5: sem o formato, a importação lia meio por cento.
+ */
+function estilosPercentuais(stylesXml: string | null): Map<string, string> {
+  const percentuais = new Map<string, string>();
+  if (!stylesXml) return percentuais;
+  const formatos = new Map(PERCENTUAIS_NATIVOS);
+  for (const m of stylesXml.matchAll(/<(?:\w+:)?numFmt\b[^>]*>/g)) {
+    const id = atributo(m[0], "numFmtId");
+    const codigo = atributo(m[0], "formatCode") ?? "";
+    if (id && codigo.includes("%")) formatos.set(id, codigo);
+  }
+  const celulas = /<(?:\w+:)?cellXfs\b[^>]*>([\s\S]*?)<\/(?:\w+:)?cellXfs>/.exec(stylesXml)?.[1] ?? "";
+  [...celulas.matchAll(/<(?:\w+:)?xf\b[^>]*>/g)].forEach((m, indice) => {
+    const formato = formatos.get(atributo(m[0], "numFmtId") ?? "");
+    if (formato) percentuais.set(String(indice), formato);
+  });
+  return percentuais;
+}
+
 export async function lerValoresXlsx(conteudo: ArrayBuffer): Promise<ExcelJS.Workbook> {
   const zip = await JSZip.loadAsync(conteudo);
   const arquivo = (caminho: string) =>
@@ -129,6 +153,13 @@ export async function lerValoresXlsx(conteudo: ArrayBuffer): Promise<ExcelJS.Wor
     }
   }
 
+  const caminhoEstilos =
+    [...relsWorkbook.matchAll(/<Relationship\b[^>]*>/g)]
+      .map((m) => m[0])
+      .filter((tag) => /styles"?$/.test(atributo(tag, "Type") ?? ""))
+      .map((tag) => caminhoNoPacote(caminhoWorkbook, atributo(tag, "Target") ?? ""))[0] ?? `${pasta}/styles.xml`;
+  const percentuais = estilosPercentuais(await ler(caminhoEstilos));
+
   const workbook = new ExcelJS.Workbook();
   const usados = new Set<string>();
   const abas = [...workbookXml.matchAll(/<(?:\w+:)?sheet\b[^>]*\/?>/g)].map((m) => m[0]);
@@ -166,7 +197,10 @@ export async function lerValoresXlsx(conteudo: ArrayBuffer): Promise<ExcelJS.Wor
           valor = Number.isFinite(numero) ? numero : decodificarXml(v);
         }
         if (valor == null || valor === "") continue;
-        sheet.getRow(ref?.linha ?? linhaAtual).getCell(colunaAtual).value = valor;
+        const destino = sheet.getRow(ref?.linha ?? linhaAtual).getCell(colunaAtual);
+        destino.value = valor;
+        const percentual = percentuais.get(atributo(attrs, "s") ?? "");
+        if (percentual) destino.numFmt = percentual;
       }
     }
   }

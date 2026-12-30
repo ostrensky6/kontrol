@@ -49,26 +49,26 @@ test("Novo pedido: o texto livre vira itens na lista e a pessoa corrige e guarda
   await expect(page.getByRole("row", { name: /Luva nitrílica P/ })).toContainText("3");
 });
 
-test("Resumir o projeto: começa desligada; ligada, escreve o parágrafo no alto do painel", async ({ page }) => {
+test("Resumir o projeto: ligada, com o símbolo da IA, escreve o parágrafo; desligada, some", async ({ page }) => {
   await ligarIa(page);
   await page.goto("/projetos/2");
-  await expect(page.getByTestId("painel-projeto")).toBeVisible();
   const botao = page.getByRole("button", { name: "Resumir o projeto" });
-  await expect(botao).toHaveCount(0);
-
-  await page.goto("/governanca/configuracoes");
-  const ligada = page.getByLabel("Resumir o projeto: ligada");
-  await ligada.check();
-  await page.getByRole("button", { name: "Salvar", exact: true }).click();
-  await expect(page.getByText("Salvo. Motor em uso: DeepSeek.")).toBeVisible();
-
-  await page.goto("/projetos/2");
+  await expect(botao.locator("[data-icone-ia]")).toBeVisible();
   await botao.click();
   await expect(page.getByTestId("ia-resumir-projeto")).toContainText("O projeto está no começo do prazo.");
 
-  // o mesmo servidor serve os outros roteiros: volta a ficar desligada
   await page.goto("/governanca/configuracoes");
+  const ligada = page.getByLabel("Resumir o projeto: ligada");
   await ligada.uncheck();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByText("Salvo. Motor em uso: DeepSeek.")).toBeVisible();
+  await page.goto("/projetos/2");
+  await expect(page.getByTestId("painel-projeto")).toBeVisible();
+  await expect(botao).toHaveCount(0);
+
+  // o mesmo servidor serve os outros roteiros: volta a ficar ligada
+  await page.goto("/governanca/configuracoes");
+  await ligada.check();
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByText("Salvo. Motor em uso: DeepSeek.")).toBeVisible();
 });

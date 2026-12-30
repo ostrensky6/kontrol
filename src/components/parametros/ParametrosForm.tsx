@@ -39,6 +39,7 @@ const ORDEM = [
   "janela_vencimento_dias",
   "prazo_tramitacao_compra_dias",
   "janela_consumo_previsao_dias",
+  "proposta_numero_inicial",
 ];
 
 const num = (v: number, casas = 2) =>

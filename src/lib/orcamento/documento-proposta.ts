@@ -8,8 +8,9 @@ import { empresaPadrao, type EmpresaEmissora } from "./empresas-emissoras";
 import { resolverIdentidadeComAviso, type IdentidadeInstitucional } from "./identidade-institucional";
 import { rotuloModalidade } from "./orcamento-economico";
 import { rotuloStatusVersaoFinal, statusEfetivoVersaoFinal } from "./rotulos-status";
+import { STATUS_VIVOS } from "./transicoes-versao";
 import { textoParaPlano, type DocTexto } from "./texto-rico";
-import { secoesImprimiveis, type DetalhamentoServicos, type ServicoCliente, type TextosProposta } from "./textos-proposta";
+import { secoesImprimiveis, type Assinante, type DetalhamentoServicos, type ServicoCliente, type TextosProposta } from "./textos-proposta";
 import { formatarQuantidade, type GrupoCustoId, type ItemInterno, type VisaoInterna } from "./visao-interna";
 
 export type VersaoDoc = {
@@ -83,6 +84,8 @@ export type ModeloDocumentoProposta = {
     unitarioArredondado: boolean;
   };
   secoes: SecaoDocumento[];
+  /** quem assina pela empresa; null = só o nome da empresa */
+  assinante: Assinante | null;
   numeracao: { objeto: number; escopo: number | null; servicos: number; aceite: number };
   /** avisos para a equipe (não vão ao papel) */
   avisos: string[];
@@ -248,6 +251,10 @@ export function montarDocumentoProposta(args: {
     avisos.push("O texto cita o prazo técnico em branco: informe o prazo em Dados do orçamento ou ajuste o texto.");
   }
 
+  if (!textos.assinante && (rascunho || (STATUS_VIVOS as readonly string[]).includes(versao.status))) {
+    avisos.push("Falta escolher quem assina pela empresa: a lista está na seção Aceite.");
+  }
+
   return {
     identidade,
     empresa,
@@ -285,6 +292,7 @@ export function montarDocumentoProposta(args: {
       unitarioArredondado,
     },
     secoes,
+    assinante: textos.assinante ?? null,
     numeracao: { objeto: 1, escopo: numeroEscopo, servicos: numeroServicos, aceite: numeroServicos + secoes.length + 1 },
     avisos,
   };

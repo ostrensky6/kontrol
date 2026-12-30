@@ -6,7 +6,13 @@ import { pode } from "@/lib/auth/permissao-efetiva";
 import { falha, mensagemDoBanco, sucesso, type EstadoAcao } from "@/lib/erros";
 import { recusaSemPermissao } from "@/lib/orcamento/permissao-acao";
 import { normalizarTexto, textoVazio } from "@/lib/orcamento/texto-rico";
-import { CHAVE_SECAO_REGEX, linhasDeServicoPerdidas, normalizarTextosProposta, type TextosProposta } from "@/lib/orcamento/textos-proposta";
+import {
+  CHAVE_SECAO_REGEX,
+  linhasDeServicoPerdidas,
+  normalizarAssinante,
+  normalizarTextosProposta,
+  type TextosProposta,
+} from "@/lib/orcamento/textos-proposta";
 import { createClient } from "@/lib/supabase/server";
 
 const LIMITE_JSON = 200_000;
@@ -152,4 +158,29 @@ export async function salvarSecaoPadrao(_estado: EstadoAcao, formData: FormData)
   if (!data?.length) return falha("Nada foi salvo: seu perfil não pode alterar os textos padrão.");
   revalidatePath("/orcamento/documento-proposta");
   return sucesso("Seção padrão salva.");
+}
+
+/** Quem pode assinar a proposta (Orçamentos › Documento da proposta). Sai da lista desmarcando, sem apagar. */
+export async function salvarSignatario(_estado: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
+  const recusa = await recusaSemPermissao("emitir_final");
+  if (recusa) return recusa;
+  const pessoa = normalizarAssinante(Object.fromEntries(formData));
+  if (!pessoa || pessoa.nome.length < 3) return falha("Informe o nome completo.");
+  const registro = {
+    nome: pessoa.nome,
+    cargo: pessoa.cargo ?? null,
+    registro: pessoa.registro ?? null,
+    ativo: formData.get("ativo") === "on",
+    atualizado_em: new Date().toISOString(),
+  };
+  const signatarioId = id(formData, "id");
+  const supabase = await createClient();
+  const { data, error } = await (signatarioId
+    ? supabase.from("proposta_signatarios").update(registro).eq("id", signatarioId).select("id")
+    : supabase.from("proposta_signatarios").insert(registro).select("id"));
+  if (error?.code === "23505") return falha(`${pessoa.nome} já está na lista de quem assina.`);
+  if (error) return falha(mensagemDoBanco(error));
+  if (!data?.length) return falha("Nada foi salvo: seu perfil não pode alterar quem assina.");
+  revalidatePath("/orcamento/documento-proposta");
+  return sucesso(signatarioId ? "Dados salvos. Propostas em que a pessoa já foi escolhida não mudam." : "Pessoa incluída na lista.");
 }

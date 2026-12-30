@@ -3,6 +3,7 @@ import { docDeTextoPlano, textoParaPlano } from "./texto-rico";
 import {
   CHAVE_SECAO_REGEX,
   linhasDeServicoPerdidas,
+  normalizarAssinante,
   normalizarTextosProposta,
   resolverTextosDemanda,
   secaoCondicoesLegado,
@@ -20,6 +21,19 @@ const padroes: SecaoPadrao[] = [
   { chave: "confidencialidade", titulo: "Confidencialidade", texto: doc("Sigilo."), ordem: 40, ativo: false },
   { chave: "responsabilidades", titulo: "Responsabilidades das partes", texto: doc("Coleta pelo cliente."), ordem: 20, ativo: true },
 ];
+
+describe("quem assina", () => {
+  it("guarda nome, cargo e registro, sem inventar o que falta", () => {
+    expect(normalizarAssinante({ nome: "  Ana   Souza ", cargo: " Bióloga ", registro: "CRBio 1" })).toEqual({ nome: "Ana Souza", cargo: "Bióloga", registro: "CRBio 1" });
+    expect(normalizarAssinante({ nome: "Ana Souza", cargo: "", registro: null })).toEqual({ nome: "Ana Souza" });
+    expect(normalizarAssinante({ nome: " ", cargo: "Bióloga" })).toBeNull();
+    expect(normalizarAssinante("Ana")).toBeNull();
+  });
+  it("vai junto com os textos da proposta", () => {
+    expect(normalizarTextosProposta({ assinante: { nome: "Ana Souza" } })?.assinante).toEqual({ nome: "Ana Souza" });
+    expect(normalizarTextosProposta({ assinante: { nome: "" } })).not.toHaveProperty("assinante");
+  });
+});
 
 describe("normalizarTextosProposta", () => {
   it("valor que não é objeto vira null", () => {

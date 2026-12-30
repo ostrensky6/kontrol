@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { usuarioAtual } from "@/lib/auth/roles";
 import { createClientUntyped } from "@/lib/supabase/server";
+import { mensagemNomeRepetido } from "@/lib/cadastros/nome-repetido";
 import { mensagemDoBanco } from "@/lib/erros";
 import { garantirLeitura } from "@/lib/supabase/conferir-leitura";
 import { semLinhasAfetadas } from "@/lib/supabase/escrita";
@@ -344,7 +345,9 @@ export async function criarInsumoMinimoDaTriagem(
   if (error) {
     return {
       ok: false,
-      message: mensagemDoBanco(error, "Não foi possível criar o insumo pela triagem."),
+      message:
+        (await mensagemNomeRepetido(supabase, error, parsed.data.especificacao)) ??
+        mensagemDoBanco(error, "Não foi possível criar o insumo pela triagem."),
     };
   }
 

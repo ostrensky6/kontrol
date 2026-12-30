@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 
 import { pode } from "@/lib/auth/permissao-efetiva";
+import { mensagemNomeRepetido } from "@/lib/cadastros/nome-repetido";
 import { mensagemDoBanco } from "@/lib/erros";
 import {
   ehItemNovo,
@@ -156,7 +157,10 @@ export async function cadastrarInsumoDoItemPedido(_prev: FormState, formData: Fo
     p_quantidade_embalagens: 0,
     p_operacao_id: randomUUID(),
   });
-  if (error) return { ok: false, message: mensagemDoBanco(error, "Não foi possível cadastrar o insumo.") };
+  if (error) {
+    const repetido = await mensagemNomeRepetido(supabase, error, dados.especificacao);
+    return { ok: false, message: repetido ?? mensagemDoBanco(error, "Não foi possível cadastrar o insumo.") };
+  }
   const insumoId = Number((criado as { insumo_id?: number } | null)?.insumo_id);
   if (!Number.isSafeInteger(insumoId) || insumoId <= 0) {
     return { ok: false, message: "Não foi possível confirmar o insumo criado. Confira em Cadastros > Insumos antes de tentar de novo." };

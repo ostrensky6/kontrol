@@ -4,6 +4,7 @@ import { formatCurrency as brl, formatDate } from "@/lib/formatters";
 import { NOTA_UNITARIO_ARREDONDADO, type ModeloDocumentoProposta } from "@/lib/orcamento/documento-proposta";
 import { EditarSecaoTexto, type DestinoTextos } from "../texto/EditarSecaoTexto";
 import { TextoRico } from "../texto/TextoRico";
+import { EscolherAssinante } from "./EscolherAssinante";
 import { EscolherDetalhamento } from "./EscolherDetalhamento";
 import { ServicosDoCliente } from "./ServicosDoCliente";
 
@@ -211,9 +212,14 @@ export function DocumentoProposta({
       ))}
 
       <Secao numero={modelo.numeracao.aceite} titulo="Aceite" cor={cor}>
+        {edicao?.signatarios && <EscolherAssinante atual={modelo.assinante} signatarios={edicao.signatarios} destino={edicao} />}
         <p>De acordo com os termos desta proposta.</p>
         <div className="mt-8 grid gap-10 sm:grid-cols-2">
-          <Assinatura titulo="Pela proponente" nome={empresa.nomeLegal} />
+          <Assinatura
+            titulo="Pela proponente"
+            nome={modelo.assinante?.nome ?? empresa.nomeLegal}
+            detalhes={modelo.assinante ? [modelo.assinante.cargo, modelo.assinante.registro, empresa.nomeLegal] : []}
+          />
           <Assinatura titulo="De acordo, pelo cliente" nome={cliente.nome === "—" ? "Nome e cargo" : cliente.nome} />
         </div>
       </Secao>
@@ -286,11 +292,14 @@ function Dado({ rotulo, valor, forte = false }: { rotulo: string; valor: string 
   );
 }
 
-function Assinatura({ titulo, nome }: { titulo: string; nome: string }) {
+function Assinatura({ titulo, nome, detalhes = [] }: { titulo: string; nome: string; detalhes?: Array<string | undefined> }) {
   return (
     <div className="manter-junto">
       <div className="h-10 border-b border-foreground/60" />
       <p className="mt-1.5 text-sm font-semibold">{nome}</p>
+      {detalhes.filter(Boolean).map((linha) => (
+        <p key={linha} className="text-xs">{linha}</p>
+      ))}
       <p className="text-xs text-muted-foreground">{titulo}</p>
       <p className="mt-1 text-xs text-muted-foreground">Data: ____/____/________</p>
     </div>

@@ -22,7 +22,7 @@ import {
 } from "@/lib/orcamento/demanda-detalhe";
 import { TOM_ENTRADA } from "@/lib/orcamento/tom-valor";
 import type { ModeloDocumentoProposta } from "@/lib/orcamento/documento-proposta";
-import type { TextosProposta } from "@/lib/orcamento/textos-proposta";
+import type { Assinante, TextosProposta } from "@/lib/orcamento/textos-proposta";
 import type { PendenciaEmissao } from "@/lib/orcamento/pendencias-emissao";
 import type { consolidarOrcamentoFinal } from "@/lib/orcamento/orcamento-final";
 import type { PercentualDoOrcamento, resolverParametrosProposta } from "@/lib/orcamento/parametros-proposta";
@@ -65,6 +65,7 @@ type Props = {
   autorizadoTextos: boolean;
   podeRascunhar: boolean;
   textosVivos: TextosProposta;
+  signatarios: Assinante[] | null;
   versoesFinais: VersaoFinalResumo[] | null;
 };
 
@@ -99,6 +100,7 @@ export function DemandaPropostaFinal({
   autorizadoTextos,
   podeRascunhar,
   textosVivos,
+  signatarios,
   versoesFinais,
 }: Props) {
   const hrefParametros = `/orcamento/demandas/${demandaId}?etapa=parametros`;
@@ -278,6 +280,7 @@ export function DemandaPropostaFinal({
                       textos: textosVivos,
                       aviso: "Salvo neste orçamento. Entra no documento na próxima emissão.",
                       rascunhoDaDemanda: podeRascunhar ? demandaId : null,
+                      signatarios,
                     }
                   : null
               }

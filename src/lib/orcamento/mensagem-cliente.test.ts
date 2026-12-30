@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enderecoEmail, enderecoWhatsApp, mensagemDaProposta } from "./mensagem-cliente";
+import { corpoComLink, ehEmail, enderecoEmail, enderecoWhatsApp, MARCA_DO_LINK, mensagemDaProposta } from "./mensagem-cliente";
 
 const base = {
   numero: "ORC-000012-v2",
@@ -35,6 +35,18 @@ describe("mensagem que acompanha a proposta", () => {
     // o campo Contato do orçamento herda o e-mail ou o telefone quando o cadastro não tem nome
     expect(mensagemDaProposta({ ...base, contato: "compras@cliente.com" }).corpo).toMatch(/^Olá\./);
     expect(mensagemDaProposta({ ...base, contato: "(41) 99999-0000" }).corpo).toMatch(/^Olá\./);
+  });
+});
+
+describe("mensagem enviada pelo Kontrol", () => {
+  it("troca a marca pelo endereço; sem a marca, o endereço vai no fim", () => {
+    const { corpo } = mensagemDaProposta({ ...base, endereco: MARCA_DO_LINK });
+    expect(corpoComLink(corpo, base.endereco)).toBe(mensagemDaProposta(base).corpo);
+    expect(corpoComLink("Olá.", base.endereco)).toMatch(/^Olá\.[\s\S]*https:\/\/kontrol\.exemplo\/aprovar\/abc$/);
+  });
+  it("aceita um endereço de e-mail só", () => {
+    expect(ehEmail("compras@cliente.com")).toBe(true);
+    expect(["", "compras", "a@b.com, c@d.com", "a@b.com;c@d.com", "Ana <a@b.com>"].some(ehEmail)).toBe(false);
   });
 });
 

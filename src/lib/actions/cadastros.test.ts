@@ -188,6 +188,23 @@ describe("cadastro de insumos", () => {
     expect(rpc).toHaveBeenCalledOnce();
   });
 
+  it("nome repetido: diz qual insumo já existe e não registra erro do app", async () => {
+    const recusa = { code: "23505", message: 'duplicate key value violates unique constraint "insumos_especificacao_key"' };
+    const erros = vi.spyOn(console, "error").mockImplementation(() => {});
+    const limit = vi.fn(async () => ({ data: [{ id: 575, especificacao: "Master mix qPCR", fabricante: "Kasvi", ativo: true }], error: null }));
+    from.mockImplementation((() => ({ insert, update, select: () => ({ ilike: () => ({ limit }) }) })) as never);
+    const { salvarRegistro } = await import("./cadastros");
+    const esperado = "Já existe um insumo com este nome: “Master mix qPCR” (nº 575, Kasvi). Edite o que já existe ou use outro nome.";
+
+    rpc.mockResolvedValue({ data: null, error: recusa });
+    expect(await salvarRegistro({ ok: false }, formInsumo())).toMatchObject({ ok: false, message: esperado });
+    selectAtualizados.mockResolvedValue({ data: null, error: recusa });
+    expect(await salvarRegistro({ ok: false }, formInsumoExistente(321))).toMatchObject({ ok: false, message: esperado });
+    expect(erros).not.toHaveBeenCalled();
+    erros.mockRestore();
+    from.mockImplementation((_tabela: string) => ({ insert, update }));
+  });
+
   it("não inventa criação ao atualizar", async () => {
     const { salvarRegistro } = await import("./cadastros");
 
@@ -261,6 +278,25 @@ describe("cadastros: auditoria de 26/09 (onda 2)", () => {
     expect(result.ok).toBe(false);
     expect(result.errors?.unidade).toBe("Obrigatório");
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("equipamento: manutenção em branco vira 0 e os dados do parceiro são gravados", async () => {
+    const { salvarRegistro } = await import("./cadastros");
+    const dados = new FormData();
+    for (const [campo, valor] of Object.entries({
+      _slug: "equipamentos", nome: "Sequenciador do parceiro", quantidade: "1", custo_unitario: "0",
+      percentual_manutencao_anual: "", custo_parceiro_por_amostra: "35", custo_parceiro_estimado: "on", custo_parceiro_fonte: "Proposta de 10/12",
+    })) dados.set(campo, valor);
+    insert.mockReturnValue({ select });
+    single.mockResolvedValue({ data: { id: 9 }, error: null });
+    expect((await salvarRegistro({ ok: false }, dados)).ok).toBe(true);
+    expect(insert).toHaveBeenLastCalledWith(
+      expect.objectContaining({ percentual_manutencao_anual: 0, custo_parceiro_por_amostra: 35, custo_parceiro_estimado: true, custo_parceiro_fonte: "Proposta de 10/12" }),
+    );
+    // caixa desmarcada não vem no formulário: precisa voltar a "não é estimativa"
+    dados.delete("custo_parceiro_estimado");
+    await salvarRegistro({ ok: false }, dados);
+    expect(insert).toHaveBeenLastCalledWith(expect.objectContaining({ custo_parceiro_estimado: false }));
   });
 
   it("CAD-6: editar sem enviar um campo não o apaga (grava só o que o formulário enviou)", async () => {
