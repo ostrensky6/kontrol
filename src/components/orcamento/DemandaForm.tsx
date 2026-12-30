@@ -476,7 +476,7 @@ export function DemandaForm({
                 {selecionadasDoGrupo.length > 0 && (
                   <div tabIndex={0} aria-label="Análises selecionadas do grupo" className="mt-1.5 overflow-x-auto">
                     {/* Largura pelo conteúdo em telas largas: a lixeira fica junto da quantidade. */}
-                    <Table densidade="compacta" rente className="lg:w-auto lg:min-w-[40rem]">
+                    <Table cartaoNoCelular densidade="compacta" rente className="lg:w-auto lg:min-w-[40rem]">
                       <TableHeader>
                         <TableRow className="hover:bg-transparent"><TableHead>Código</TableHead><TableHead>Análise</TableHead><TableHead>Amostras</TableHead><TableHead className="w-10 text-right"></TableHead></TableRow>
                       </TableHeader>
@@ -485,14 +485,14 @@ export function DemandaForm({
                           const analise = porCodigo.get(item.codigo);
                           return (
                             <TableRow key={`${item.grupoKey}-${item.codigo}`}>
-                              <TableCell className="font-mono text-xs text-muted-foreground">
+                              <TableCell data-label="Código" className="font-mono text-xs text-muted-foreground">
                                 <input type="hidden" name="analise_grupo_key" value={item.grupoKey} />
                                 <input type="hidden" name="analise_codigo" value={item.codigo} />
                                 <input type="hidden" name="analise_origem_quantidade" value={item.origem} />
                                 {item.codigo}
                               </TableCell>
-                              <TableCell>{analise?.nome_simplificado ?? analise?.nome ?? "Sem nome"}</TableCell>
-                              <TableCell>
+                              <TableCell data-titulo="">{analise?.nome_simplificado ?? analise?.nome ?? "Sem nome"}</TableCell>
+                              <TableCell data-label="Amostras">
                                 <input
                                   name="analise_quantidade"
                                   type="number"
@@ -505,7 +505,7 @@ export function DemandaForm({
                                   className={`${campoOperacional} w-24`}
                                 />
                               </TableCell>
-                              <TableCell className="text-right">
+                              <TableCell data-acoes="" className="text-right">
                                 <button type="button" onClick={() => toggleAnalise(item.grupoKey, item.codigo)} className="text-danger-strong hover:text-danger-strong" title="Remover análise" aria-label={`Remover análise ${item.codigo}`}>
                                   <Trash2 aria-hidden className="h-4 w-4 inline" />
                                 </button>
@@ -598,7 +598,7 @@ export function DemandaForm({
             <p className="mt-1.5 text-xs text-muted-foreground">Nenhuma análise selecionada. Use “Selecionar análises” em cada grupo.</p>
           ) : (
           <div tabIndex={0} aria-label="Resumo de análises por grupo" className="mt-2 overflow-x-auto">
-            <Table densidade="compacta" rente>
+            <Table cartaoNoCelular densidade="compacta" rente>
               <TableHeader>
                 <TableRow className="hover:bg-transparent"><TableHead>Grupo</TableHead><TableHead>Matriz</TableHead><TableHead>Código</TableHead><TableHead>Análise</TableHead><TableHead>Amostras</TableHead><TableHead>Prazo</TableHead><TableHead>Lotes</TableHead><TableHead>Custeio</TableHead><TableHead>Insumos</TableHead><TableHead className="w-16 text-right"></TableHead></TableRow>
               </TableHeader>
@@ -610,18 +610,18 @@ export function DemandaForm({
                   const statusInsumos = analise?.reagentes.some((reagente) => reagente.sem_vinculo) ? "Pendente" : "Mapeados";
                   return (
                     <TableRow key={`${item.grupoKey}-${item.codigo}`}>
-                      <TableCell className="whitespace-nowrap">{grupo?.identificacao ?? "Grupo"}</TableCell>
-                      <TableCell className="text-muted-foreground">{grupo?.tipo_matriz || "—"}</TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">{item.codigo}</TableCell>
-                      <TableCell>{analise?.nome_simplificado ?? analise?.nome ?? "Sem nome"}</TableCell>
-                      <TableCell className="font-semibold tabular-nums">{item.quantidade}</TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">{previsao?.prazoDias ? quantos(previsao.prazoDias, "dia") : "a calcular"}</TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">{previsao ? `${quantos(previsao.lotes, "lote")} de ${previsao.lotePadrao}` : "a calcular"}</TableCell>
-                      <TableCell className={analise?.custeio_disponivel ? "text-brand-700 dark:text-brand-300" : "text-warning-strong"}>
+                      <TableCell data-label="Grupo" className="whitespace-nowrap">{grupo?.identificacao ?? "Grupo"}</TableCell>
+                      <TableCell data-label="Matriz" data-vazio={grupo?.tipo_matriz ? undefined : ""} className="text-muted-foreground">{grupo?.tipo_matriz || "—"}</TableCell>
+                      <TableCell data-label="Código" className="font-mono text-xs text-muted-foreground">{item.codigo}</TableCell>
+                      <TableCell data-titulo="">{analise?.nome_simplificado ?? analise?.nome ?? "Sem nome"}</TableCell>
+                      <TableCell data-label="Amostras" className="font-semibold tabular-nums">{item.quantidade}</TableCell>
+                      <TableCell data-label="Prazo" className="whitespace-nowrap text-muted-foreground">{previsao?.prazoDias ? quantos(previsao.prazoDias, "dia") : "a calcular"}</TableCell>
+                      <TableCell data-label="Lotes" className="whitespace-nowrap text-muted-foreground">{previsao ? `${quantos(previsao.lotes, "lote")} de ${previsao.lotePadrao}` : "a calcular"}</TableCell>
+                      <TableCell data-label="Custeio" className={analise?.custeio_disponivel ? "text-brand-700 dark:text-brand-300" : "text-warning-strong"}>
                         {analise?.custeio_disponivel ? "Disponível" : "Pendente"}
                       </TableCell>
-                      <TableCell className={statusInsumos === "Mapeados" ? "text-brand-700 dark:text-brand-300" : "text-warning-strong"}>{statusInsumos}</TableCell>
-                      <TableCell className="text-right space-x-2 whitespace-nowrap">
+                      <TableCell data-label="Insumos" className={statusInsumos === "Mapeados" ? "text-brand-700 dark:text-brand-300" : "text-warning-strong"}>{statusInsumos}</TableCell>
+                      <TableCell data-label="Ações" className="text-right space-x-2 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => {

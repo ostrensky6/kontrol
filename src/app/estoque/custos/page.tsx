@@ -64,7 +64,7 @@ export default async function CustoDoEstoquePage() {
             <h2 id="custos-titulo" className="sr-only">
               Custo de estoque vigente
             </h2>
-            <Table>
+            <Table cartaoNoCelular>
               <TableHeader>
                 <TableRow>
                   <TableHead>Insumo</TableHead>
@@ -83,12 +83,12 @@ export default async function CustoDoEstoquePage() {
                       </Link>{" "}
                       <span className="text-xs text-muted-foreground">{custo.unidade ?? ""}</span>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{formatCurrency(custo.custo_padrao)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatCurrency(custo.custo_medio_ponderado)}</TableCell>
-                    <TableCell className="text-right tabular-nums text-warning-strong">
+                    <TableCell data-label="Padrão" className="text-right tabular-nums">{formatCurrency(custo.custo_padrao)}</TableCell>
+                    <TableCell data-label="Médio vigente" className="text-right tabular-nums">{formatCurrency(custo.custo_medio_ponderado)}</TableCell>
+                    <TableCell data-label="Variação" data-vazio={custo.divergencia_percentual == null ? "" : undefined} className="text-right tabular-nums text-warning-strong">
                       {custo.divergencia_percentual == null ? "—" : formatPercent(custo.divergencia_percentual)}
                     </TableCell>
-                    <TableCell className="text-xs text-warning-strong">
+                    <TableCell data-label="Situação" className="text-xs text-warning-strong">
                       {custo.situacao === "sem_custo_padrao" ? "Sem custo padrão" : "Divergente"}
                     </TableCell>
                   </TableRow>

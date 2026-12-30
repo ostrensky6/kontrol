@@ -29,7 +29,7 @@ export function LimpezasFeitas({ limpezas }: { limpezas: Limpeza[] }) {
         Limpezas feitas
       </h2>
       <div className="mt-2 overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
-        <Table className="text-xs">
+        <Table cartaoNoCelular className="text-xs">
           <TableHeader className="bg-muted/60">
             <TableRow className="hover:bg-transparent">
               <TableHead className="h-8 px-2.5">Quando</TableHead>
@@ -46,13 +46,13 @@ export function LimpezasFeitas({ limpezas }: { limpezas: Limpeza[] }) {
               return (
                 <TableRow key={limpeza.id}>
                   <TableCell className="whitespace-nowrap px-2.5 py-1.5 tabular-nums">{formatDateTime(limpeza.criado_em)}</TableCell>
-                  <TableCell className="px-2.5 py-1.5 [overflow-wrap:anywhere]">{limpeza.usuario ?? "—"}</TableCell>
-                  <TableCell className="px-2.5 py-1.5">
+                  <TableCell data-label="Quem" className="px-2.5 py-1.5 [overflow-wrap:anywhere]">{limpeza.usuario ?? "—"}</TableCell>
+                  <TableCell data-label="O que saiu" className="px-2.5 py-1.5">
                     {quantosSaem(limpeza.resumo)}
                     {limpeza.motivo && <span className="block text-muted-foreground">{limpeza.motivo}</span>}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap px-2.5 py-1.5">{rotuloDoPeriodo(limpeza.periodo_de, limpeza.periodo_ate)}</TableCell>
-                  <TableCell className="px-2.5 py-1.5">
+                  <TableCell data-label="Período" className="whitespace-nowrap px-2.5 py-1.5">{rotuloDoPeriodo(limpeza.periodo_de, limpeza.periodo_ate)}</TableCell>
+                  <TableCell data-label="Ficou no estoque" data-vazio={lotes.length === 0 ? "" : undefined} className="px-2.5 py-1.5">
                     {lotes.length === 0 ? (
                       "—"
                     ) : (
@@ -72,7 +72,7 @@ export function LimpezasFeitas({ limpezas }: { limpezas: Limpeza[] }) {
                       </details>
                     )}
                   </TableCell>
-                  <TableCell className="px-2.5 py-1.5 text-right">
+                  <TableCell data-label="Cópia" className="px-2.5 py-1.5 text-right">
                     <span title="Baixar a cópia em planilha">
                       <DownloadButton
                         href={`/compras/apagar-historico/copia/${limpeza.id}`}

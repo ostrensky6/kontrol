@@ -1,5 +1,7 @@
 "use client";
 
+import { Pencil, Trash2 } from "lucide-react";
+import { CLASSE_BOTAO_ICONE, CLASSE_BOTAO_ICONE_PERIGO, IconeAcao } from "@/components/common/IconeAcao";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatCurrency as brl, formatNumber as fmt } from "@/lib/formatters";
 import { ehItemNovo } from "@/lib/pedido/item-novo";
@@ -31,7 +33,7 @@ export function NovoPedidoItensLista({
   }
   return (
     <div data-testid="novo-pedido-itens" className="overflow-x-auto rounded-md border border-border">
-      <Table>
+      <Table cartaoNoCelular>
         <TableHeader>
           <TableRow>
             <TableHead>Item</TableHead>
@@ -57,18 +59,18 @@ export function NovoPedidoItensLista({
                   </span>
                 )}
               </TableCell>
-              <TableCell>{TIPO_ROTULO[item.tipo] ?? item.tipo}</TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell data-label="Tipo">{TIPO_ROTULO[item.tipo] ?? item.tipo}</TableCell>
+              <TableCell data-label="Quantidade" className="text-right tabular-nums">
                 {fmt(Number(item.quantidade ?? 0))} {item.unidade ?? ""}
               </TableCell>
-              <TableCell className="text-right tabular-nums">{item.orcamento_previo != null ? brl(item.orcamento_previo) : "—"}</TableCell>
-              <TableCell className="text-right">
-                <div className="flex items-center justify-end gap-3">
-                  <button type="button" className="text-xs text-primary hover:underline" onClick={() => aoEditar(item.chave)}>
-                    Editar<span className="sr-only"> {item.especificacao}</span>
+              <TableCell data-label="Preço estimado (un.)" data-vazio={item.orcamento_previo != null ? undefined : ""} className="text-right tabular-nums">{item.orcamento_previo != null ? brl(item.orcamento_previo) : "—"}</TableCell>
+              <TableCell data-label="Ações" className="text-right">
+                <div className="flex items-center justify-end gap-1">
+                  <button type="button" className={CLASSE_BOTAO_ICONE} onClick={() => aoEditar(item.chave)}>
+                    <IconeAcao icone={Pencil} rotulo={`Editar ${item.especificacao}`} />
                   </button>
-                  <button type="button" className="text-xs text-danger-strong hover:underline" onClick={() => aoRemover(item.chave)}>
-                    Remover<span className="sr-only"> {item.especificacao}</span>
+                  <button type="button" className={CLASSE_BOTAO_ICONE_PERIGO} onClick={() => aoRemover(item.chave)}>
+                    <IconeAcao icone={Trash2} rotulo={`Remover ${item.especificacao}`} />
                   </button>
                 </div>
               </TableCell>

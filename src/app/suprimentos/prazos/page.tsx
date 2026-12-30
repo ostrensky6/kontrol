@@ -30,7 +30,7 @@ function Tabela({ titulo, coluna, linhas }: { titulo: string; coluna: string; li
         {linhas.length === 0 ? (
           <VazioCompacto icon={CalendarClock} className="justify-center px-3 py-6">Ainda não há compra recebida para medir.</VazioCompacto>
         ) : (
-          <Table>
+          <Table cartaoNoCelular>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>{coluna}</TableHead>
@@ -45,11 +45,11 @@ function Tabela({ titulo, coluna, linhas }: { titulo: string; coluna: string; li
               {linhas.map((l) => (
                 <TableRow key={l.chave}>
                   <TableCell className="font-medium">{l.chave}</TableCell>
-                  <TableCell className="text-right tabular-nums">{l.n}</TableCell>
-                  <TableCell className="text-right tabular-nums">{l.curta} dias</TableCell>
-                  <TableCell className="text-right tabular-nums">{l.intermediaria} dias</TableCell>
-                  <TableCell className="text-right tabular-nums">{l.conservadora} dias</TableCell>
-                  <TableCell>{ROTULO_CONFIANCA[l.confianca]}</TableCell>
+                  <TableCell data-label="Compras" className="text-right tabular-nums">{l.n}</TableCell>
+                  <TableCell data-label="Curto" className="text-right tabular-nums">{l.curta} dias</TableCell>
+                  <TableCell data-label="Intermediário" className="text-right tabular-nums">{l.intermediaria} dias</TableCell>
+                  <TableCell data-label="Conservador" className="text-right tabular-nums">{l.conservadora} dias</TableCell>
+                  <TableCell data-label="Confiança">{ROTULO_CONFIANCA[l.confianca]}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

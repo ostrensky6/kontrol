@@ -196,7 +196,7 @@ export function TabelaOperacionais({ visao }: { visao: VisaoInterna }) {
             Compensação do imposto: cada valor sai limpo
           </h4>
           <Moldura>
-            <Table densidade="compacta" className="min-w-[520px]">
+            <Table densidade="compacta" className="md:min-w-[520px]">
               <TableHeader className="bg-muted/60">
                 <TableRow className="hover:bg-transparent">
                   <TableHead scope="col">Linha</TableHead>
@@ -272,7 +272,7 @@ export function TabelaFundos({
   return (
     <div className="space-y-2">
       <Moldura>
-        <Table densidade="compacta" className="min-w-[520px]">
+        <Table densidade="compacta" className="md:min-w-[520px]">
           <TableHeader className="bg-muted/60">
             <TableRow className="hover:bg-transparent">
               <TableHead scope="col">Fundo</TableHead>

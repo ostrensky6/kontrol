@@ -480,7 +480,7 @@ export default async function FichaDoInsumoPage({ params }: { params: Promise<{ 
             <Linha>Nenhuma movimentação registrada.</Linha>
           ) : (
             <div className="overflow-x-auto pb-1">
-              <Table>
+              <Table cartaoNoCelular>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Data</TableHead>
@@ -494,10 +494,10 @@ export default async function FichaDoInsumoPage({ params }: { params: Promise<{ 
                   {ficha.movimentos.map((movimento) => (
                     <TableRow key={movimento.id}>
                       <TableCell className="tabular-nums">{movimento.data ? formatDate(movimento.data) : "—"}</TableCell>
-                      <TableCell>{movimento.tipo}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatNumber(movimento.quantidade)}</TableCell>
-                      <TableCell className="text-muted-foreground">{movimento.motivo ?? "—"}</TableCell>
-                      <TableCell>
+                      <TableCell data-label="Tipo">{movimento.tipo}</TableCell>
+                      <TableCell data-label="Quantidade" className="text-right tabular-nums">{formatNumber(movimento.quantidade)}</TableCell>
+                      <TableCell data-label="Motivo" data-vazio={movimento.motivo ? undefined : ""} className="text-muted-foreground">{movimento.motivo ?? "—"}</TableCell>
+                      <TableCell data-label="Lote" data-vazio={movimento.loteId != null ? undefined : ""}>
                         {movimento.loteId != null ? (
                           <Link href={`/estoque/lotes/${movimento.loteId}`} className="text-primary underline-offset-2 hover:underline">
                             Lote #{movimento.loteId}

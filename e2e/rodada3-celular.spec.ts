@@ -9,6 +9,8 @@ const TELAS = [
   "/cadastros/qualidade",
   "/estoque/equipamentos/previsao",
   "/estoque/insumos/900",
+  "/estoque/lotes/1",
+  "/compras/apagar-historico",
   "/compras/9401",
   "/pedido/502",
   "/projetos/1",
