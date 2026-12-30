@@ -785,6 +785,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Inclua as análises e as quantidades desejadas na proposta.",
           "O custo é o da quantidade pedida: uma corrida incompleta custa o mesmo que a cheia. A tela mostra quantas corridas são e quantas amostras ainda cabem.",
           "Se a corrida vai ser completada com amostras de outros trabalhos, marque 'Dividir a corrida' na análise e salve: o orçamento passa a cobrar só os lugares que usa. Exemplo: 5 amostras numa corrida de 24 pagam 5/24 do kit e da bancada. Se os outros trabalhos não vierem, a diferença fica com o laboratório.",
+          "Marcou os custos de laboratório como revisados e precisa mudar algo? No custo das análises, em 'Revisão técnica dos custos', use 'Reabrir revisão'. A proposta que já foi emitida não muda: revise de novo e emita outra versão.",
           "Se aparecer 'Custo incompleto', abra a receita indicada e ligue os insumos ao cadastro, ou cadastre o preço; depois use 'Recalcular preços'.",
           "Revise os parâmetros econômicos (margens, impostos) antes de emitir. Imposto e lucro nascem em branco: preencha em cada orçamento. Sem eles o orçamento não é emitido; em 0%, a emissão pede confirmação.",
           "Na aba 'Documento do cliente', escolha como a tabela sai: 'Por serviço' mostra uma linha por análise e uma só para a execução do projeto; 'Item a item' abre pessoal, material e viagens. O total é o mesmo.",

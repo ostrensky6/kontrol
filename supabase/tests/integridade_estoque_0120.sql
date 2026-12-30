@@ -54,7 +54,7 @@ begin
     status, modelo_quantidade, unidade_fisica_snapshot, conteudo_embalagem_snapshot,
     unidade_consumo_snapshot, fator_conversao_snapshot
   )
-  select id, 'TS-0120-F', current_date + 200, 3, 3, 500, 'aceito',
+  select id, 'TS-0120-F', kontrol_private.hoje_brasilia() + 200, 3, 3, 500, 'aceito',
          'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000
   from public.insumos where especificacao = 'TS-0120 Tampao 100 mL';
 
@@ -63,7 +63,7 @@ begin
   insert into public.insumos (especificacao, unidade, fator_conversao, custo_unitario)
   values ('TS-0120 Etanol', 'mL', 1, 0.1);
   insert into public.lotes_estoque (insumo_id, codigo_lote, validade, quantidade_inicial, quantidade_atual, status)
-  select id, c, current_date + d, 10, 10, s
+  select id, c, kontrol_private.hoje_brasilia() + d, 10, 10, s
   from public.insumos, (values ('TS-0120-A', 100, 'aceito'), ('TS-0120-B', 200, 'aceito'),
                                ('TS-0120-Q', 200, 'quarentena')) v(c, d, s)
   where especificacao = 'TS-0120 Etanol';
@@ -249,7 +249,7 @@ begin
   select id into v_item from public.pedidos_compra_itens where pedido_id = v_ped;
   perform public.transicionar_pedido_compra(v_ped, 'aprovado', null, null);
   perform public.transicionar_pedido_compra(v_ped, 'enviado', null, null);
-  perform public.receber_item_pedido_compra(v_ped, v_item, gen_random_uuid(), 100, current_date + 300, 'TS-0120-R', null);
+  perform public.receber_item_pedido_compra(v_ped, v_item, gen_random_uuid(), 100, kontrol_private.hoje_brasilia() + 300, 'TS-0120-R', null);
 
   begin
     perform public.transicionar_pedido_compra(v_ped, 'cancelado', 'fornecedor', null);

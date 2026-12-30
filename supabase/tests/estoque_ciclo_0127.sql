@@ -11,9 +11,9 @@ set local lock_timeout = '5s';
 set local statement_timeout = '60s';
 
 -- 0176: a trava do ciclo seguinte depende do dia de hoje e não é o assunto deste
--- teste; aqui todo ciclo já está aberto (desfeito no ROLLBACK final).
-create or replace function kontrol_private.hoje_brasilia() returns date
-  language sql stable set search_path = '' as $$ select date '2999-12-01' $$;
+-- teste. O gatilho fica desligado só nesta transação (volta no ROLLBACK final);
+-- a data continua a real, porque desde a 0203 a validade dos lotes depende dela.
+alter table public.pedidos_internos disable trigger pedidos_internos_travar_ciclo;
 
 create function pg_temp.como(p_rotulo text) returns void language plpgsql as $$
 begin
@@ -52,7 +52,7 @@ begin
   values ('TS-0127 Etanol 1 L', 'mL', 1000, 1, 0.1, 30) returning id into v_volume;
   insert into public.lotes_estoque (insumo_id, codigo_lote, quantidade_inicial, quantidade_atual, status,
                                     data_abertura, validade_apos_abertura)
-  values (v_volume, 'TS-0127-ABERTO', 500, 500, 'em_uso', current_date - 40, current_date - 10);
+  values (v_volume, 'TS-0127-ABERTO', 500, 500, 'em_uso', kontrol_private.hoje_brasilia() - 40, kontrol_private.hoje_brasilia() - 10);
 
   -- Compra aprovada com dois itens em frascos
   insert into public.pedidos_compra (status, solicitante) values ('aprovado', 'ts-0127') returning id into v_ped;
@@ -63,11 +63,11 @@ begin
   insert into public.planejamento (nome) values ('TS-0127 plano') returning id into v_plano;
   insert into public.lotes_estoque (insumo_id, codigo_lote, quantidade_inicial, quantidade_atual, status, validade,
     modelo_quantidade, unidade_fisica_snapshot, conteudo_embalagem_snapshot, unidade_consumo_snapshot, fator_conversao_snapshot)
-  values (v_frasco, 'TS-0127-RES', 2, 2, 'aceito', current_date - 1, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000)
+  values (v_frasco, 'TS-0127-RES', 2, 2, 'aceito', kontrol_private.hoje_brasilia() - 1, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000)
   returning id into v_lote;
   insert into public.lotes_estoque (insumo_id, codigo_lote, quantidade_inicial, quantidade_atual, status, validade,
     modelo_quantidade, unidade_fisica_snapshot, conteudo_embalagem_snapshot, unidade_consumo_snapshot, fator_conversao_snapshot)
-  values (v_frasco, 'TS-0127-BOM', 2, 2, 'aceito', current_date + 200, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000);
+  values (v_frasco, 'TS-0127-BOM', 2, 2, 'aceito', kontrol_private.hoje_brasilia() + 200, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000);
   insert into public.reservas_estoque (planejamento_id, insumo_id, lote_id, quantidade, status)
   values (v_plano, v_frasco, v_lote, 2, 'reservado');
   perform set_config('app.planejamento_transicao', 'permitida', true);
@@ -120,7 +120,7 @@ declare
   v_linhas integer;
 begin
   select id into v_item from public.pedidos_compra_itens where pedido_id = v_ped and quantidade = 3;
-  v_lote := public.receber_item_pedido_compra(v_ped, v_item, gen_random_uuid(), 2, current_date + 300, 'TS-0127-C1', null, 50, null);
+  v_lote := public.receber_item_pedido_compra(v_ped, v_item, gen_random_uuid(), 2, kontrol_private.hoje_brasilia() + 300, 'TS-0127-C1', null, 50, null);
   perform set_config('t0127.lote_tecnico', v_lote::text, true);
   if (select recebido_por_id from public.lotes_estoque where id = v_lote) <> auth.uid() then
     raise exception '0127: lote deveria guardar quem registrou a chegada';
@@ -176,7 +176,7 @@ declare
 begin
   select id into v_item from public.pedidos_compra_itens where pedido_id = v_ped and quantidade = 3;
   begin
-    perform public.receber_item_pedido_compra(v_ped, v_item, gen_random_uuid(), 1, current_date - 1, 'TS-0127-VENC', null);
+    perform public.receber_item_pedido_compra(v_ped, v_item, gen_random_uuid(), 1, kontrol_private.hoje_brasilia() - 1, 'TS-0127-VENC', null);
     raise exception '0127/0130: recebimento de lote vencido foi aceito';
   exception when invalid_parameter_value then null;
   end;
@@ -190,9 +190,9 @@ declare
   v_lote bigint;
 begin
   select id into v_item from public.pedidos_compra_itens where pedido_id = v_ped and quantidade = 3;
-  v_lote := public.receber_item_pedido_compra(v_ped, v_item, gen_random_uuid(), 1, current_date + 50, 'TS-0127-C2', null);
+  v_lote := public.receber_item_pedido_compra(v_ped, v_item, gen_random_uuid(), 1, kontrol_private.hoje_brasilia() + 50, 'TS-0127-C2', null);
   select id into v_item from public.pedidos_compra_itens where pedido_id = v_ped and quantidade = 1;
-  v_lote := public.receber_item_pedido_compra(v_ped, v_item, gen_random_uuid(), 1, current_date + 100, 'TS-0127-C3', null);
+  v_lote := public.receber_item_pedido_compra(v_ped, v_item, gen_random_uuid(), 1, kontrol_private.hoje_brasilia() + 100, 'TS-0127-C3', null);
   if (select status from public.lotes_estoque where id = v_lote) <> 'aceito' then
     raise exception '0127/0130: lote recebido pelo coordenador deveria entrar disponivel';
   end if;
@@ -232,19 +232,19 @@ declare
   r jsonb;
   l public.lotes_estoque%rowtype;
 begin
-  r := public.entrada_inventario(v_frasco, 2, v_op, current_date + 100, 400, 'TS-0127-E1', null, 'doacao');
+  r := public.entrada_inventario(v_frasco, 2, v_op, kontrol_private.hoje_brasilia() + 100, 400, 'TS-0127-E1', null, 'doacao');
   select * into l from public.lotes_estoque where id = (r->>'lote_id')::bigint;
   if l.modelo_quantidade <> 'EMBALAGEM_FECHADA' or l.quantidade_atual <> 2 or l.custo_unitario <> 400 then
     raise exception '0127: entrada de insumo em frascos deveria criar lote de 2 frascos (obtido % % %)',
       l.modelo_quantidade, l.quantidade_atual, l.custo_unitario;
   end if;
-  r := public.entrada_inventario(v_frasco, 2, v_op, current_date + 100, 400, 'TS-0127-E1', null, 'doacao');
+  r := public.entrada_inventario(v_frasco, 2, v_op, kontrol_private.hoje_brasilia() + 100, 400, 'TS-0127-E1', null, 'doacao');
   if (r->>'repetido')::boolean is not true
      or (select count(*) from public.lotes_estoque where codigo_lote = 'TS-0127-E1') <> 1 then
     raise exception '0127: entrada repetida criou outro lote';
   end if;
   begin
-    perform public.entrada_inventario(v_frasco, 1.5, gen_random_uuid(), current_date + 100, 400, 'TS-0127-E2', null, 'x');
+    perform public.entrada_inventario(v_frasco, 1.5, gen_random_uuid(), kontrol_private.hoje_brasilia() + 100, 400, 'TS-0127-E2', null, 'x');
     raise exception '0127: entrada fracionaria em frascos foi aceita';
   exception when invalid_parameter_value then null;
   end;
@@ -357,7 +357,7 @@ begin
   -- compra aprovada, recebe parte do item A e encerra com pendência
   perform public.receber_item_pedido_compra(v_compra,
     (select id from public.pedidos_compra_itens where pedido_interno_item_id = v_item_a),
-    gen_random_uuid(), 1, current_date + 300, 'TS-0127-PI', null);
+    gen_random_uuid(), 1, kontrol_private.hoje_brasilia() + 300, 'TS-0127-PI', null);
   -- 0130: encerrar exige destino; o caminho direto é recusado
   begin
     perform public.transicionar_pedido_compra(v_compra, 'recebido', 'Fornecedor sem estoque', null);
@@ -437,11 +437,11 @@ begin
   insert into public.planejamento (nome) values ('TS-0127 plano conferido') returning id into v_plano;
   insert into public.lotes_estoque (insumo_id, codigo_lote, quantidade_inicial, quantidade_atual, status, validade,
     modelo_quantidade, unidade_fisica_snapshot, conteudo_embalagem_snapshot, unidade_consumo_snapshot, fator_conversao_snapshot)
-  values (v_frasco, 'TS-0127-FEFO', 3, 3, 'aceito', current_date + 30, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000)
+  values (v_frasco, 'TS-0127-FEFO', 3, 3, 'aceito', kontrol_private.hoje_brasilia() + 30, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000)
   returning id into v_a;
   insert into public.lotes_estoque (insumo_id, codigo_lote, quantidade_inicial, quantidade_atual, status, validade,
     modelo_quantidade, unidade_fisica_snapshot, conteudo_embalagem_snapshot, unidade_consumo_snapshot, fator_conversao_snapshot)
-  values (v_frasco, 'TS-0127-BANCADA', 3, 3, 'aceito', current_date + 90, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000)
+  values (v_frasco, 'TS-0127-BANCADA', 3, 3, 'aceito', kontrol_private.hoje_brasilia() + 90, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000)
   returning id into v_b;
   insert into public.reservas_estoque (planejamento_id, insumo_id, lote_id, quantidade, status)
   values (v_plano, v_frasco, v_a, 1, 'reservado');

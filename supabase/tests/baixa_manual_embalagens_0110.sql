@@ -48,7 +48,7 @@ begin
     custo_unitario, status, modelo_quantidade, unidade_fisica_snapshot,
     conteudo_embalagem_snapshot, unidade_consumo_snapshot, fator_conversao_snapshot
   ) values (
-    v_insumo, 'TS-0110-A', current_date + 30, 5, 5, 500, 'aceito',
+    v_insumo, 'TS-0110-A', kontrol_private.hoje_brasilia() + 30, 5, 5, 500, 'aceito',
     'EMBALAGEM_FECHADA', 'kit', 100, 'reacao', 100
   );
   -- lote B: embalagens fechadas vencido
@@ -57,7 +57,7 @@ begin
     custo_unitario, status, modelo_quantidade, unidade_fisica_snapshot,
     conteudo_embalagem_snapshot, unidade_consumo_snapshot, fator_conversao_snapshot
   ) values (
-    v_insumo, 'TS-0110-B', current_date - 1, 2, 2, 500, 'aceito',
+    v_insumo, 'TS-0110-B', kontrol_private.hoje_brasilia() - 1, 2, 2, 500, 'aceito',
     'EMBALAGEM_FECHADA', 'kit', 100, 'reacao', 100
   );
   -- lote C: legado por volume
@@ -65,7 +65,7 @@ begin
     insumo_id, codigo_lote, validade, quantidade_inicial, quantidade_atual,
     custo_unitario, status
   ) values (
-    v_insumo_legado, 'TS-0110-C', current_date + 30, 10, 10, 5, 'aceito'
+    v_insumo_legado, 'TS-0110-C', kontrol_private.hoje_brasilia() + 30, 10, 10, 5, 'aceito'
   );
 end $$;
 

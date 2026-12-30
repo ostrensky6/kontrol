@@ -46,7 +46,7 @@ import { AnexosProjeto } from "./AnexosProjeto";
 import { AdicionarItemProjeto, type ItemCatalogo } from "./AdicionarItemProjeto";
 import { EditarCustoDialog } from "./EditarCustoDialog";
 import { SalvarModeloDialog, UsarModeloDialog, type ModeloResumo } from "./ModelosProjetoDialogs";
-import { ReabrirRevisaoDialog } from "./ReabrirRevisaoDialog";
+import { ReabrirRevisaoDialog } from "../ReabrirRevisaoDialog";
 import { FormAcao } from "@/components/common/FormAcao";
 import { GradeMesesPessoal } from "./GradeMesesPessoal";
 import {
@@ -777,8 +777,7 @@ export async function EditorCustosProjeto({
           {estado.podeReabrir && podeRevisar && (
             <div className="mt-2">
               <ReabrirRevisaoDialog
-                orcamentoProjetoId={orcamentoProjetoId}
-                demandaId={demandaId}
+                campos={{ orcamento_projeto_id: orcamentoProjetoId, demanda_id: demandaId }}
                 versaoAprovada={versaoAprovada}
                 action={reabrirCustosProjeto}
               />

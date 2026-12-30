@@ -45,9 +45,9 @@ begin
     modelo_quantidade, unidade_fisica_snapshot, conteudo_embalagem_snapshot, unidade_consumo_snapshot, fator_conversao_snapshot)
   values
     (v_a, 'TS-0143-A-SEMVAL', 2, 2, 'aceito', null, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000),
-    (v_a, 'TS-0143-A-DEPOIS', 2, 2, 'aceito', current_date + 200, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000),
-    (v_a, 'TS-0143-A-ANTES', 1, 1, 'aceito', current_date + 20, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000),
-    (v_a, 'TS-0143-A-VENCIDO', 3, 3, 'aceito', current_date - 1, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000);
+    (v_a, 'TS-0143-A-DEPOIS', 2, 2, 'aceito', kontrol_private.hoje_brasilia() + 200, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000),
+    (v_a, 'TS-0143-A-ANTES', 1, 1, 'aceito', kontrol_private.hoje_brasilia() + 20, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000),
+    (v_a, 'TS-0143-A-VENCIDO', 3, 3, 'aceito', kontrol_private.hoje_brasilia() - 1, 'EMBALAGEM_FECHADA', 'mL', 100, 'µL', 1000);
 
   -- B: 1 frasco, todo reservado para um plano.
   insert into public.insumos (especificacao, unidade, unidade_consumo, quantidade_embalagem, fator_conversao,
@@ -55,7 +55,7 @@ begin
   values ('TS-0143 Kit B', 'kit', 'reacao', 50, 1, 500, 10) returning id into v_b;
   insert into public.lotes_estoque (insumo_id, codigo_lote, quantidade_inicial, quantidade_atual, status, validade,
     modelo_quantidade, unidade_fisica_snapshot, conteudo_embalagem_snapshot, unidade_consumo_snapshot, fator_conversao_snapshot)
-  values (v_b, 'TS-0143-B1', 1, 1, 'aceito', current_date + 100, 'EMBALAGEM_FECHADA', 'kit', 50, 'reacao', 1)
+  values (v_b, 'TS-0143-B1', 1, 1, 'aceito', kontrol_private.hoje_brasilia() + 100, 'EMBALAGEM_FECHADA', 'kit', 50, 'reacao', 1)
   returning id into v_lote_reservado;
   insert into public.planejamento (nome) values ('TS-0143 plano') returning id into v_plano;
   insert into public.reservas_estoque (planejamento_id, insumo_id, lote_id, quantidade, status)
@@ -183,15 +183,15 @@ declare
   r jsonb;
   v_lote bigint;
 begin
-  r := public.registrar_entrada_por_leitura(v_a, 2, current_date + 300, null, '7891234567895', op);
+  r := public.registrar_entrada_por_leitura(v_a, 2, kontrol_private.hoje_brasilia() + 300, null, '7891234567895', op);
   v_lote := (r->>'lote_id')::bigint;
   if (select status || '|' || quantidade_atual || '|' || validade || '|' || modelo_quantidade
         from public.lotes_estoque where id = v_lote)
-     <> 'aceito|2|' || (current_date + 300) || '|EMBALAGEM_FECHADA'
+     <> 'aceito|2|' || (kontrol_private.hoje_brasilia() + 300) || '|EMBALAGEM_FECHADA'
      or r->>'codigo_lote' not like 'LEIT-%' then
     raise exception '0143: entrada por leitura deveria criar lote interno liberado com validade (obtido %)', r;
   end if;
-  if (public.registrar_entrada_por_leitura(v_a, 2, current_date + 300, null, '7891234567895', op)->>'repetido')::boolean is not true
+  if (public.registrar_entrada_por_leitura(v_a, 2, kontrol_private.hoje_brasilia() + 300, null, '7891234567895', op)->>'repetido')::boolean is not true
      or (select count(*) from public.lotes_estoque where insumo_id = v_a and codigo_lote like 'LEIT-%') <> 1 then
     raise exception '0143: repetir a mesma entrada nao deveria criar outro lote';
   end if;
@@ -201,7 +201,7 @@ begin
   end if;
   -- vencido nao entra
   begin
-    perform public.registrar_entrada_por_leitura(v_a, 1, current_date - 1, null, '7891234567895', gen_random_uuid());
+    perform public.registrar_entrada_por_leitura(v_a, 1, kontrol_private.hoje_brasilia() - 1, null, '7891234567895', gen_random_uuid());
     raise exception '0143: entrada vencida foi aceita';
   exception when invalid_parameter_value then null;
   end;
@@ -216,7 +216,7 @@ declare
 begin
   r := public.registrar_recebimento_por_leitura(
     v_a, current_setting('t0143.ped')::bigint, current_setting('t0143.item')::bigint,
-    2, current_date + 250, null, '7891234567895', gen_random_uuid());
+    2, kontrol_private.hoje_brasilia() + 250, null, '7891234567895', gen_random_uuid());
   if (select quantidade_recebida from public.pedidos_compra_itens where id = current_setting('t0143.item')::bigint) <> 2
      or (select count(*) from public.pedidos_compra_item_recebimentos where pedido_compra_item_id = current_setting('t0143.item')::bigint) <> 1
      or (select status from public.lotes_estoque where id = (r->>'lote_id')::bigint) <> 'aceito' then

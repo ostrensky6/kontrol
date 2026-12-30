@@ -5515,6 +5515,10 @@ export type Database = {
         Args: { p_observacao?: string | null; p_pedido_id: number }
         Returns: Json
       }
+      reabrir_revisao_custos_laboratorio: {
+        Args: { p_motivo?: string | null; p_orcamento_id: number }
+        Returns: Json
+      }
       reabrir_revisao_custos_projeto: {
         Args: { p_motivo?: string | null; p_orcamento_projeto_id: number }
         Returns: Json

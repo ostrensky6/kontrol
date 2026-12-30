@@ -29,19 +29,19 @@ function Reabrir({ reformulacao }: { reformulacao: boolean }) {
 }
 
 /**
- * Reabre a revisão dos custos (0139, DC4). Com proposta aprovada é reformulação: pede o motivo
+ * Reabre a revisão dos custos de projeto (0139, DC4) ou de laboratório (0203). Nos de projeto, com
+ * proposta aprovada é reformulação: pede o motivo
  * (cliente ou órgão concedente) e avisa que a nova versão, aprovada, substitui a atual.
  */
 export function ReabrirRevisaoDialog({
-  orcamentoProjetoId,
-  demandaId,
-  versaoAprovada,
+  campos,
+  versaoAprovada = null,
   action,
 }: {
-  orcamentoProjetoId: number;
-  demandaId: number;
+  /** Identificação do orçamento que a ação recebe (campos escondidos). */
+  campos: Record<string, number>;
   /** Número da versão aprovada da proposta, se houver (reabrir vira reformulação). */
-  versaoAprovada: string | null;
+  versaoAprovada?: string | null;
   action: AcaoFormulario;
 }) {
   const [aberto, setAberto] = useState(false);
@@ -69,8 +69,9 @@ export function ReabrirRevisaoDialog({
           </DialogDescription>
         </DialogHeader>
         <FormAcao action={action} aoConcluir={() => setAberto(false)} className="grid gap-3">
-          <input type="hidden" name="orcamento_projeto_id" value={orcamentoProjetoId} />
-          <input type="hidden" name="demanda_id" value={demandaId} />
+          {Object.entries(campos).map(([nome, valor]) => (
+            <input key={nome} type="hidden" name={nome} value={valor} />
+          ))}
           <div>
             <label htmlFor={`${id}-motivo`} className="block text-xs font-medium text-muted-foreground">
               Motivo {reformulacao ? <span className="text-danger-strong">*</span> : "(opcional)"}
