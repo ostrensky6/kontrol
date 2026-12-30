@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import { explicarOrigem, type consolidarOrcamentoFinal } from "@/lib/orcamento/orcamento-final";
 import { HelpTip } from "@/components/common/HelpTip";
 import { PainelParametrosEconomicos } from "@/components/orcamento/PainelParametrosEconomicos";
@@ -66,15 +67,22 @@ export function DemandaParametros({
         salvo={parametrosSalvos === "1"}
         podeEditar={autorizadoParametros}
       />
-      <TabelaSimples
-        colunas={["Campo", "Como é calculado", "Valor"]}
-        vazio="Sem fórmulas calculadas."
-        linhas={orcamentoFinal.origens.map((origem) => [
-          origem.titulo,
-          explicarOrigem(origem),
-          brl(origem.valor),
-        ])}
-      />
+      {/* os valores já estão em "Base de cálculo" e "Resultado final": a tabela explica, então abre só a pedido */}
+      <details className="group mt-3 rounded-md border border-border px-3 py-1.5 text-sm">
+        <summary className="toque-texto flex cursor-pointer list-none flex-wrap items-center gap-1.5">
+          <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden />
+          <span className="font-medium">Como cada valor é calculado</span>
+        </summary>
+        <TabelaSimples
+          colunas={["Campo", "Como é calculado", "Valor"]}
+          vazio="Sem fórmulas calculadas."
+          linhas={orcamentoFinal.origens.map((origem) => [
+            origem.titulo,
+            explicarOrigem(origem),
+            brl(origem.valor),
+          ])}
+        />
+      </details>
     </section>
   );
 }

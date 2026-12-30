@@ -533,7 +533,7 @@ export default async function ProjetoHubPage({
             <div className="space-y-3">
               {(demandas ?? []).length > 0 && (
                 <div className={`${cardCls} overflow-x-auto`}>
-                  <Table>
+                  <Table cartaoNoCelular>
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
                         <TableHead className="min-w-44">Orçamento</TableHead>
@@ -545,8 +545,8 @@ export default async function ProjetoHubPage({
                       {(demandas ?? []).map((d) => (
                         <TableRow key={d.id}>
                           <TableCell><Link href={`/orcamento/demandas/${d.id}`} className="font-medium text-brand-700 hover:underline dark:text-brand-300">{d.titulo}</Link></TableCell>
-                          <TableCell>{fmtData(d.data_solicitacao)}</TableCell>
-                          <TableCell>{rotuloStatusOrcamento(d.status)}</TableCell>
+                          <TableCell data-label="Solicitado em">{fmtData(d.data_solicitacao)}</TableCell>
+                          <TableCell data-label="Situação">{rotuloStatusOrcamento(d.status)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -556,7 +556,7 @@ export default async function ProjetoHubPage({
               {orcLinhas.length > 0 && (
                 <div className={`${cardCls} overflow-x-auto`}>
                   <p className="px-3 pt-3 text-sm font-medium text-muted-foreground">Valores por módulo (laboratório e custos do projeto)</p>
-                  <Table>
+                  <Table cartaoNoCelular>
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
                         <TableHead className="min-w-36">Documento</TableHead>
@@ -570,10 +570,10 @@ export default async function ProjetoHubPage({
                       {orcLinhas.map((o) => (
                         <TableRow key={o.key}>
                           <TableCell><Link href={o.href} className="font-medium text-brand-700 hover:underline dark:text-brand-300">{o.titulo}</Link></TableCell>
-                          <TableCell>{ROTULO_TIPO_ORC[o.tipo] ?? o.tipo}</TableCell>
-                          <TableCell>{fmtData(o.data)}</TableCell>
-                          <TableCell><Badge map={STATUS_ORC} status={o.status} /></TableCell>
-                          <TableCell className="text-right tabular-nums">{moeda(o.total)}</TableCell>
+                          <TableCell data-label="Tipo">{ROTULO_TIPO_ORC[o.tipo] ?? o.tipo}</TableCell>
+                          <TableCell data-label="Data">{fmtData(o.data)}</TableCell>
+                          <TableCell data-label="Situação"><Badge map={STATUS_ORC} status={o.status} /></TableCell>
+                          <TableCell data-label="Total" className="text-right tabular-nums">{moeda(o.total)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -594,7 +594,7 @@ export default async function ProjetoHubPage({
             {planosLinhas.length === 0 ? (
               <VazioCompacto icon={CalendarClock} className="justify-center px-3 py-6">Nenhum planejamento vinculado a este projeto.</VazioCompacto>
             ) : (
-              <Table>
+              <Table cartaoNoCelular>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="min-w-36">Plano</TableHead>
@@ -608,10 +608,10 @@ export default async function ProjetoHubPage({
                   {planosLinhas.map((p) => (
                     <TableRow key={p.id}>
                       <TableCell><Link href={`/planejamento/${p.id}`} className="font-medium text-brand-700 hover:underline dark:text-brand-300">{p.nome}</Link></TableCell>
-                      <TableCell>{fmtData(p.dataAlvo)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{p.itens}</TableCell>
-                      <TableCell className="text-right tabular-nums">{p.amostras}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell data-label="Data-alvo">{fmtData(p.dataAlvo)}</TableCell>
+                      <TableCell data-label="Análises" className="text-right tabular-nums">{p.itens}</TableCell>
+                      <TableCell data-label="Amostras" className="text-right tabular-nums">{p.amostras}</TableCell>
+                      <TableCell data-label="Ações" className="text-right">
                         <PlanoLinhaAcoes
                           planId={p.id}
                           nome={p.nome}
@@ -637,7 +637,7 @@ export default async function ProjetoHubPage({
             {pedidosLinhas.length === 0 ? (
               <VazioCompacto icon={ClipboardList} className="justify-center px-3 py-6">Nenhum pedido deste projeto.</VazioCompacto>
             ) : (
-              <Table>
+              <Table cartaoNoCelular>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="min-w-52">Pedido</TableHead>
@@ -654,14 +654,14 @@ export default async function ProjetoHubPage({
                           <span className="tabular-nums text-muted-foreground">{p.numero}</span> · {p.titulo}
                         </Link>
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Etapa">
                         <div className="min-w-36 space-y-1">
                           <EtapaProgresso etapa={p.etapa} />
                           <span className="block text-xs text-muted-foreground">{p.situacao}</span>
                         </div>
                       </TableCell>
-                      <TableCell className="whitespace-nowrap">{fmtData(p.necessidade)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{p.previo > 0 ? moeda(p.previo) : "—"}</TableCell>
+                      <TableCell data-label="Precisa até" className="whitespace-nowrap">{fmtData(p.necessidade)}</TableCell>
+                      <TableCell data-label="Valor prévio" className="text-right tabular-nums">{p.previo > 0 ? moeda(p.previo) : "—"}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -680,7 +680,7 @@ export default async function ProjetoHubPage({
             {comprasLinhas.length === 0 ? (
               <VazioCompacto icon={ShoppingCart} className="justify-center px-3 py-6">Nenhuma compra com fornecedor ligada a este projeto.</VazioCompacto>
             ) : (
-              <Table>
+              <Table cartaoNoCelular>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="min-w-28">Compra</TableHead>
@@ -695,11 +695,11 @@ export default async function ProjetoHubPage({
                   {comprasLinhas.map((c) => (
                     <TableRow key={c.id}>
                       <TableCell><Link href={`/compras/${c.id}`} className="font-medium text-brand-700 hover:underline dark:text-brand-300">Compra #{c.id}</Link></TableCell>
-                      <TableCell>{c.fornecedor}</TableCell>
-                      <TableCell>{fmtData(c.data)}</TableCell>
-                      <TableCell><Badge map={STATUS_COMPRA} status={c.status} /></TableCell>
-                      <TableCell className="text-right tabular-nums">{c.itens}</TableCell>
-                      <TableCell className="text-right tabular-nums">{moeda(c.total)}</TableCell>
+                      <TableCell data-label="Fornecedor">{c.fornecedor}</TableCell>
+                      <TableCell data-label="Data">{fmtData(c.data)}</TableCell>
+                      <TableCell data-label="Situação"><Badge map={STATUS_COMPRA} status={c.status} /></TableCell>
+                      <TableCell data-label="Itens" className="text-right tabular-nums">{c.itens}</TableCell>
+                      <TableCell data-label="Estimado" className="text-right tabular-nums">{moeda(c.total)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -718,7 +718,7 @@ export default async function ProjetoHubPage({
             {bens.length === 0 ? (
               <VazioCompacto icon={Package} className="justify-center px-3 py-6">Nenhum bem em uso neste projeto.</VazioCompacto>
             ) : (
-              <Table>
+              <Table cartaoNoCelular>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead>Patrimônio</TableHead>
@@ -732,10 +732,10 @@ export default async function ProjetoHubPage({
                   {bens.slice(0, BENS_NA_TELA).map((bem) => (
                     <TableRow key={bem.id}>
                       <TableCell className="font-mono text-xs">{bem.codigo_patrimonio ?? "—"}</TableCell>
-                      <TableCell><Link href={`/estoque/equipamentos?focus=${bem.id}`} className="font-medium text-brand-700 hover:underline dark:text-brand-300">{bem.bem ?? `Bem #${bem.id}`}</Link></TableCell>
-                      <TableCell>{bem.proprietario ?? "—"}</TableCell>
-                      <TableCell className="text-muted-foreground">{bem.local_uso ?? "—"}</TableCell>
-                      <TableCell className="text-muted-foreground">{bem.responsavel_guarda ?? "—"}</TableCell>
+                      <TableCell data-label="Bem"><Link href={`/estoque/equipamentos?focus=${bem.id}`} className="font-medium text-brand-700 hover:underline dark:text-brand-300">{bem.bem ?? `Bem #${bem.id}`}</Link></TableCell>
+                      <TableCell data-label="Proprietário">{bem.proprietario ?? "—"}</TableCell>
+                      <TableCell data-label="Local de uso" className="text-muted-foreground">{bem.local_uso ?? "—"}</TableCell>
+                      <TableCell data-label="Guarda" className="text-muted-foreground">{bem.responsavel_guarda ?? "—"}</TableCell>
                     </TableRow>
                   ))}
                   {bens.length > BENS_NA_TELA && (

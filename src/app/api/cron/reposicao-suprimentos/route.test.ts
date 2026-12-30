@@ -2,13 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { GET } from "./route";
 
-const { rpc } = vi.hoisted(() => ({
+const { rpc, resumo } = vi.hoisted(() => ({
   rpc: vi.fn(),
+  resumo: vi.fn(),
 }));
 
 vi.mock("@supabase/supabase-js", () => ({
   createClient: vi.fn().mockReturnValue({ rpc }),
 }));
+
+// o resumo depende do dia da semana; tem teste próprio
+vi.mock("@/lib/notifications/resumo-semanal", () => ({ gerarResumoSemanal: resumo }));
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -19,6 +23,7 @@ describe("Reposicao suprimentos cron route handler", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    resumo.mockResolvedValue({ gerado: false, motivo: "nao_e_segunda" });
     rpc.mockResolvedValue({
       data: {
         pedidos_criados: 1,
@@ -109,7 +114,7 @@ describe("Reposicao suprimentos cron route handler", () => {
     expect(rpc).toHaveBeenCalledWith("gerar_reposicao_automatica");
   });
 
-  it("returns 500 if the RPC fails", async () => {
+  it("reposição com erro responde 500, mas o envio de e-mails do dia roda mesmo assim", async () => {
     process.env.CRON_SECRET = "segredo";
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key";
@@ -124,7 +129,29 @@ describe("Reposicao suprimentos cron route handler", () => {
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toMatchObject({
       ok: false,
-      error: "falha rpc",
+      error: expect.stringContaining("falha rpc"),
+      email: { enabled: false },
+    });
+  });
+
+  it("resumo da semana com erro também aparece na resposta, sem esconder a reposição feita", async () => {
+    process.env.CRON_SECRET = "segredo";
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key";
+    resumo.mockRejectedValue(new Error("falha no resumo"));
+
+    const response = await GET(
+      new Request("http://localhost/api/cron/reposicao-suprimentos", {
+        headers: { authorization: "Bearer segredo" },
+      }),
+    );
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toMatchObject({
+      ok: false,
+      error: "falha no resumo",
+      result: { pedidos_criados: 1 },
+      email: { enabled: false },
     });
   });
 });

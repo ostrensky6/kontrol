@@ -76,15 +76,18 @@ function megabytes(bytes: number) {
   return (bytes / (1024 * 1024)).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 }
 
-/** Confere os arquivos de um envio: formato e soma dos tamanhos. */
-export function motivoArquivosRecusados(arquivos: readonly { name: string; size: number; type: string }[]): string | null {
+/** Confere os arquivos de um envio: formato e soma dos tamanhos. `aceitaLink`: o formulário também aceita um link. */
+export function motivoArquivosRecusados(
+  arquivos: readonly { name: string; size: number; type: string }[],
+  { aceitaLink = true }: { aceitaLink?: boolean } = {},
+): string | null {
   const formatoErrado = arquivos.find((arquivo) => arquivo.type && !MIME_TYPES_ANEXO.includes(arquivo.type));
   if (formatoErrado) return `“${formatoErrado.name}” não é PDF, imagem, DOCX, XLSX ou XML.`;
   const total = arquivos.reduce((soma, arquivo) => soma + arquivo.size, 0);
   if (total > LIMITE_ENVIO_ANEXOS_BYTES) {
     return arquivos.length > 1
       ? `Os arquivos somam ${megabytes(total)} MB; cabem até ${LIMITE_ENVIO_ANEXOS_ROTULO} por envio. Reduza os PDFs, ou guarde o pedido como rascunho e registre um por vez em Documentos.`
-      : `O arquivo tem ${megabytes(total)} MB; cabe até ${LIMITE_ENVIO_ANEXOS_ROTULO}. Reduza o PDF ou registre um link.`;
+      : `O arquivo tem ${megabytes(total)} MB; cabe até ${LIMITE_ENVIO_ANEXOS_ROTULO}. ${aceitaLink ? "Reduza o PDF ou registre um link." : "Reduza o PDF antes de enviar."}`;
   }
   return null;
 }

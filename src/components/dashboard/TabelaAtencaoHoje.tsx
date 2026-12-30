@@ -102,17 +102,18 @@ export function TabelaAtencaoHoje({
                 <span className="text-xs font-medium text-muted-foreground">{linha.origem}</span>
                 <Situacao linha={linha} />
               </div>
-              <p className="mt-1.5 break-words text-sm font-medium text-foreground">{linha.item}</p>
-              {linha.detalhe && <p className="break-words text-xs text-muted-foreground">{linha.detalhe}</p>}
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                {/* rodada 12: sem prazo, não escreve "Prazo: —" */}
-                {linha.prazo && linha.prazo !== "—" ? (
-                  <span className="text-xs text-muted-foreground">
-                    Prazo: <span className="tabular-nums text-foreground">{linha.prazo}</span>
-                  </span>
-                ) : (
-                  <span aria-hidden="true" />
-                )}
+              {/* a ação fica ao lado do texto: numa linha só dela, o Início crescia um terço no celular */}
+              <div className="mt-1 flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="break-words text-sm font-medium text-foreground">{linha.item}</p>
+                  {linha.detalhe && <p className="break-words text-xs text-muted-foreground">{linha.detalhe}</p>}
+                  {/* rodada 12: sem prazo, não escreve "Prazo: —" */}
+                  {linha.prazo && linha.prazo !== "—" && (
+                    <p className="text-xs text-muted-foreground">
+                      Prazo: <span className="tabular-nums text-foreground">{linha.prazo}</span>
+                    </p>
+                  )}
+                </div>
                 <Acao linha={linha} />
               </div>
             </li>

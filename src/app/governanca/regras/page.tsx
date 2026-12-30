@@ -189,14 +189,15 @@ export default async function GovernancaOrcamentoPage() {
             }
           />
           <div tabIndex={0} aria-label="Matriz operacional" className="overflow-x-auto">
-            <Table densidade="compacta" className="min-w-[46rem] table-fixed">
-              <colgroup>
+            {/* no celular cada ação vira um cartão */}
+            <Table densidade="compacta" className="table-fixed md:min-w-[46rem]">
+              <colgroup className="max-md:hidden">
                 <col className="w-[37%]" />
                 <col className="w-[27%]" />
                 <col className="w-[8.75rem]" />
                 <col />
               </colgroup>
-              <TableHeader className="bg-muted/60">
+              <TableHeader className="bg-muted/60 max-md:hidden">
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Ação</TableHead>
                   <TableHead>Quem pode</TableHead>
@@ -204,28 +205,29 @@ export default async function GovernancaOrcamentoPage() {
                   <TableHead>Evidência</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className="max-md:block">
                 {PERMISSOES_ORCAMENTO.map((permissao) => {
                   const quemPode = permissao.chave
                     ? rotuloPermissao(permissao.chave)
                     : funcoesComPadrao(null, permissao.papelMinimo);
                   return (
-                    <TableRow key={permissao.acao} className="align-top">
-                      <TableCell>
+                    <TableRow key={permissao.acao} className="align-top max-md:block max-md:py-1">
+                      <TableCell className="max-md:block">
                         <span className="block font-medium">{permissao.titulo}</span>
-                        <span className="block truncate text-xs text-muted-foreground" title={permissao.descricao}>
+                        <span className="block text-xs md:truncate text-muted-foreground" title={permissao.descricao}>
                           {permissao.descricao}
                         </span>
                       </TableCell>
-                      <TableCell>
-                        <span className="block truncate" title={permissao.chave ? `Quem tiver “${quemPode}”` : quemPode}>
+                      <TableCell className="max-md:block">
+                        <span className="block md:truncate" title={permissao.chave ? `Quem tiver “${quemPode}”` : quemPode}>
                           {quemPode}
                         </span>
                         <span className="block text-xs text-muted-foreground">
                           Padrão: {funcoesComPadrao(permissao.chave, permissao.papelMinimo)}
                         </span>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="max-md:block">
+                        <span className="text-xs text-muted-foreground md:hidden">Motivo: </span>
                         <span
                           className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${
                             permissao.motivoObrigatorio ? "bg-warning-soft text-warning-strong" : "bg-muted text-muted-foreground"
@@ -234,7 +236,10 @@ export default async function GovernancaOrcamentoPage() {
                           {permissao.motivoObrigatorio ? "Obrigatório" : "Quando aplicável"}
                         </span>
                       </TableCell>
-                      <TableCell>{permissao.eventoAuditavel}</TableCell>
+                      <TableCell className="max-md:block">
+                        <span className="text-xs text-muted-foreground md:hidden">Evidência: </span>
+                        {permissao.eventoAuditavel}
+                      </TableCell>
                     </TableRow>
                   );
                 })}

@@ -72,22 +72,25 @@ const MENSAGEM_ERRO: Record<string, string> = {
   link_indisponivel: "Não foi possível concluir a aprovação. O link está indisponível.",
 };
 
+/** Falha nossa, passageira: o cliente não pode ler que o link dele é inválido. */
+const LEITURA_FALHOU = "leitura-falhou";
+
 /**
  * O snapshot traz custos e parâmetros internos: desde a 0132 só o servidor lê
  * (service_role) e a página entrega ao navegador apenas o que o cliente vê.
  */
-async function lerPropostaPublica(token: string): Promise<PayloadPublico | null> {
+async function lerPropostaPublica(token: string): Promise<PayloadPublico | null | typeof LEITURA_FALHOU> {
   try {
     const supabase = await clienteDoLinkPublico();
     const { data, error } = await supabase.rpc("ler_orcamento_publico", { p_token: token });
     if (error) {
       console.error("Leitura do link público falhou:", error.message);
-      return null;
+      return LEITURA_FALHOU;
     }
     return data as PayloadPublico | null;
   } catch (error) {
     console.error("Leitura do link público falhou:", error instanceof Error ? error.message : error);
-    return null;
+    return LEITURA_FALHOU;
   }
 }
 
@@ -95,7 +98,7 @@ async function lerPropostaPublica(token: string): Promise<PayloadPublico | null>
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
   const { token } = await params;
   const payload = await lerPropostaPublica(token);
-  if (!payload?.versao) return { title: "Proposta comercial" };
+  if (payload === LEITURA_FALHOU || !payload?.versao) return { title: "Proposta comercial" };
   const { identidade } = resolverIdentidadeComAviso(payload.snapshot?.demanda?.instituicao);
   return { title: `Proposta ${payload.versao.numero} · ${identidade.nomeLegal}` };
 }
@@ -110,8 +113,21 @@ export default async function AprovacaoPublicaPage({
   const [{ token }, query] = await Promise.all([params, searchParams]);
   const payload = await lerPropostaPublica(token);
 
+  if (payload === LEITURA_FALHOU) {
+    return (
+      <AvisoSemProposta
+        titulo="Não foi possível abrir a proposta agora"
+        texto="O link continua valendo. Espere alguns minutos e abra de novo; se não abrir, fale com o responsável pela proposta."
+      />
+    );
+  }
   if (!payload?.snapshot || !payload.versao) {
-    return <LinkIndisponivel />;
+    return (
+      <AvisoSemProposta
+        titulo="Link indisponível"
+        texto="Este link de aprovação é inválido, expirou ou foi revogado. Solicite um novo link ao responsável pela proposta."
+      />
+    );
   }
 
   const snapshot = payload.snapshot;
@@ -221,14 +237,11 @@ export default async function AprovacaoPublicaPage({
   );
 }
 
-function LinkIndisponivel() {
+function AvisoSemProposta({ titulo, texto }: { titulo: string; texto: string }) {
   return (
     <main className="mx-auto max-w-lg px-6 py-24 text-center font-sans">
-      <h1 className="text-xl font-semibold text-foreground">Link indisponível</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Este link de aprovação é inválido, expirou ou foi revogado. Solicite um
-        novo link ao responsável pela proposta.
-      </p>
+      <h1 className="text-xl font-semibold text-foreground">{titulo}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{texto}</p>
     </main>
   );
 }

@@ -6,6 +6,7 @@ import { STATUS_PROJETO } from "./_lib/status";
 import { coordenadorDoProjeto, type UsuarioCoordenador } from "./_lib/responsavel";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura } from "@/lib/supabase/leitura";
+import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { STATUS_PEDIDO_ENCERRADO } from "@/lib/pedido/etapas";
 import { lerDadosDoPainel } from "@/lib/projetos/painel-leitura";
@@ -24,6 +25,9 @@ import {
 const STATUS_COMPRA_ENCERRADA = ["recebido", "cancelado"];
 
 export const dynamic = "force-dynamic";
+
+/** Coluna que no celular fica só na página do projeto. */
+const soNoComputador = "max-md:hidden";
 
 export default async function ProjetosPage() {
   const leitura = novaLeitura("/projetos");
@@ -207,14 +211,14 @@ export default async function ProjetosPage() {
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Projeto</TableHead>
-                  <TableHead>Cliente</TableHead>
+                  <TableHead className={soNoComputador}>Cliente</TableHead>
                   <TableHead>Coordenador</TableHead>
                   <TableHead>Em andamento</TableHead>
-                  <TableHead className="text-right">Comprometido</TableHead>
-                  <TableHead>Uso do previsto</TableHead>
-                  <TableHead>Período</TableHead>
-                  <TableHead>Prazo decorrido</TableHead>
-                  <TableHead>Situação</TableHead>
+                  <TableHead className={cn("text-right", soNoComputador)}>Comprometido</TableHead>
+                  <TableHead className={soNoComputador}>Uso do previsto</TableHead>
+                  <TableHead className={soNoComputador}>Período</TableHead>
+                  <TableHead className={soNoComputador}>Prazo decorrido</TableHead>
+                  <TableHead className={soNoComputador}>Situação</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -226,8 +230,14 @@ export default async function ProjetosPage() {
                       <Link href={`/projetos/${p.id}`} className="font-medium text-brand-700 hover:underline dark:text-brand-300">
                         {p.nome}
                       </Link>
+                      <span className="block text-xs text-muted-foreground md:hidden">
+                        {[
+                          p.status ? STATUS_PROJETO[p.status]?.label ?? p.status : null,
+                          p.cliente_id != null ? clienteNome.get(p.cliente_id) : null,
+                        ].filter(Boolean).join(" · ")}
+                      </span>
                     </TableCell>
-                    <TableCell>{p.cliente_id != null ? clienteNome.get(p.cliente_id) ?? "—" : "—"}</TableCell>
+                    <TableCell className={soNoComputador}>{p.cliente_id != null ? clienteNome.get(p.cliente_id) ?? "—" : "—"}</TableCell>
                     <TableCell>
                       {(() => {
                         const c = coordenadorDe(p);
@@ -263,22 +273,22 @@ export default async function ProjetosPage() {
                         );
                       })()}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums" title={formatCurrency(numerosDe(p.id).comprometido)}>
+                    <TableCell className={cn("text-right tabular-nums", soNoComputador)} title={formatCurrency(numerosDe(p.id).comprometido)}>
                       {numerosDe(p.id).comprometido > 0 ? formatCompactCurrency(numerosDe(p.id).comprometido) : <span className="text-muted-foreground">—</span>}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className={soNoComputador}>
                       <BarraAndamento
                         fracao={usoDoPrevisto(numerosDe(p.id))}
                         rotulo={`Uso do custo previsto de ${p.nome}`}
                         semDados="sem proposta aprovada"
                       />
                     </TableCell>
-                    <TableCell>
+                    <TableCell className={soNoComputador}>
                       {p.data_inicio || p.data_fim
                         ? `${formatDate(p.data_inicio)} → ${formatDate(p.data_fim)}`
                         : "—"}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className={soNoComputador}>
                       <BarraAndamento
                         fracao={["concluido", "cancelado"].includes(p.status) ? null : prazoDecorrido(p.data_inicio, p.data_fim, hoje)}
                         rotulo={`Prazo decorrido de ${p.nome}`}
@@ -286,7 +296,7 @@ export default async function ProjetosPage() {
                         alertaAcimaDe={0.999}
                       />
                     </TableCell>
-                    <TableCell>
+                    <TableCell className={soNoComputador}>
                       {(() => {
                         if (!p.status) return <span className="text-muted-foreground">—</span>;
                         const s = STATUS_PROJETO[p.status] ?? { label: p.status, cls: "bg-muted text-muted-foreground" };

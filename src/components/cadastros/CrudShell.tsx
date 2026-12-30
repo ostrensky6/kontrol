@@ -446,6 +446,33 @@ export function CrudShell({
           );
         })}
 
+        {/* no celular a lista vira cartões e perde o cabeçalho: a ordem se escolhe aqui */}
+        <div className="flex w-[calc(50%-0.25rem)] items-center gap-1 md:hidden">
+          <Select
+            value={sorting[0]?.id ?? ""}
+            onChange={(e) => setSorting(e.target.value ? [{ id: e.target.value, desc: false }] : [])}
+            className="h-9 min-w-0 flex-1 px-2 py-1.5 text-xs"
+            aria-label="Ordenar por"
+          >
+            <option value="">Ordem: padrão</option>
+            {table.getAllLeafColumns().filter((coluna) => coluna.getCanSort()).map((coluna) => (
+              <option key={coluna.id} value={coluna.id}>{String(coluna.columnDef.header)}</option>
+            ))}
+          </Select>
+          {sorting[0] && (
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-9 shrink-0"
+              aria-label={sorting[0].desc ? "Ordem decrescente: mudar para crescente" : "Ordem crescente: mudar para decrescente"}
+              onClick={() => setSorting([{ id: sorting[0].id, desc: !sorting[0].desc }])}
+            >
+              {sorting[0].desc ? <ChevronDown /> : <ChevronUp />}
+            </Button>
+          )}
+        </div>
+
         <Badge variant={temFiltro ? "secondary" : "muted"}>
           {temFiltro
             ? `${totalFiltrado} de ${rows.length}`
@@ -481,7 +508,7 @@ export function CrudShell({
 
       {/* Tabela */}
       <div {...rolagem} className="mt-4 overflow-x-auto rounded-lg border border-border bg-card text-xs shadow-sm">
-        <Table>
+        <Table cartaoNoCelular>
           <TableHeader className="bg-muted/60">
             {table.getHeaderGroups().map((hg) => (
               <TableRow key={hg.id} className="hover:bg-transparent">
@@ -554,8 +581,18 @@ export function CrudShell({
                           meta?.largura && larguraClasse[meta.largura],
                         );
                   const rendered = flexRender(cell.column.columnDef.cell, cell.getContext());
+                  // no cartão do celular só aparece o que está preenchido
+                  const valor = cell.getValue();
+                  const vazio = cell.column.id !== "_acoes" && (valor == null || valor === "" || valor === "—" || rendered === "—");
                   return (
-                    <TableCell key={cell.id} className={cls}>
+                    <TableCell
+                      key={cell.id}
+                      className={cls}
+                      data-label={String(cell.column.columnDef.header)}
+                      data-titulo={cell.column.id === rotulo ? "" : undefined}
+                      data-vazio={vazio ? "" : undefined}
+                      data-acoes={cell.column.id === "_acoes" ? "" : undefined}
+                    >
                       <span
                         className={cn("block truncate", meta?.alinhar === "right" && "ml-auto")}
                         title={typeof rendered === "string" ? rendered : undefined}

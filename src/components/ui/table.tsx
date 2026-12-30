@@ -25,6 +25,13 @@ type TableProps = React.ComponentProps<"table"> & {
   rente?: boolean;
   /** Ficha em grade: largura do conteúdo, centrada, com linha em volta de cada célula (fichas de análise). */
   grade?: boolean;
+  /**
+   * No celular, cada linha vira um cartão (`.tabela-cartao` em globals.css). O título é a primeira
+   * célula, ou a marcada com `data-titulo`; as outras saem com o rótulo de `data-label` ao lado do
+   * valor. Célula com `data-vazio` não aparece no cartão e a com
+   * `data-acoes` (um botão só) fica no canto, junto do título.
+   */
+  cartaoNoCelular?: boolean;
 };
 
 const GRADE =
@@ -32,7 +39,7 @@ const GRADE =
   "[&_td]:border [&_td]:border-foreground/60 [&_th]:border [&_th]:border-foreground/60 " +
   "[&_thead]:bg-transparent [&_thead_th]:whitespace-nowrap [&_thead_th]:bg-muted/45 [&_thead_th]:py-2 [&_thead_th]:text-center [&_thead_th]:font-bold [&_thead_th]:text-foreground";
 
-function Table({ className, densidade = "normal", rente = false, grade = false, ...props }: TableProps) {
+function Table({ className, densidade = "normal", rente = false, grade = false, cartaoNoCelular = false, ...props }: TableProps) {
   return (
     <table
       data-densidade={densidade}
@@ -41,6 +48,7 @@ function Table({ className, densidade = "normal", rente = false, grade = false, 
         densidade === "compacta" && "[--tabela-py:0.375rem] [--tabela-th:2rem]",
         rente && "[--tabela-borda:0px]",
         grade && GRADE,
+        cartaoNoCelular && "tabela-cartao",
         className,
       )}
       {...props}

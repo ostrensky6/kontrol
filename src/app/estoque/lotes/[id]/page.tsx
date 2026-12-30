@@ -336,7 +336,7 @@ export default async function LoteDetalhe({ params }: { params: Promise<{ id: st
         {/* Histórico de movimentações */}
         <h2 className="mt-8 text-sm font-semibold text-muted-foreground">Histórico</h2>
         <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
-          <Table>
+          <Table cartaoNoCelular>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>Data</TableHead>
@@ -353,13 +353,13 @@ export default async function LoteDetalhe({ params }: { params: Promise<{ id: st
                 return (
                   <TableRow key={m.id}>
                     <TableCell className="text-muted-foreground">{fdata(m.data)}</TableCell>
-                    <TableCell className={`font-medium ${t.cls}`}>{t.label}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatQuantidade(m.quantidade, unidade)}</TableCell>
-                    <TableCell className="text-muted-foreground">{m.motivo ?? "—"}</TableCell>
-                    <TableCell className="text-muted-foreground" title={m.referencia ?? undefined}>
+                    <TableCell data-label="Tipo" className={`font-medium ${t.cls}`}>{t.label}</TableCell>
+                    <TableCell data-label="Quantidade" className="text-right tabular-nums">{formatQuantidade(m.quantidade, unidade)}</TableCell>
+                    <TableCell data-label="Motivo" data-vazio={m.motivo ? undefined : ""} className="text-muted-foreground">{m.motivo ?? "—"}</TableCell>
+                    <TableCell data-label="Referência" data-vazio={m.referencia ? undefined : ""} className="text-muted-foreground" title={m.referencia ?? undefined}>
                       {referenciaLegivel(m.referencia)}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{m.usuario ?? "—"}</TableCell>
+                    <TableCell data-label="Por" data-vazio={m.usuario ? undefined : ""} className="text-muted-foreground">{m.usuario ?? "—"}</TableCell>
                   </TableRow>
                 );
               })}

@@ -190,7 +190,7 @@ export function ConfiguracaoIa({ configuracao }: { configuracao: ConfiguracaoNaT
         <div className="mt-4 flex flex-wrap items-start gap-4">
           <div className="max-w-full">
             <div className="overflow-x-auto rounded-md border border-border">
-              <Table densidade="compacta">
+              <Table cartaoNoCelular densidade="compacta">
                 <TableHeader>
                   <TableRow>
                     <TableHead scope="col">Motor</TableHead>
@@ -218,14 +218,14 @@ export function ConfiguracaoIa({ configuracao }: { configuracao: ConfiguracaoNaT
                     return (
                       <TableRow key={item.provedor}>
                         <TableRowHead className="font-medium">{nome}</TableRowHead>
-                        <TableCell>
+                        <TableCell data-label="Modelo">
                           <Select
                             form={formId}
                             name={`modelo:${item.provedor}`}
                             aria-label={`Modelo ${doProvedor(item.provedor)}`}
                             value={modelos[item.provedor]}
                             onChange={(evento) => setModelos((atual) => ({ ...atual, [item.provedor]: evento.target.value }))}
-                            className="h-8 w-72"
+                            className="h-8 w-60 max-w-full sm:w-72"
                           >
                             {MODELOS[item.provedor].map((modelo) => (
                               <option key={modelo.id} value={modelo.id}>
@@ -235,7 +235,7 @@ export function ConfiguracaoIa({ configuracao }: { configuracao: ConfiguracaoNaT
                             ))}
                           </Select>
                         </TableCell>
-                        <TableCell className="whitespace-nowrap">
+                        <TableCell data-label="Chave de API" className="whitespace-nowrap">
                           {item.chaveFinal ? (
                             <span title={item.trocadaEm ? `Guardada em ${item.trocadaEm}` : undefined}>
                               <span aria-hidden="true">•••• </span>
@@ -246,7 +246,7 @@ export function ConfiguracaoIa({ configuracao }: { configuracao: ConfiguracaoNaT
                             <span className="text-muted-foreground">Sem chave</span>
                           )}
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Ações">
                           <div className="flex justify-end gap-0.5">
                             <button
                               type="button"
@@ -293,7 +293,7 @@ export function ConfiguracaoIa({ configuracao }: { configuracao: ConfiguracaoNaT
 
           <div className="grid max-w-full justify-items-start gap-2">
             <div className="max-w-full overflow-x-auto rounded-md border border-border">
-              <Table densidade="compacta">
+              <Table cartaoNoCelular densidade="compacta">
                 <TableHeader>
                   <TableRow>
                     <TableHead scope="col">Função</TableHead>
@@ -311,7 +311,7 @@ export function ConfiguracaoIa({ configuracao }: { configuracao: ConfiguracaoNaT
                     return (
                       <TableRow key={funcao.id}>
                         <TableRowHead>{funcao.rotulo}</TableRowHead>
-                        <TableCell className="text-center">
+                        <TableCell data-label="Ligada" className="text-center">
                           <Checkbox
                             form={formId}
                             name={`funcao:${funcao.id}`}
@@ -320,7 +320,7 @@ export function ConfiguracaoIa({ configuracao }: { configuracao: ConfiguracaoNaT
                             defaultChecked={atual?.ligada ?? false}
                           />
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Motor">
                           <Select
                             form={formId}
                             name={`motor:${funcao.id}`}

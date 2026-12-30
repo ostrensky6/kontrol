@@ -125,7 +125,7 @@ export function ResumoDosBens({ bens }: { bens: readonly BemPatrimonial[] }) {
 export function TabelaDeBens({ bens, podeEditar, filtrada }: { bens: readonly BemPatrimonial[]; podeEditar: boolean; filtrada: boolean }) {
   return (
     <div className="mt-2 overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
-      <Table densidade="compacta" className="[--tabela-borda:0.75rem] [--tabela-px:0.5rem]">
+      <Table cartaoNoCelular densidade="compacta" className="[--tabela-borda:0.75rem] [--tabela-px:0.5rem]">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead>Patrimônio</TableHead>
@@ -162,22 +162,22 @@ export function TabelaDeBens({ bens, podeEditar, filtrada }: { bens: readonly Be
             const faltam = bem.cadastro_completo ? [] : camposFaltantes(fichaDoBem(bem)).map((campo) => campo.rotulo);
             return (
               <TableRow key={bem.id}>
-                <TableCell>
+                <TableCell data-label="Patrimônio">
                   <span className="block max-w-36 break-words font-mono text-xs">{bem.codigo_patrimonio ?? "—"}</span>
                   <span className="block text-[11px] text-muted-foreground">#{bem.id}</span>
                 </TableCell>
-                <TableCell>
+                <TableCell data-titulo="">
                   <Link href={`/estoque/equipamentos?focus=${bem.id}`} className="font-medium underline-offset-4 hover:underline">{bem.bem ?? `Bem #${bem.id}`}</Link>
                   {detalhe && <span className="block text-xs text-muted-foreground">{detalhe}</span>}
                 </TableCell>
-                <TableCell>
+                <TableCell data-label="Proprietário">
                   {bem.proprietario ?? "—"}
                   {bem.regime_uso && <span className="block text-xs text-muted-foreground">{rotuloRegime(bem.regime_uso)}</span>}
                 </TableCell>
-                <TableCell className="text-muted-foreground">{bem.projeto ?? "A definir"}</TableCell>
-                <TableCell className="text-muted-foreground">{bem.local_uso ?? "—"}</TableCell>
-                <TableCell className="text-muted-foreground">{bem.responsavel_guarda ?? "—"}</TableCell>
-                <TableCell>
+                <TableCell data-label="Projeto" className="text-muted-foreground">{bem.projeto ?? "A definir"}</TableCell>
+                <TableCell data-label="Local de uso" className="text-muted-foreground">{bem.local_uso ?? "—"}</TableCell>
+                <TableCell data-label="Guarda" className="text-muted-foreground">{bem.responsavel_guarda ?? "—"}</TableCell>
+                <TableCell data-label="Situação">
                   <SeloSituacao status={bem.status_operacional} ativo={bem.ativo} />
                   {!bem.cadastro_completo && (
                     <span title={faltam.length > 0 ? `Falta: ${faltam.join(", ")}` : undefined} className="mt-1 block w-fit rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning-strong">
@@ -185,7 +185,7 @@ export function TabelaDeBens({ bens, podeEditar, filtrada }: { bens: readonly Be
                     </span>
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell data-label="Ações">
                   <div className="flex justify-end gap-0.5">
                     {podeEditar && <EditarBemBotao bem={bem} />}
                     <Link href={`/estoque/equipamentos?focus=${bem.id}`} className={CLASSE_BOTAO_ICONE}>

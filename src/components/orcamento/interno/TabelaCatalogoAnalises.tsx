@@ -21,6 +21,13 @@ function numberFrom(value: unknown, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
+const PARTES_CUSTO = [
+  { chave: "reagentes", rotulo: "Reagentes" },
+  { chave: "equipamento", rotulo: "Equip." },
+  { chave: "pessoal", rotulo: "Pessoal" },
+  { chave: "overhead", rotulo: "Overhead" },
+] as const;
+
 /** Catálogo de análises do orçamento: incluir, remover e mudar a quantidade de amostras. */
 export function TabelaCatalogoAnalises({
   analises,
@@ -60,25 +67,26 @@ export function TabelaCatalogoAnalises({
             <th className="px-2 py-2 text-left">Nome</th>
             <th className="px-2 py-2">Lote</th>
             <th className="px-2 py-2">Custo por amostra</th>
-            <th className="px-2 py-2" title="R reagentes · E equipamentos · P pessoal · O overhead">
-              Composição (R · E · P · O)
-            </th>
+            <th className="px-2 py-2">Composição por amostra</th>
             <th className="px-2 py-2">Amostras</th>
             <th className="px-2 py-2">Subtotal</th>
-            <th className="px-2 py-2"></th>
           </tr>
         </thead>
         <tbody className="block divide-y divide-border/70 md:table-row-group">
           {analises.map((analise) => {
             const item = itensPorCodigo.get(analise.codigo);
             const selecionada = Boolean(item);
+            // no celular, a análise que ainda não entrou mostra só nome, custo e o botão
+            const soIncluida = selecionada ? "" : "max-md:hidden";
             const custoUnitario = Number(item?.custo_unitario ?? analise.breakdown?.custoTotal ?? 0);
             // incluída: composição da quantidade pedida; fora do orçamento: a do lote cheio
             const composicaoGravada = isRecord(item?.valor_snapshot) && isRecord(item.valor_snapshot.composicao) ? item.valor_snapshot.composicao : null;
-            const parte = (chave: "reagentes" | "equipamento" | "pessoal" | "overhead") =>
-              brl(numberFrom(composicaoGravada?.[chave], Number(analise.breakdown?.[chave] ?? 0)));
+            // só o que tem valor, pelo nome: a coluna de iniciais pedia legenda
+            const composicao = PARTES_CUSTO.map(({ chave, rotulo }) => ({
+              rotulo,
+              valor: numberFrom(composicaoGravada?.[chave], Number(analise.breakdown?.[chave] ?? 0)),
+            })).filter((parte) => parte.valor >= 0.005);
             const amostras = Number(item?.n_amostras ?? 1);
-            const subtotal = selecionada ? custoUnitario * amostras : 0;
             const dividida = corridaDivididaNoItem(item?.valor_snapshot);
             const temLote = Number(analise.breakdown?.lote ?? 0) > 1;
             return (
@@ -112,15 +120,15 @@ export function TabelaCatalogoAnalises({
                 </td>
                 <td className="order-1 col-span-2 font-semibold md:order-none md:table-cell md:px-2 md:py-1.5 md:text-left">{analise.codigo}</td>
                 <td className="order-2 col-span-2 -mt-2 text-foreground md:order-none md:mt-0 md:table-cell md:max-w-xs md:px-2 md:py-1.5 md:text-left">{analise.nome ?? "—"}</td>
-                <td data-label="Lote" className="order-7 tabular-nums md:order-none md:table-cell md:px-2 md:py-1.5 max-md:before:block max-md:before:text-[11px] max-md:before:font-medium max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]">{analise.breakdown?.lote ?? "—"}</td>
+                <td data-label="Lote" className={`${soIncluida} order-7 tabular-nums md:order-none md:table-cell md:px-2 md:py-1.5 max-md:before:block max-md:before:text-[11px] max-md:before:font-medium max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]`}>{analise.breakdown?.lote ?? "—"}</td>
                 <td data-label="Custo por amostra" className="order-3 tabular-nums md:order-none md:table-cell md:px-2 md:py-1.5 max-md:before:block max-md:before:text-[11px] max-md:before:font-medium max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]">
                   {brl(custoUnitario)}
                   {!selecionada && <span className="block text-xs text-muted-foreground">lote cheio</span>}
                 </td>
-                <td data-label="Composição (R · E · P · O)" className="order-9 col-span-2 text-xs text-muted-foreground md:order-none md:table-cell md:px-2 md:py-1.5 min-[1400px]:whitespace-nowrap max-md:before:block max-md:before:text-[11px] max-md:before:font-medium max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]">
-                  R {parte("reagentes")} · E {parte("equipamento")} · P {parte("pessoal")} · O {parte("overhead")}
+                <td data-label="Composição por amostra" className={`${soIncluida} order-9 col-span-2 text-xs text-muted-foreground md:order-none md:table-cell md:px-2 md:py-1.5 min-[1400px]:whitespace-nowrap max-md:before:block max-md:before:text-[11px] max-md:before:font-medium max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]`}>
+                  {composicao.length > 0 ? composicao.map((parte) => `${parte.rotulo} ${brl(parte.valor)}`).join(" · ") : "—"}
                 </td>
-                <td data-label="Amostras" className="order-5 md:order-none md:table-cell md:px-2 md:py-1.5 max-md:before:block max-md:before:text-[11px] max-md:before:font-medium max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]">
+                <td data-label="Amostras" className={`${soIncluida} order-5 md:order-none md:table-cell md:px-2 md:py-1.5 max-md:before:block max-md:before:text-[11px] max-md:before:font-medium max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]`}>
                   {selecionada && bloqueado ? (
                     <span className="tabular-nums">
                       {amostras}
@@ -162,9 +170,8 @@ export function TabelaCatalogoAnalises({
                     <span className="text-muted-foreground/80">—</span>
                   )}
                 </td>
-                <td data-label="Subtotal" className="order-4 font-semibold tabular-nums md:order-none md:table-cell md:px-2 md:py-1.5 max-md:before:block max-md:before:text-[11px] max-md:before:font-medium max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]">{brl(subtotal)}</td>
-                <td className="order-8 self-center text-xs text-muted-foreground md:order-none md:table-cell md:px-2 md:py-1.5 md:text-left min-[1400px]:whitespace-nowrap">
-                  {selecionada ? "No orçamento" : "Fora do subtotal"}
+                <td data-label="Subtotal" className={`${soIncluida} order-4 font-semibold tabular-nums md:order-none md:table-cell md:px-2 md:py-1.5 max-md:before:block max-md:before:text-[11px] max-md:before:font-medium max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]`}>
+                  {selecionada ? brl(custoUnitario * amostras) : <span className="font-normal text-muted-foreground">—</span>}
                 </td>
               </tr>
             );

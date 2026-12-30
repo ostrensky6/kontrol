@@ -14,11 +14,14 @@ import {
   type VisaoInterna,
 } from "@/lib/orcamento/visao-interna";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 export const pct = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
 
 const th = "text-right";
 const td = "text-right tabular-nums";
+/** Coluna que no celular vira a segunda linha do item: a tabela cabe sem rolar para o lado. */
+const soNoComputador = "max-sm:hidden";
 
 /** Valor de pessoal sem a permissão (DC8). */
 function valor(numero: number, mascarado?: boolean) {
@@ -46,8 +49,8 @@ export function TabelaItens({ grupos, agrupar }: { grupos: GrupoInterno[]; agrup
 
   return (
     <Moldura>
-      <Table densidade="compacta" className="min-w-[620px]">
-        <colgroup>
+      <Table densidade="compacta" className="sm:min-w-[620px]">
+        <colgroup className={soNoComputador}>
           <col />
           <col className="w-[13%]" />
           <col className="w-[14%]" />
@@ -57,8 +60,8 @@ export function TabelaItens({ grupos, agrupar }: { grupos: GrupoInterno[]; agrup
         <TableHeader className="bg-muted/60">
           <TableRow className="hover:bg-transparent">
             <TableHead scope="col">Item</TableHead>
-            <TableHead scope="col" className={th}>Qtd.</TableHead>
-            <TableHead scope="col" className={th}>Custo unit.</TableHead>
+            <TableHead scope="col" className={cn(th, soNoComputador)}>Qtd.</TableHead>
+            <TableHead scope="col" className={cn(th, soNoComputador)}>Custo unit.</TableHead>
             <TableHead scope="col" className={th}>Custo total</TableHead>
             <TableHead scope="col" className={th}>Na proposta</TableHead>
           </TableRow>
@@ -74,17 +77,19 @@ export function TabelaItens({ grupos, agrupar }: { grupos: GrupoInterno[]; agrup
                       type="button"
                       onClick={() => alternar(grupo.id)}
                       aria-expanded={!recolhido}
-                      className="inline-flex items-center gap-1 font-medium hover:underline"
+                      className="inline-flex items-center gap-1 text-left font-medium hover:underline"
                     >
-                      {recolhido ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                      {grupo.rotulo}
-                      <span className="font-normal text-muted-foreground">
-                        · {grupo.itens.length} {grupo.itens.length === 1 ? "item" : "itens"}
+                      {recolhido ? <ChevronRight className="h-3.5 w-3.5 shrink-0" /> : <ChevronDown className="h-3.5 w-3.5 shrink-0" />}
+                      <span>
+                        {grupo.rotulo}{" "}
+                        <span className="font-normal text-muted-foreground">
+                          · {grupo.itens.length} {grupo.itens.length === 1 ? "item" : "itens"}
+                        </span>
                       </span>
                     </button>
                   </TableCell>
-                  <TableCell className={td} />
-                  <TableCell className={td} />
+                  <TableCell className={cn(td, soNoComputador)} />
+                  <TableCell className={cn(td, soNoComputador)} />
                   <TableCell className={`${td} font-medium`}>{valor(grupo.custoTotal, grupo.mascarado)}</TableCell>
                   <TableCell className={`${td} font-medium`}>{valor(grupo.naProposta, grupo.mascarado)}</TableCell>
                 </TableRow>
@@ -92,7 +97,7 @@ export function TabelaItens({ grupos, agrupar }: { grupos: GrupoInterno[]; agrup
               {!recolhido &&
                 grupo.itens.map((item) => (
                   <TableRow key={item.id}>
-                    <TableCell className={agrupar ? "first:pl-7" : undefined}>
+                    <TableCell className={agrupar ? "sm:first:pl-7" : undefined}>
                       <span className={item.descricaoAusente ? "italic text-muted-foreground" : ""}>
                         {item.codigo && item.descricao !== item.codigo ? (
                           <>
@@ -109,9 +114,12 @@ export function TabelaItens({ grupos, agrupar }: { grupos: GrupoInterno[]; agrup
                             .join(" · ")}
                         </span>
                       )}
+                      <span className="block text-xs tabular-nums text-muted-foreground sm:hidden">
+                        {formatarQuantidade(item.quantidade, item.unidade)} × {valor(item.custoUnitario, item.mascarado)}
+                      </span>
                     </TableCell>
-                    <TableCell className={td}>{formatarQuantidade(item.quantidade, item.unidade)}</TableCell>
-                    <TableCell className={td}>{valor(item.custoUnitario, item.mascarado)}</TableCell>
+                    <TableCell className={cn(td, soNoComputador)}>{formatarQuantidade(item.quantidade, item.unidade)}</TableCell>
+                    <TableCell className={cn(td, soNoComputador)}>{valor(item.custoUnitario, item.mascarado)}</TableCell>
                     <TableCell className={td}>{valor(item.custoTotal, item.mascarado)}</TableCell>
                     <TableCell className={td}>{valor(item.naProposta, item.mascarado)}</TableCell>
                   </TableRow>
@@ -122,8 +130,8 @@ export function TabelaItens({ grupos, agrupar }: { grupos: GrupoInterno[]; agrup
         <TableFooter className="border-t-2 border-border font-medium">
           <TableRow>
             <TableCell>{grupos.length > 1 ? "Custos efetivos" : "Subtotal"}</TableCell>
-            <TableCell className={td} />
-            <TableCell className={td} />
+            <TableCell className={cn(td, soNoComputador)} />
+            <TableCell className={cn(td, soNoComputador)} />
             <TableCell className={td}>{valor(custo, rodapeMascarado)}</TableCell>
             <TableCell className={td}>{valor(naProposta, rodapeMascarado)}</TableCell>
           </TableRow>
@@ -145,12 +153,12 @@ export function TabelaOperacionais({ visao }: { visao: VisaoInterna }) {
   return (
     <div className="space-y-3">
       <Moldura>
-        <Table densidade="compacta" className="min-w-[560px]">
+        <Table densidade="compacta" className="sm:min-w-[560px]">
           <TableHeader className="bg-muted/60">
             <TableRow className="hover:bg-transparent">
               <TableHead scope="col">Item</TableHead>
-              <TableHead scope="col">Tipo</TableHead>
-              <TableHead scope="col" className={th}>% informado</TableHead>
+              <TableHead scope="col" className={soNoComputador}>Tipo</TableHead>
+              <TableHead scope="col" className={cn(th, soNoComputador)}>% informado</TableHead>
               <TableHead scope="col" className={th}>% sobre o preço</TableHead>
               <TableHead scope="col" className={th}>Valor</TableHead>
             </TableRow>
@@ -158,9 +166,14 @@ export function TabelaOperacionais({ visao }: { visao: VisaoInterna }) {
           <TableBody>
             {linhas.map((o) => (
               <TableRow key={o.chave} className={o.percentualInformado === 0 ? "text-muted-foreground" : ""}>
-                <TableCell>{o.rotulo}</TableCell>
-                <TableCell>{ROTULO_TIPO_OPERACIONAL[o.tipo]}</TableCell>
-                <TableCell className={td}>{pct(o.percentualInformado)}</TableCell>
+                <TableCell>
+                  {o.rotulo}
+                  <span className="block text-xs text-muted-foreground sm:hidden">
+                    {ROTULO_TIPO_OPERACIONAL[o.tipo]} · informado {pct(o.percentualInformado)}
+                  </span>
+                </TableCell>
+                <TableCell className={soNoComputador}>{ROTULO_TIPO_OPERACIONAL[o.tipo]}</TableCell>
+                <TableCell className={cn(td, soNoComputador)}>{pct(o.percentualInformado)}</TableCell>
                 <TableCell className={td}>{pct(o.percentualSobrePreco)}</TableCell>
                 <TableCell className={td}>{brl(o.valorLimpo)}</TableCell>
               </TableRow>
@@ -168,7 +181,8 @@ export function TabelaOperacionais({ visao }: { visao: VisaoInterna }) {
           </TableBody>
           <TableFooter className="border-t-2 border-border font-medium">
             <TableRow>
-              <TableCell colSpan={3}>Subtotal (sem fundos)</TableCell>
+              <TableCell>Subtotal (sem fundos)</TableCell>
+              <TableCell colSpan={2} className={soNoComputador} />
               <TableCell className={td}>{pct(linhas.reduce((acc, o) => acc + o.percentualSobrePreco, 0))}</TableCell>
               <TableCell className={td}>{brl(subtotal)}</TableCell>
             </TableRow>
@@ -182,7 +196,7 @@ export function TabelaOperacionais({ visao }: { visao: VisaoInterna }) {
             Compensação do imposto: cada valor sai limpo
           </h4>
           <Moldura>
-            <Table densidade="compacta" className="min-w-[520px]">
+            <Table densidade="compacta" className="md:min-w-[520px]">
               <TableHeader className="bg-muted/60">
                 <TableRow className="hover:bg-transparent">
                   <TableHead scope="col">Linha</TableHead>
@@ -258,7 +272,7 @@ export function TabelaFundos({
   return (
     <div className="space-y-2">
       <Moldura>
-        <Table densidade="compacta" className="min-w-[520px]">
+        <Table densidade="compacta" className="md:min-w-[520px]">
           <TableHeader className="bg-muted/60">
             <TableRow className="hover:bg-transparent">
               <TableHead scope="col">Fundo</TableHead>

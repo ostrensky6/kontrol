@@ -114,7 +114,7 @@ export function PlanosTable({ rows }: { rows: PlanoRow[] }) {
     <DataTable
       data={rows}
       columns={columns}
-      searchPlaceholder="Buscar plano, projeto ou status..."
+      searchPlaceholder="Buscar plano, projeto ou situação…"
       emptyText="Nenhum plano ainda. Crie o primeiro em Novo plano."
       filters={[
         {

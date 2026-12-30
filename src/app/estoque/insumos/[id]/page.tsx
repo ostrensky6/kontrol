@@ -277,7 +277,7 @@ export default async function FichaDoInsumoPage({ params }: { params: Promise<{ 
             <Linha>Nenhum lote com saldo.</Linha>
           ) : (
             <div className="overflow-x-auto pb-1">
-              <Table>
+              <Table cartaoNoCelular>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Lote</TableHead>
@@ -296,7 +296,7 @@ export default async function FichaDoInsumoPage({ params }: { params: Promise<{ 
                           {lote.codigo}
                         </Link>
                       </TableCell>
-                      <TableCell
+                      <TableCell data-label="Validade"
                         className={cn(
                           "tabular-nums",
                           lote.validadeEstado === "vencido" && "font-semibold text-danger-strong",
@@ -306,15 +306,15 @@ export default async function FichaDoInsumoPage({ params }: { params: Promise<{ 
                         {lote.validade ? formatDate(lote.validade) : "—"}
                         {lote.validadeEstado === "vencido" ? " · vencido" : ""}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell data-label="Quantidade" className="text-right tabular-nums">
                         {formatNumber(lote.quantidade)}
                         {unidade ? <span className="ml-1 text-xs text-muted-foreground">{unidade}</span> : null}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell data-label="Reservado" className="text-right tabular-nums">
                         {lote.reservado > 0 ? formatNumber(lote.reservado) : <span className="text-muted-foreground">—</span>}
                       </TableCell>
-                      <TableCell>{lote.statusRotulo}</TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell data-label="Situação">{lote.statusRotulo}</TableCell>
+                      <TableCell data-label="Fornecedor e nota" className="text-muted-foreground">
                         {[lote.fornecedor, lote.notaFiscal ? `NF ${lote.notaFiscal}` : null].filter(Boolean).join(" · ") || "—"}
                       </TableCell>
                     </TableRow>
@@ -480,7 +480,7 @@ export default async function FichaDoInsumoPage({ params }: { params: Promise<{ 
             <Linha>Nenhuma movimentação registrada.</Linha>
           ) : (
             <div className="overflow-x-auto pb-1">
-              <Table>
+              <Table cartaoNoCelular>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Data</TableHead>
@@ -494,10 +494,10 @@ export default async function FichaDoInsumoPage({ params }: { params: Promise<{ 
                   {ficha.movimentos.map((movimento) => (
                     <TableRow key={movimento.id}>
                       <TableCell className="tabular-nums">{movimento.data ? formatDate(movimento.data) : "—"}</TableCell>
-                      <TableCell>{movimento.tipo}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatNumber(movimento.quantidade)}</TableCell>
-                      <TableCell className="text-muted-foreground">{movimento.motivo ?? "—"}</TableCell>
-                      <TableCell>
+                      <TableCell data-label="Tipo">{movimento.tipo}</TableCell>
+                      <TableCell data-label="Quantidade" className="text-right tabular-nums">{formatNumber(movimento.quantidade)}</TableCell>
+                      <TableCell data-label="Motivo" data-vazio={movimento.motivo ? undefined : ""} className="text-muted-foreground">{movimento.motivo ?? "—"}</TableCell>
+                      <TableCell data-label="Lote" data-vazio={movimento.loteId != null ? undefined : ""}>
                         {movimento.loteId != null ? (
                           <Link href={`/estoque/lotes/${movimento.loteId}`} className="text-primary underline-offset-2 hover:underline">
                             Lote #{movimento.loteId}

@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dispatchEntityNotificationEmails, dispatchPendingNotificationEmails, motivoParaNaoEnviar } from "./email";
+
+const { sendMail } = vi.hoisted(() => ({ sendMail: vi.fn() }));
+vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail }) } }));
 import { provedorEmail } from "./provedor";
 
 type Chamada = { tabela: string; valores: Record<string, unknown>; filtros: Record<string, unknown> };
@@ -153,6 +156,41 @@ describe("dispatchPendingNotificationEmails", () => {
     expect(resultado).toMatchObject({ enabled: true, sent: 1, failed: 0 });
     expect(enviados[0].to).toEqual(["nathieli@example.com"]);
     expect(updates[0].valores).toEqual({ email_tentativas: 1 });
+  });
+
+  describe("por SMTP, um e-mail para cada pessoa", () => {
+    beforeEach(() => {
+      process.env.SMTP_USER = "compras@example.com";
+      process.env.SMTP_PASS = "teste";
+      sendMail.mockReset();
+    });
+
+    it("endereço recusado não impede os seguintes nem repete para quem já recebeu", async () => {
+      sendMail.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("550 caixa inexistente")).mockResolvedValueOnce({});
+      const { cliente, updates } = supabaseFalso(["a@example.com", "b@example.com", "c@example.com"]);
+      const resultado = await dispatchPendingNotificationEmails(cliente);
+      expect(sendMail).toHaveBeenCalledTimes(3);
+      expect(resultado).toMatchObject({ sent: 1, failed: 0 });
+      expect(updates.at(-1)?.valores).toMatchObject({
+        email_enviado_em: expect.any(String),
+        email_erro: "Não chegou a 1 de 3 destinatários: 550 caixa inexistente",
+      });
+    });
+
+    it("se ninguém recebeu, conta como falha e tenta de novo depois", async () => {
+      sendMail.mockRejectedValue(new Error("sem conexão"));
+      const { cliente, updates } = supabaseFalso(["a@example.com", "b@example.com"]);
+      const resultado = await dispatchPendingNotificationEmails(cliente);
+      expect(resultado).toMatchObject({ sent: 0, failed: 1 });
+      expect(updates.at(-1)?.valores).toEqual({ email_erro: "sem conexão" });
+    });
+
+    it("a data do aviso sai no formato brasileiro", async () => {
+      sendMail.mockResolvedValue({});
+      const { cliente } = supabaseFalso(["a@example.com"]);
+      await dispatchPendingNotificationEmails(cliente);
+      expect(sendMail.mock.calls[0][0].html).toMatch(/Gerada em \d{2}\/\d{2}\/\d{4}/);
+    });
   });
 
   it("0173: sem Resend configurado, não tenta enviar", async () => {

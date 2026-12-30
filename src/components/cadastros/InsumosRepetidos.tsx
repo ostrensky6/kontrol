@@ -75,7 +75,7 @@ export function InsumosRepetidos({ pares, distintos, podeEditar, podeProcurar }:
         <p className="rounded-lg border border-border py-6 text-center text-sm text-muted-foreground">Nenhum par com o mesmo código ou o mesmo nome.</p>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border">
-          <Table>
+          <Table cartaoNoCelular>
             <TableHeader className="bg-muted/60">
               <TableRow className="hover:bg-transparent">
                 <TableHead className="min-w-40">Insumo</TableHead>
@@ -87,16 +87,16 @@ export function InsumosRepetidos({ pares, distintos, podeEditar, podeProcurar }:
             <TableBody>
               {linhas.map(({ a, b, motivo, ia }) => (
                 <TableRow key={chaveDoPar(a.id, b.id)} className="align-top">
-                  <TableCell><Insumo insumo={a} /></TableCell>
-                  <TableCell><Insumo insumo={b} /></TableCell>
-                  <TableCell className="text-sm">
-                    <span className="flex items-start gap-1.5">
+                  <TableCell data-titulo=""><Insumo insumo={a} /></TableCell>
+                  <TableCell data-label="Parecido com"><Insumo insumo={b} /></TableCell>
+                  <TableCell data-label="Por quê" className="text-sm">
+                    <span className="flex items-start gap-1.5 max-md:justify-end">
                       {ia && <IconeIa className="mt-0.5 size-3.5 shrink-0" />}
                       {motivo}
                     </span>
                   </TableCell>
                   {podeEditar && (
-                    <TableCell className="text-right">
+                    <TableCell data-acoes="" className="text-right">
                       <button type="button" className={CLASSE_BOTAO_ICONE} disabled={marcando} onClick={() => decidir(a.id, b.id, false)}>
                         <IconeAcao icone={EqualNot} rotulo={`São diferentes: tirar da lista ${a.especificacao} e ${b.especificacao}`} />
                       </button>

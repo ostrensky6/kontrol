@@ -464,6 +464,86 @@ tbody tr:hover > .app-coluna-acoes {
   box-shadow: -1px 0 0 var(--border), -8px 0 8px -6px rgb(15 23 42 / 0.28);
 }
 
+/* Tabela que vira cartões no celular (Table cartaoNoCelular). Só na tela:
+   a folha A4 também tem menos de 768px e continua com a tabela. */
+@media screen and (max-width: 47.9375rem) {
+  .tabela-cartao,
+  .tabela-cartao > tbody {
+    display: block;
+    min-width: 0;
+  }
+  .tabela-cartao > thead {
+    display: none;
+  }
+  .tabela-cartao > tbody > tr {
+    display: flex;
+    flex-direction: column;
+    padding: 0.625rem 0.75rem;
+  }
+  .tabela-cartao > tbody > tr > * {
+    display: flow-root;
+    position: static;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    padding: 0.125rem 0;
+    text-align: right;
+    background: none;
+    box-shadow: none;
+    overflow-wrap: anywhere;
+  }
+  /* o rótulo flutua à esquerda: a célula pode ter mais de um elemento dentro */
+  .tabela-cartao > tbody > tr > [data-label]::before {
+    content: attr(data-label);
+    float: left;
+    margin-right: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.25rem;
+    color: var(--muted-foreground);
+  }
+  .tabela-cartao > tbody > tr > [data-titulo],
+  .tabela-cartao > tbody > tr:not(:has(> [data-titulo])) > :first-child {
+    order: -1;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-align: left;
+  }
+  .tabela-cartao > tbody > tr > [data-titulo]::before,
+  .tabela-cartao > tbody > tr:not(:has(> [data-titulo])) > :first-child::before {
+    content: none;
+  }
+  /* ações no canto do cartão, ao lado do título */
+  .tabela-cartao > tbody > tr:has(> [data-acoes]) {
+    position: relative;
+  }
+  .tabela-cartao > tbody > tr > [data-acoes] {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.5rem;
+  }
+  .tabela-cartao > tbody > tr > [data-acoes]::before {
+    content: none;
+  }
+  .tabela-cartao > tbody > tr:has(> [data-acoes]) > [data-titulo] {
+    padding-right: 2.75rem;
+  }
+  /* no cartão há largura para o nome inteiro */
+  .tabela-cartao > tbody > tr > .truncate,
+  .tabela-cartao > tbody > tr > * > .truncate {
+    overflow: visible;
+    white-space: normal;
+  }
+  .tabela-cartao > tbody > tr > [data-vazio] {
+    display: none;
+  }
+  .tabela-cartao > tbody > tr:not(:has(> [data-titulo])) > [colspan] {
+    font-size: inherit;
+    font-weight: 400;
+    text-align: center;
+  }
+}
+
 /* Impressão de orçamentos: esconde navegação e controles de edição,
    mostra só o documento (.print-area). */
 @media print {

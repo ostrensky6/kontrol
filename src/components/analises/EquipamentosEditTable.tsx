@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import { Campo, CellInput, dangerIconButtonClass, editButtonClass, editablePanelClass, iconButtonClass, inputClass } from "@/components/analises/CamposFicha";
 import { ConfirmActionButton } from "@/components/common/ConfirmActionButton";
 import { FormAcao } from "@/components/common/FormAcao";
 import {
@@ -29,23 +30,12 @@ export type EquipamentoOption = {
   label: string;
 };
 
-const iconButtonClass = "inline-flex h-7 w-7 items-center justify-center rounded-md border border-blue-300 bg-blue-600 text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-blue-700";
-const editButtonClass = "inline-flex h-7 w-7 items-center justify-center rounded-md border border-blue-300 bg-background text-blue-700 shadow-sm hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950/30";
-const dangerIconButtonClass = "inline-flex h-7 w-7 items-center justify-center rounded-md border border-danger-strong/30 bg-background text-danger-strong hover:bg-danger-soft focus:outline-none focus:ring-2 focus:ring-danger-strong/20";
-const labelClass = "text-xs font-medium text-blue-700 dark:text-blue-300";
-const inputClass = "mt-0.5 h-7 w-full rounded-md border border-blue-300 bg-blue-50/70 px-2 py-0.5 text-[11px] font-medium text-blue-950 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-100";
-const editablePanelClass = "rounded-md border border-blue-200 bg-blue-50/35 p-2 dark:border-blue-900 dark:bg-blue-950/15";
-
 function formId(id: number) {
   return `equipamento-form-${id}`;
 }
 
 function fmt(value: number | null | undefined) {
   return value == null ? "-" : formatNumber(value);
-}
-
-function fmtInput(value: number | null | undefined) {
-  return value == null ? "" : String(value);
 }
 
 export function EquipamentosEditTable({
@@ -143,19 +133,7 @@ function EquipamentoRow({
         {equipamento.nome}
       </TableCell>
       <TableCell>
-        <input
-          form={id}
-          name="peso_alocacao"
-          type="number"
-          step="0.0001"
-          defaultValue={fmtInput(equipamento.peso_alocacao)}
-          disabled={!editing}
-          className={`h-7 w-20 rounded-sm px-1.5 text-right text-[11px] font-medium tabular-nums ${
-            editing
-              ? "border border-blue-300 bg-blue-50/70 text-blue-950 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500/30 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-100"
-              : "border border-transparent bg-transparent text-foreground disabled:opacity-100"
-          }`}
-        />
+        <CellInput formId={id} name="peso_alocacao" rotulo="Peso" step="0.0001" defaultValue={equipamento.peso_alocacao} editing={editing} numeric />
       </TableCell>
       <TableCell className="text-right tabular-nums">{fmt(equipamento.quantidade)}</TableCell>
       <TableCell className="text-right tabular-nums">
@@ -209,8 +187,7 @@ function AdicionarEquipamentoForm({ codigo, opcoes }: { codigo: string; opcoes: 
       <FormAcao action={adicionarEquipamento} className={`mt-4 border-dashed ${editablePanelClass}`}>
         <input type="hidden" name="codigo_analise" value={codigo} />
         <div className="grid items-end gap-1.5 sm:grid-cols-[minmax(220px,1fr)_96px_36px]">
-          <label className="block">
-            <span className={labelClass}>Equipamento</span>
+          <Campo label="Equipamento">
             <select name="equipamento_id" className={inputClass}>
               <option value="">Selecione</option>
               {opcoes.map((opcao) => (
@@ -219,11 +196,10 @@ function AdicionarEquipamentoForm({ codigo, opcoes }: { codigo: string; opcoes: 
                 </option>
               ))}
             </select>
-          </label>
-          <label className="block">
-            <span className={labelClass}>Peso</span>
+          </Campo>
+          <Campo label="Peso">
             <input name="peso_alocacao" type="number" step="0.0001" defaultValue="1" className={inputClass} />
-          </label>
+          </Campo>
           <button className={iconButtonClass} title="Adicionar equipamento" aria-label="Adicionar equipamento">
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           </button>

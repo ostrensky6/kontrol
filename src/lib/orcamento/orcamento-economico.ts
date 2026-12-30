@@ -20,7 +20,25 @@ export function normalizarModalidadeOrcamento(modalidade?: string | null) {
   return "analises";
 }
 
-// Rótulos de exibição; códigos legados caem na forma canônica equivalente.
+/**
+ * Nome do tipo de orçamento nas telas: o mesmo na criação, na edição, na lista e nos
+ * avisos (cada uma tinha o seu, e um aviso mandava escolher um tipo que não existia
+ * com aquele nome).
+ */
+export const NOMES_MODALIDADE: Record<"analises" | "projeto" | "projeto_com_analises", string> = {
+  analises: "Análises laboratoriais",
+  projeto: "Projeto sem análises",
+  projeto_com_analises: "Projeto com análises",
+};
+
+/** Códigos legados caem no tipo canônico equivalente. */
+export function nomeModalidade(modalidade?: string | null) {
+  if (!modalidade) return "—";
+  const conhecida = MODALIDADES_LABORATORIO.has(modalidade) || MODALIDADES_PROJETO.has(modalidade);
+  return conhecida ? NOMES_MODALIDADE[normalizarModalidadeOrcamento(modalidade)] : modalidade;
+}
+
+// Rótulos nos documentos e exportações: não mudam, para a proposta emitida sair sempre igual.
 const ROTULOS_MODALIDADE: Record<string, string> = {
   analises: "Apenas análises laboratoriais",
   projeto: "Apenas projeto",

@@ -354,7 +354,7 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
         <section className="mt-8">
           <h2 className="text-sm font-semibold text-muted-foreground">Itens</h2>
           <div className="mt-3 overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
-            <Table>
+            <Table cartaoNoCelular>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Insumo</TableHead>
@@ -393,16 +393,16 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
                           </span>
                         ) : null}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell data-label="Origem" className="text-muted-foreground">
                         {it.pedidos_internos_itens?.pedido_interno_id ? (
                           <Link href={`/pedido/${it.pedidos_internos_itens.pedido_interno_id}`} className="text-primary hover:underline">
                             Pedido #{it.pedidos_internos_itens.pedido_interno_id}
                           </Link>
                         ) : "—"}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-right tabular-nums">{rotuloQuantidadeItem(it, ins)}</TableCell>
-                      <TableCell className="whitespace-nowrap text-right tabular-nums">{brl(it.custo_unitario_estimado)}</TableCell>
-                      <TableCell className="text-center">
+                      <TableCell data-label="Qtd" className="whitespace-nowrap text-right tabular-nums">{rotuloQuantidadeItem(it, ins)}</TableCell>
+                      <TableCell data-label="Custo est." className="whitespace-nowrap text-right tabular-nums">{brl(it.custo_unitario_estimado)}</TableCell>
+                      <TableCell data-label="Recebido" className="text-center">
                         {Number(it.quantidade_recebida ?? 0) > 0 || recebimentos.length > 0 ? (
                           <span className="inline-flex flex-col items-center gap-0.5">
                             {Number(it.quantidade_recebida ?? 0) > 0 ? (
@@ -468,7 +468,7 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
                         )}
                       </TableCell>
                       {(editavel || recebivel) && (
-                        <TableCell className="text-right">
+                        <TableCell data-label="Ação" className="text-right">
                           {editavel && (
                             <FormComMensagem action={removerItemPedido} className="inline">
                               <input type="hidden" name="item_id" value={it.id} />

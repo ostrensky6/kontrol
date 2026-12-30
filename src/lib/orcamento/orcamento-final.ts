@@ -36,9 +36,9 @@ export const PENDENCIA_REVISAR_PROJETO = "revisar custos de projeto";
 // Módulo fora do tipo não soma; se tiver itens, a emissão fica pendente até o
 // usuário mudar o tipo ou retirar os itens. Nada é descartado em silêncio.
 export const PENDENCIA_LABORATORIO_FORA_DO_TIPO =
-  'há análises no orçamento laboratorial, mas o tipo do orçamento não inclui laboratório: mude o tipo para "Projeto com análises laboratoriais" ou retire as análises';
+  'há análises no orçamento laboratorial, mas o tipo do orçamento não inclui laboratório: mude o tipo para "Projeto com análises" ou retire as análises';
 export const PENDENCIA_PROJETO_FORA_DO_TIPO =
-  'há custos de projeto lançados, mas o tipo do orçamento não inclui projeto: mude o tipo para "Projeto com análises laboratoriais" ou retire esses custos';
+  'há custos de projeto lançados, mas o tipo do orçamento não inclui projeto: mude o tipo para "Projeto com análises" ou retire esses custos';
 
 /**
  * Consolidação da proposta final — usa a engine AUTORITATIVA (Política A,

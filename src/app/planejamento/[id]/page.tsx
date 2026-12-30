@@ -30,6 +30,7 @@ import {
 } from "@/lib/planejamento/conferencia-lotes";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
+import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { quantos } from "@/lib/plural";
 import { nomeEmbalagem } from "@/lib/estoque/tipo-embalagem";
@@ -67,6 +68,9 @@ async function consultarReservasPlano(supabase: Awaited<ReturnType<typeof create
     .select("id, status, insumo_id, quantidade")
     .eq("planejamento_id", planId);
 }
+
+/** Coluna que no celular vira uma linha sob o insumo ou a quantidade. */
+const soNoComputador = "max-md:hidden";
 
 export default async function PlanoDetalhe({
   params,
@@ -493,7 +497,7 @@ export default async function PlanoDetalhe({
           <div className="mt-3 space-y-3">
             {capacidadePorAnalise.length > 0 && (
               <div className="overflow-x-auto rounded-lg border border-border">
-                <Table>
+                <Table className="max-md:not-print:[--tabela-borda:0.625rem] max-md:not-print:[--tabela-px:0.25rem]">
                   <TableHeader className="bg-muted/60">
                     <TableRow className="hover:bg-transparent"><TableHead>Análise</TableHead><TableHead className="text-right">Amostras planejadas</TableHead><TableHead className="text-right">Capacidade/dia</TableHead><TableHead className="text-right">Prazo projetado</TableHead></TableRow>
                   </TableHeader>
@@ -674,41 +678,49 @@ export default async function PlanoDetalhe({
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Insumo</TableHead>
-                  <TableHead>Un.</TableHead>
+                  <TableHead className={soNoComputador}>Un.</TableHead>
                   <TableHead className="text-right">Necessário</TableHead>
-                  <TableHead className="text-right">Disponível</TableHead>
-                  <TableHead>Lote reservado</TableHead>
+                  <TableHead className={cn("text-right", soNoComputador)}>Disponível</TableHead>
+                  <TableHead className={soNoComputador}>Lote reservado</TableHead>
                   <TableHead className="text-right">Falta</TableHead>
                   <TableHead className="text-right">Qtd. pedido</TableHead>
-                  <TableHead className="text-right">Valor</TableHead>
+                  <TableHead className={cn("text-right", soNoComputador)}>Valor</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {demanda.map((d) => {
                   const reservasInsumo = reservasPorInsumo.get(d.insumo_id) ?? [];
                   const minimoCompra = d.quantidadeMinimaCompra ?? d.quantidadeEmbalagem;
+                  const reservas = reservasInsumo.length > 0 ? (
+                  <div className="space-y-1">
+                    {reservasInsumo.map((reserva) => (
+                      <div key={reserva.id}>
+                        {reserva.lote_id ? (
+                          <Link href={`/estoque/lotes/${reserva.lote_id}`} className="font-medium text-primary hover:underline">
+                            #{reserva.lote_id}
+                          </Link>
+                        ) : "sem lote"}
+                        {" · "}
+                        {formatQuantidade(reserva.quantidade, unidadeDoLote(reserva.lotes_estoque, d.unidade, tipoEmbalagemPorInsumo.get(d.insumo_id)))} · {STATUS_RESERVA[reserva.status] ?? reserva.status}
+                      </div>
+                    ))}
+                  </div>
+                  ) : null;
                   return (
                     <TableRow key={d.insumo_id} className={d.falta > 0 ? "bg-warning-soft/60" : ""}>
-                      <TableCell className="max-w-sm truncate" title={d.especificacao}>{d.especificacao}</TableCell>
-                      <TableCell className="text-muted-foreground">{d.unidade ?? "—"}</TableCell>
+                      <TableCell className="md:max-w-sm md:truncate" title={d.especificacao}>
+                        {d.especificacao}
+                        {/* no celular, saldo e lote reservado ficam sob o nome */}
+                        <div className="text-xs text-muted-foreground md:hidden">
+                          disponível {formatQuantidade(d.disponivel, d.unidade)}
+                          {reservas}
+                        </div>
+                      </TableCell>
+                      <TableCell className={cn("text-muted-foreground", soNoComputador)}>{d.unidade ?? "—"}</TableCell>
                       <TableCell className="text-right tabular-nums">{fmt(d.demanda)}</TableCell>
-                      <TableCell className="text-right tabular-nums text-muted-foreground">{fmt(d.disponivel)}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {reservasInsumo.length > 0 ? (
-                          <div className="space-y-1">
-                            {reservasInsumo.map((reserva) => (
-                              <div key={reserva.id}>
-                                {reserva.lote_id ? (
-                                  <Link href={`/estoque/lotes/${reserva.lote_id}`} className="font-medium text-primary hover:underline">
-                                    #{reserva.lote_id}
-                                  </Link>
-                                ) : "sem lote"}
-                                {" · "}
-                                {formatQuantidade(reserva.quantidade, unidadeDoLote(reserva.lotes_estoque, d.unidade, tipoEmbalagemPorInsumo.get(d.insumo_id)))} · {STATUS_RESERVA[reserva.status] ?? reserva.status}
-                              </div>
-                            ))}
-                          </div>
-                        ) : "—"}
+                      <TableCell className={cn("text-right tabular-nums text-muted-foreground", soNoComputador)}>{fmt(d.disponivel)}</TableCell>
+                      <TableCell className={cn("text-xs text-muted-foreground", soNoComputador)}>
+                        {reservas ?? "—"}
                       </TableCell>
                       <TableCell className={`text-right tabular-nums font-medium ${d.falta > 0 ? "text-warning-strong" : "text-muted-foreground/80"}`}>
                         {d.falta > 0 ? (
@@ -736,10 +748,13 @@ export default async function PlanoDetalhe({
                                 mín. {fmt(minimoCompra)} {d.unidade ?? ""}
                               </p>
                             ) : null}
+                            {d.valorCompraEstimado > 0 && (
+                              <p className="text-[11px] text-muted-foreground md:hidden">{formatCurrency(d.valorCompraEstimado)}</p>
+                            )}
                           </div>
                         ) : "—"}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">
+                      <TableCell className={cn("text-right tabular-nums", soNoComputador)}>
                         {d.valorCompraEstimado > 0 ? (
                           <div>
                             <span className="font-medium">{formatCurrency(d.valorCompraEstimado)}</span>

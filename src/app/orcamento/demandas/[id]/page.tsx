@@ -120,7 +120,6 @@ export default async function DemandaDetalhe({
         .order("versao", { ascending: false })),
     ]);
 
-  const modalidadeCanonica = normalizarModalidadeOrcamento(demanda.modalidade);
   const exigeAnalises = modalidadeExigeLaboratorio(demanda.modalidade);
   // O tipo do orçamento decide (dono, 28/09); ligação com projeto não cria etapa de custos.
   const exigeProjeto = modalidadeExigeProjeto(demanda.modalidade);
@@ -357,7 +356,6 @@ export default async function DemandaDetalhe({
         <div className={abaProposta === "documento" ? "print:hidden" : undefined}>
           <DemandaCabecalho
             demanda={demanda}
-            modalidadeCanonica={modalidadeCanonica}
             completudeDemanda={completudeDemanda}
             fase={nomeDaFase({
               statusDemanda: demanda.status,

@@ -18,7 +18,11 @@ test("Proposta: rascunho da descrição entra no editor e só vale depois de sal
   await mudarFuncaoIa(page, RASCUNHO, true);
   await page.goto(documento);
   await page.getByRole("button", { name: "Editar descrição da proposta" }).click();
-  await editor.fill("Texto que a pessoa já tinha escrito.");
+  // o editor põe o cursor no fim ao abrir: se isso cair no meio do fill, o texto entra depois do antigo
+  await expect(async () => {
+    await editor.fill("Texto que a pessoa já tinha escrito.");
+    await expect(editor).toHaveText("Texto que a pessoa já tinha escrito.", { timeout: 1000 });
+  }).toPass();
   await page.getByRole("button", { name: "Rascunhar a descrição" }).click();
   await expect(page.getByTestId("ia-rascunho-proposta")).toContainText("ainda não salvo");
   await expect(editor).toContainText("Extração do DNA.");

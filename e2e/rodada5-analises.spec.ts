@@ -43,8 +43,9 @@ test("lista de análises usa avisos em frase simples e diz quando não há alert
   await page.goto("/analises");
   const tabela = page.getByRole("table");
   await expect(tabela.getByText("status textual")).toHaveCount(0);
-  await expect(tabela.getByText("a situação diz que está em revisão")).toBeVisible();
-  await expect(tabela.getByText("Sem alertas").first()).toBeVisible();
+  // no celular o aviso fica embaixo do nome; no computador, na coluna própria
+  await expect(tabela.getByText("a situação diz que está em revisão").filter({ visible: true })).toHaveCount(1);
+  await expect(tabela.getByText("Sem alertas").filter({ visible: true }).first()).toBeVisible();
 });
 
 test("insumos por análise escolhe a análise pelo nome e liga à ficha", async ({ page }) => {

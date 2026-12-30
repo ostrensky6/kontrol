@@ -45,7 +45,7 @@ export function PedidoResumo({
           <p className="text-base font-semibold tabular-nums">{brl(total)}</p>
         </div>
       </div>
-      <dl className="mt-3 grid gap-x-5 gap-y-1.5 text-xs sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+      <dl className="mt-3 grid gap-x-5 gap-y-1.5 text-xs sm:grid-cols-2 lg:grid-cols-1">
         {/* rodada 13: só aparece o que já foi preenchido; antes eram seis linhas de "—" no início do pedido */}
         {compraFormal && (
           <Referencia label="Compra">

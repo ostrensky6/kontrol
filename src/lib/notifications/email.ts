@@ -1,5 +1,6 @@
 import { caminhoNotificacao, rotuloTipoNotificacao } from "@/lib/notifications/links";
 import { noGlossario } from "@/lib/glossario";
+import { formatDateTime } from "@/lib/formatters";
 import { semLinhasAfetadas } from "@/lib/supabase/escrita";
 import nodemailer from "nodemailer";
 import { provedorEmail } from "./provedor";
@@ -95,7 +96,7 @@ function emailHtml(row: NotificationEmailRow) {
       <p style="font-size:14px;margin:0 0 16px">
         <a href="${url}" style="color:#047857;font-weight:700">Abrir no Kontrol</a>
       </p>
-      <p style="font-size:12px;color:#71717a;margin:0">Gerada em ${escapeHtml(row.criado_em)}.</p>
+      <p style="font-size:12px;color:#71717a;margin:0">Gerada em ${escapeHtml(formatDateTime(row.criado_em))}.</p>
     </div>
   `;
 }
@@ -131,19 +132,31 @@ function smtp() {
   return transporteSmtp;
 }
 
-async function sendWithSmtp(row: NotificationEmailRow, to: string[]) {
+/**
+ * Cada destinatário recebe o próprio e-mail: ninguém vê o endereço dos outros.
+ * Um endereço recusado não impede os seguintes, nem faz quem já recebeu
+ * receber de novo: só dá erro quando ninguém recebeu. Devolve o que falhou.
+ */
+async function sendWithSmtp(row: NotificationEmailRow, to: string[]): Promise<string | null> {
   const remetente = process.env.SMTP_FROM ?? `Kontrol <${process.env.SMTP_USER}>`;
-  // cada destinatário recebe o próprio e-mail: ninguém vê o endereço dos outros
+  const falhas: string[] = [];
   for (const destinatario of to) {
-    await smtp().sendMail({
-      from: remetente,
-      to: destinatario,
-      subject: `[Kontrol] ${noGlossario(row.titulo)}`,
-      html: emailHtml(row),
-      text: emailTexto(row),
-      messageId: `<${chaveIdempotencia(row)}-${destinatario.replace(/[^a-z0-9]/gi, "")}@kontrol-atgc.vercel.app>`,
-    });
+    try {
+      await smtp().sendMail({
+        from: remetente,
+        to: destinatario,
+        subject: `[Kontrol] ${noGlossario(row.titulo)}`,
+        html: emailHtml(row),
+        text: emailTexto(row),
+        messageId: `<${chaveIdempotencia(row)}-${destinatario.replace(/[^a-z0-9]/gi, "")}@kontrol-atgc.vercel.app>`,
+      });
+    } catch (erro) {
+      falhas.push(erro instanceof Error ? erro.message : "falha no envio");
+    }
   }
+  if (falhas.length === 0) return null;
+  if (falhas.length === to.length) throw new Error(falhas[0]);
+  return `Não chegou a ${falhas.length} de ${to.length} destinatários: ${falhas[0]}`;
 }
 
 function emailTexto(row: NotificationEmailRow) {
@@ -152,9 +165,11 @@ function emailTexto(row: NotificationEmailRow) {
     .join("\n\n");
 }
 
-async function enviarEmail(row: NotificationEmailRow, to: string[]) {
+/** Envia e devolve o aviso de entrega parcial (null = chegou a todos). */
+async function enviarEmail(row: NotificationEmailRow, to: string[]): Promise<string | null> {
   if (provedorEmail() === "smtp") return sendWithSmtp(row, to);
-  return sendWithResend(row, to);
+  await sendWithResend(row, to);
+  return null;
 }
 
 /** Aviso mais antigo que isso não vira e-mail (evita mandar de uma vez o que ficou parado). */
@@ -317,11 +332,11 @@ async function enviarAvisos(supabase: SupabaseLike, linhas: NotificationEmailRow
     try {
       const to = await destinatarios(supabase, row, fallback);
       if (to.length === 0) throw new Error("Nenhum destinatário com e-mail para este aviso.");
-      await enviarEmail(row, to);
+      const parcial = await enviarEmail(row, to);
       enviado = true;
       const { data: marcada, error: updateError } = await supabase
         .from("notificacoes")
-        .update({ email_enviado_em: new Date().toISOString(), email_erro: null })
+        .update({ email_enviado_em: new Date().toISOString(), email_erro: parcial?.slice(0, 500) ?? null })
         .eq("id", row.id)
         .select("id");
       if (updateError) throw new Error(updateError.message);

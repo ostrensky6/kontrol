@@ -103,20 +103,20 @@ export default async function NotificacoesPage() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3 2xl:grid-cols-4">
-        <div className="rounded-md border border-border bg-card p-4">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 2xl:grid-cols-4">
+        <div className="flex flex-col justify-between rounded-md border border-border bg-card p-3 sm:p-4">
           <p className="text-xs font-semibold text-muted-foreground">
             Não lidas
           </p>
           <p className="mt-2 text-2xl font-bold text-foreground">{naoLidas}</p>
         </div>
-        <div className="rounded-md border border-border bg-card p-4">
+        <div className="flex flex-col justify-between rounded-md border border-border bg-card p-3 sm:p-4">
           <p className="text-xs font-semibold text-muted-foreground">
             Aguardando sua ação
           </p>
           <p className="mt-2 text-2xl font-bold text-foreground">{aguardandoAcao}</p>
         </div>
-        <div className="rounded-md border border-border bg-card p-4">
+        <div className="flex flex-col justify-between rounded-md border border-border bg-card p-3 sm:p-4">
           <p className="text-xs font-semibold text-muted-foreground">
             Estoque e reposição
           </p>
@@ -142,8 +142,9 @@ export default async function NotificacoesPage() {
                 key={item.id}
                 className="rounded-md border border-border bg-card p-4"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
+                {/* no celular os botões descem: ao lado, o texto ficava com uma palavra por linha */}
+                <div className="flex flex-wrap items-start justify-between gap-3 max-sm:flex-col">
+                  <div className="min-w-0 flex-1 max-sm:w-full">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={`${FORMA_ETIQUETA} ${badgeClass(

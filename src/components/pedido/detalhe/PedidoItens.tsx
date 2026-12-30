@@ -117,7 +117,7 @@ export async function PedidoItens({
       </div>
 
       <div className="mt-2 overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
-        <Table>
+        <Table cartaoNoCelular>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead>Item</TableHead>
@@ -167,20 +167,20 @@ export async function PedidoItens({
                     </p>
                   ))}
                 </TableCell>
-                <TableCell className="text-muted-foreground">
+                <TableCell data-label="Modelo/volume" className="text-muted-foreground">
                   {[item.modelo, item.volume].filter(Boolean).join(" · ") || "—"}
                 </TableCell>
-                <TableCell className="whitespace-nowrap text-right tabular-nums">
+                <TableCell data-label="Qtd" className="whitespace-nowrap text-right tabular-nums">
                   {item.quantidade_em === "embalagem" && item.conteudo_embalagem
                     ? `${fmt(item.quantidade)} ${nomeEmbalagem(item.insumos?.tipo_embalagem, Number(item.quantidade))} de ${fmt(item.conteudo_embalagem)} ${item.insumos?.unidade ?? ""}`.trim()
                     : `${fmt(item.quantidade)} ${item.unidade ?? item.insumos?.unidade ?? ""}`}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">{brl(item.orcamento_previo)}</TableCell>
-                <TableCell className="text-muted-foreground">
+                <TableCell data-label="Prévio un." className="text-right tabular-nums">{brl(item.orcamento_previo)}</TableCell>
+                <TableCell data-label="Fornecedor" className="text-muted-foreground">
                   {item.fornecedor_sugerido ?? "—"}
                   {item.outros_fornecedores ? <span className="block text-xs">Outros: {item.outros_fornecedores}</span> : null}
                 </TableCell>
-                <TableCell>
+                <TableCell data-label="Recebimento">
                   <LeituraDeRotulo ligada={podeLerRotulo}>
                     <ItemRecebimentoCell
                       item={{
@@ -226,7 +226,7 @@ export async function PedidoItens({
                   )}
                 </TableCell>
                 {podeEditarItens && (
-                  <TableCell className="text-right">
+                  <TableCell data-label="Ação" className="text-right">
                     <div className="flex flex-wrap items-center justify-end gap-1">
                       {podeCadastrarInsumo && ehItemNovo(item) && (
                         <PedidoItemCadastrarInsumo

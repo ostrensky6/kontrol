@@ -1,4 +1,5 @@
 import { avaliarModuloOperacional } from "@/lib/orcamento/modulo-status";
+import { NOMES_MODALIDADE } from "@/lib/orcamento/orcamento-economico";
 import { type StatusPropostaFinal } from "@/lib/orcamento/proposta-final";
 import type { Tables } from "@/lib/supabase/database.types";
 
@@ -11,23 +12,13 @@ export type VersaoFinalResumo = Pick<
   "id" | "versao" | "numero" | "status" | "total_final" | "valido_ate" | "criado_em"
 >;
 
-// Rótulos de exibição. As modalidades legadas continuam mapeadas para leitura de
-// dados antigos; a forma canônica `projeto_com_analises` é o destino normalizado.
-export const MODALIDADES: Record<string, string> = {
-  analises: "Apenas análises laboratoriais",
-  projeto: "Apenas projeto",
-  projeto_com_analises: "Projeto com análises laboratoriais",
-  analises_projeto: "Análises dentro de projeto",
-  projeto_analises_custos: "Projeto com custos próprios e análises laboratoriais",
-};
-
 export const ROTULO_PRIORIDADE: Record<string, string> = { baixa: "baixa", normal: "normal", alta: "alta", urgente: "urgente" };
 
 // Opções oferecidas em novos cadastros: apenas as três modalidades canônicas.
 export const MODALIDADES_SELECIONAVEIS: Array<[string, string]> = [
-  ["analises", MODALIDADES.analises],
-  ["projeto", MODALIDADES.projeto],
-  ["projeto_com_analises", MODALIDADES.projeto_com_analises],
+  ["analises", NOMES_MODALIDADE.analises],
+  ["projeto", NOMES_MODALIDADE.projeto],
+  ["projeto_com_analises", NOMES_MODALIDADE.projeto_com_analises],
 ];
 
 export const STATUS_FINAL_CLS: Record<StatusPropostaFinal, string> = {
