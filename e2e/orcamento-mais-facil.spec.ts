@@ -61,6 +61,13 @@ test("copiar um orçamento leva o serviço e as quantidades, sem o cliente", asy
   await expect(page).toHaveURL(/\/orcamento\/demandas\/\d+$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Cópia do roteiro mais fácil");
   await expect(page.getByText(/^Outro cliente ·/)).toBeVisible();
+
+  // o mesmo conjunto de análises já saiu duas vezes: vira modelo pronto no novo orçamento
+  await page.goto("/orcamento/demandas/nova");
+  await page.getByRole("navigation", { name: "Serviços mais pedidos" }).getByRole("link", { name: /16S/ }).first().click();
+  await expect(page).toHaveURL(/\/nova\?copiar=\d+$/);
+  await expect(page.getByLabel("Quantidade de amostras para Illumina_16S_AC")).toHaveValue("12");
+  await expect(page.getByLabel("Nome do cliente")).toHaveValue("");
 });
 
 test("endereço de cópia inexistente avisa e abre em branco", async ({ page }) => {

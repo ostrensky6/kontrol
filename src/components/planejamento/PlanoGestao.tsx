@@ -1,5 +1,6 @@
 "use client";
 
+import { CLASSE_BOTAO_ICONE } from "@/components/common/IconeAcao";
 import Link from "next/link";
 import { useActionState, useId, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -211,10 +212,7 @@ export function ExcluirOuCancelarPlano({
   );
 }
 
-const linkAcao =
-  "toque inline-flex items-center justify-center gap-1 rounded-md border border-border px-2 py-1 text-xs font-medium text-foreground hover:bg-muted";
-
-/** Ações de linha para listas de planos: Ver e Editar à vista; Excluir ou Cancelar no menu "…". */
+/** Ações de linha para listas de planos: Ver e Editar por ícone; Excluir ou Cancelar no menu "…". */
 export function PlanoLinhaAcoes({
   planId,
   nome,
@@ -230,14 +228,12 @@ export function PlanoLinhaAcoes({
 }) {
   return (
     <div className={`flex items-center gap-1.5 whitespace-nowrap ${alinhamento}`}>
-      <Link href={`/planejamento/${planId}`} className={linkAcao} aria-label={`Ver ${nome}`}>
-        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-        Ver
+      <Link href={`/planejamento/${planId}`} className={CLASSE_BOTAO_ICONE} aria-label={`Ver ${nome}`} title="Ver">
+        <Eye className="size-4" aria-hidden="true" />
       </Link>
       {editavel && (
-        <Link href={`/planejamento/${planId}#editar`} className={linkAcao} aria-label={`Editar ${nome}`}>
-          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-          Editar
+        <Link href={`/planejamento/${planId}#editar`} className={CLASSE_BOTAO_ICONE} aria-label={`Editar ${nome}`} title="Editar">
+          <Pencil className="size-4" aria-hidden="true" />
         </Link>
       )}
       <ExcluirOuCancelarPlano planId={planId} nome={nome} gestao={gestao} noMenu />

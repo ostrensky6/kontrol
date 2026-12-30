@@ -214,7 +214,7 @@ export default async function ProjetosPage() {
                   <TableHead>Uso do previsto</TableHead>
                   <TableHead>Período</TableHead>
                   <TableHead>Prazo decorrido</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>Situação</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

@@ -28,7 +28,7 @@ import {
 } from "@/lib/estoque/controle-estoque";
 import { hrefFichaInsumo } from "@/lib/estoque/ficha-insumo-rota";
 import { META_SINAL, ROTULO_ESTOQUE_OK, ROTULO_NUNCA_RECEBIDO } from "@/lib/estoque/situacao-insumo";
-import { formatDate, formatNumber } from "@/lib/formatters";
+import { formatDate, formatQuantidade } from "@/lib/formatters";
 import { FORMA_ETIQUETA } from "@/components/common/Etiqueta";
 import { cn } from "@/lib/utils";
 
@@ -238,10 +238,10 @@ function CartaoInsumo({
         </h3>
         <p className="mt-1 flex flex-wrap gap-x-4 text-xs text-muted-foreground">
           <span>
-            Em mãos: {formatNumber(insumo.emMaos)} {insumo.unidade}
+            Em mãos: {formatQuantidade(insumo.emMaos, insumo.unidade)}
           </span>
           <span>
-            Reservado: {formatNumber(insumo.reservado)} {insumo.unidade}
+            Reservado: {formatQuantidade(insumo.reservado, insumo.unidade)}
           </span>
         </p>
       </div>
@@ -249,11 +249,11 @@ function CartaoInsumo({
       <div className="flex flex-col justify-center">
         <div className="mb-1 flex items-center justify-between gap-2 text-xs">
           <span className="font-medium text-foreground">
-            Disponível: {formatNumber(insumo.disponivel)} {insumo.unidade}
+            Disponível: {formatQuantidade(insumo.disponivel, insumo.unidade)}
           </span>
           {insumo.minimo > 0 && (
             <span className="text-muted-foreground">
-              Mínimo: {formatNumber(insumo.minimo)} {insumo.unidade}
+              Mínimo: {formatQuantidade(insumo.minimo, insumo.unidade)}
             </span>
           )}
         </div>
@@ -272,7 +272,7 @@ function CartaoInsumo({
         </div>
         {insumo.sugerido > 0 && (
           <p className="mt-1.5 text-xs font-medium text-warning-strong">
-            Pedir cerca de {formatNumber(insumo.sugerido)} {insumo.unidade}
+            Pedir cerca de {formatQuantidade(insumo.sugerido, insumo.unidade)}
           </p>
         )}
         {insumo.validades.map((v, i) => (

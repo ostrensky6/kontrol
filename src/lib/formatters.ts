@@ -1,3 +1,5 @@
+import { unidadePara } from "@/lib/plural";
+
 export const APP_LOCALE = "pt-BR";
 export const APP_TIME_ZONE = "America/Sao_Paulo";
 export const APP_CURRENCY = "BRL";
@@ -41,6 +43,12 @@ export const dateTimeFormatter = new Intl.DateTimeFormat(APP_LOCALE, {
 
 export function formatNumber(value: number | null | undefined) {
   return numberFormatter.format(value ?? 0);
+}
+
+/** Quantidade com a unidade no número certo: "1 pacote de 200 Un", "6 pacotes de 200 Un", "1,5 mL". */
+export function formatQuantidade(value: number | string | null | undefined, unidade: string | null | undefined) {
+  const numero = Number(value ?? 0);
+  return `${formatNumber(numero)} ${unidadePara(numero, unidade)}`.trimEnd();
 }
 
 export function formatInteger(value: number | null | undefined) {
@@ -174,6 +182,22 @@ export function inicioDoDiaIso(dia: string): string | null {
   // a segunda passada acerta o dia em que o fuso muda de deslocamento
   const primeira = meiaNoiteUtc - deslocamentoDoFuso(meiaNoiteUtc);
   return new Date(meiaNoiteUtc - deslocamentoDoFuso(primeira)).toISOString();
+}
+
+/**
+ * Instante (ISO, em UTC) da data e hora digitadas num campo `datetime-local`
+ * (`aaaa-mm-ddThh:mm`), lidas no relógio do laboratório. `new Date(valor)` usa
+ * o fuso do servidor: publicado, o 08:00 digitado viraria 05:00 na tela.
+ */
+export function instanteDigitadoIso(valor: string): string | null {
+  const lido = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(valor);
+  const partes = lido ? partesDoDia(lido[1]) : null;
+  if (!lido || !partes) return null;
+  const [hora, minuto, segundo] = [Number(lido[2]), Number(lido[3]), Number(lido[4] ?? 0)];
+  if (hora > 23 || minuto > 59 || segundo > 59) return null;
+  const relogio = Date.UTC(partes[0], partes[1] - 1, partes[2], hora, minuto, segundo);
+  const primeira = relogio - deslocamentoDoFuso(relogio);
+  return new Date(relogio - deslocamentoDoFuso(primeira)).toISOString();
 }
 
 /** Instante em que o dia seguinte a `aaaa-mm-dd` começa: o limite de cima (exclusivo) do dia. */

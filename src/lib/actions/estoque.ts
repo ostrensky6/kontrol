@@ -496,7 +496,9 @@ export async function darBaixaLote(
       .select("id, modelo_quantidade, insumos!inner(ativo)")
       .eq("id", dados.lote_id)
       .single();
-    if (loteError || !lote) return { ok: false, message: "Lote não encontrado." };
+    const semLote = avisoDeLeitura("este lote", { error: loteError });
+    if (semLote) return { ok: false, message: semLote };
+    if (!lote) return { ok: false, message: "Lote não encontrado." };
     if (!relacaoAtiva((lote as { insumos?: unknown }).insumos)) {
       return { ok: false, message: MENSAGEM_INSUMO_INATIVO };
     }

@@ -59,7 +59,7 @@ test("catálogo de análises mostra a ação da linha inteira no notebook", asyn
     .evaluate((tabela) => tabela.parentElement!.scrollWidth - tabela.parentElement!.clientWidth);
   expect(rola).toBeLessThanOrEqual(1);
   // o nome da análise também abre a ficha
-  await page.getByRole("link", { name: "Eletroforese hemolinfa" }).click();
+  await page.getByRole("link", { name: "Eletroforese hemolinfa", exact: true }).click();
   await expect(page).toHaveURL(/\/analises\/Eletrof_vir_hem$/);
 });
 

@@ -20,19 +20,13 @@ import { MensagemAcao } from "@/components/common/MensagemAcao";
 import { SubmitButton } from "@/components/common/SubmitButton";
 import { DarBaixaDialog } from "@/components/estoque/DarBaixaDialog";
 import type { LoteBaixa } from "@/lib/estoque/baixa";
-import { nomeEmbalagemVariavel } from "@/lib/estoque/tipo-embalagem";
+import { ROTULO_STATUS_LOTE } from "@/lib/estoque/ficha-insumo";
+import { nomeEmbalagem } from "@/lib/estoque/tipo-embalagem";
 import { type FormState } from "@/lib/actions/cadastros";
 import { corrigirQuantidadeEmbalagens } from "@/lib/actions/estoque";
 import { cn } from "@/lib/utils";
 import { formatDate, formatNumber } from "@/lib/formatters";
 import { quantos } from "@/lib/plural";
-
-const ROTULO_STATUS_LOTE: Record<string, string> = {
-  quarentena: "Quarentena",
-  aceito: "Disponível",
-  em_uso: "Em uso",
-  bloqueado: "Bloqueado",
-};
 
 /** Seção "Lotes" da edição do insumo: saldo por lote, entrada de novo lote e saída. */
 export function LotesInsumoResumo({
@@ -113,7 +107,7 @@ export function LotesInsumoResumo({
                 validade {lote.validade ? formatDate(lote.validade) : "—"}
               </span>
               <span className="tabular-nums">
-                {formatNumber(lote.quantidadeAtual)} {lote.modeloQuantidade === "EMBALAGEM_FECHADA" ? (tipoEmbalagem ? nomeEmbalagemVariavel(tipoEmbalagem) : "emb.") : unidade ?? ""}
+                {formatNumber(lote.quantidadeAtual)} {lote.modeloQuantidade === "EMBALAGEM_FECHADA" ? nomeEmbalagem(tipoEmbalagem, lote.quantidadeAtual) : unidade ?? ""}
               </span>
               <Badge variant="muted">{ROTULO_STATUS_LOTE[lote.status] ?? lote.status}</Badge>
             </li>

@@ -71,6 +71,7 @@ export function ScannerRecebimentoCompra({
   const [erroRecebimento, setErroRecebimento] = useState<string | null>(null);
   const [cameraStatus, setCameraStatus] = useState<StatusCamera>("parada");
   const [cameraMessage, setCameraMessage] = useState<string | null>(null);
+  const cameraLigada = cameraStatus === "iniciando" || cameraStatus === "ativa";
   const saldoPendente = Math.max(0, item.quantidade - item.quantidadeRecebida);
   // Campos controlados: o React limpa campos não controlados ao fim de cada envio,
   // inclusive quando o banco recusa; a quantidade voltava ao total pendente e um
@@ -272,7 +273,7 @@ export function ScannerRecebimentoCompra({
             </span>
           </div>
 
-          <div className="mt-3 overflow-hidden rounded-md border border-border bg-card">
+          <div className={`mt-3 overflow-hidden rounded-md border border-border bg-card ${cameraLigada ? "" : "hidden"}`}>
             <video ref={videoRef} muted playsInline className="aspect-video w-full bg-card object-cover" />
           </div>
 
@@ -290,14 +291,16 @@ export function ScannerRecebimentoCompra({
               )}
               Usar câmera
             </button>
+            {cameraLigada && (
             <button
               type="button"
               onClick={() => pararCamera()}
-              disabled={cameraStatus === "parada" || recebimentoPending}
+              disabled={recebimentoPending}
               className="toque rounded-md px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted disabled:opacity-50"
             >
               Parar câmera
             </button>
+            )}
           </div>
 
           {/* região fixa: o leitor de tela anuncia o aviso da câmera quando ele aparece */}
@@ -336,7 +339,7 @@ export function ScannerRecebimentoCompra({
               className="inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50"
             >
               {scanPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Resolver
+              Procurar
             </button>
           </div>
 

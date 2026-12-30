@@ -1,5 +1,5 @@
 import { unidadeEmEmbalagens } from "@/lib/estoque/tipo-embalagem";
-import { formatNumber } from "@/lib/formatters";
+import { formatNumber, formatQuantidade } from "@/lib/formatters";
 
 export type DivergenciaInventario = {
   quantidadeSistema: number;
@@ -59,7 +59,7 @@ export function descreverDiferencaInventario(
   const falta = divergencia < 0;
   const quanto = Math.abs(divergencia);
   const verbo = falta ? (quanto === 1 ? "Falta" : "Faltam") : quanto === 1 ? "Sobra" : "Sobram";
-  const curta = `${verbo} ${formatNumber(quanto)}${unidade ? ` ${unidade}` : ""}`;
+  const curta = `${verbo} ${formatQuantidade(quanto, unidade)}`;
   return {
     curta,
     frase: `${curta}: o sistema tem ${qtdSistema}, foram encontrados ${qtdContada}.`,

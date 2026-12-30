@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { mensagemDoBanco } from "@/lib/erros";
 
 import type { FormState } from "@/lib/actions/cadastros";
 import { temPapel } from "@/lib/auth/roles";
@@ -53,7 +54,7 @@ export async function salvarMatrizPrivilegios(_prev: FormState, formData: FormDa
     if (linhas.length === 0) return { ok: true, message: "Nada mudou." };
 
     const { error } = await createAdminClient().from("permissoes_categorias").upsert(linhas);
-    if (error) return { ok: false, message: error.message };
+    if (error) return { ok: false, message: mensagemDoBanco(error) };
 
     revalidatePath("/governanca/privilegios");
     revalidatePath("/usuarios");

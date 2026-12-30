@@ -18,6 +18,8 @@ export type EtapaEditRowData = {
   tempo_bancada_h: number | null;
   tipo_limitacao: string | null;
   atividade_opcional: boolean | null;
+  /** materiais da análise que entram nesta etapa */
+  materiais?: number;
 };
 
 const iconButtonClass = "inline-flex h-7 w-7 items-center justify-center rounded-md border border-blue-300 bg-blue-600 text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-blue-700";
@@ -172,7 +174,7 @@ function EtapaRow({
                   </>
                 }
                 titulo="Remover etapa"
-                mensagem={`Remover a etapa "${etapa.nome_etapa ?? "etapa"} / ${etapa.nome_atividade ?? "atividade"}" desta análise?`}
+                mensagem={`Remover a etapa "${etapa.nome_etapa ?? "etapa"} / ${etapa.nome_atividade ?? "atividade"}" desta análise?${etapa.materiais ? ` ${etapa.materiais === 1 ? "O material dela continua" : `Os ${etapa.materiais} materiais dela continuam`} em Insumos, sem etapa: escolha outra para ${etapa.materiais === 1 ? "ele" : "eles"}, porque é o lote da etapa que divide o que é cobrado por execução.` : ""}`}
                 confirmLabel="Remover"
                 triggerClassName={dangerIconButtonClass}
               />

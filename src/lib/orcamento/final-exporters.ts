@@ -42,7 +42,7 @@ export async function exportOrcamentoFinalXlsx(dados: PropostaFinalExport) {
     ["Instituição", info.identidade.nomeLegal],
     ["Número", info.numero],
     ["Versão", info.versao],
-    ["Status", info.status],
+    ["Situação", info.status],
     ["Emitido em", info.emitidoEm ?? ""],
     ["Cliente", info.clienteNome ?? ""],
     ["CNPJ/CPF", info.clienteCnpj ?? ""],

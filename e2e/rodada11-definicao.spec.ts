@@ -101,7 +101,7 @@ test.describe("rodada 11: definição (computador)", () => {
       await expect(botao).toBeVisible();
       expect(await estilo(botao, "border-top-width")).toBe("1px");
     }
-    // em 1280 px ficam um sobre o outro, com a mesma largura
+    // só o ícone, com a dica: os dois têm a mesma largura
     const a = (await chegada.boundingBox())!;
     const b = (await baixa.boundingBox())!;
     expect(Math.abs(a.width - b.width)).toBeLessThan(2);

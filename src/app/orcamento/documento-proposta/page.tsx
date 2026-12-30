@@ -144,7 +144,7 @@ export default async function DocumentoPropostaPage({
             ))}
             {podeTextos && (
               <details className="rounded-md border border-dashed border-border px-3 py-2">
-                <summary className="cursor-pointer text-sm font-medium text-primary">Nova seção</summary>
+                <summary className="toque-texto cursor-pointer text-sm font-medium text-primary">Nova seção</summary>
                 <div className="mt-2">
                   <EditorSecaoPadrao empresa={empresaAtiva.codigo} action={salvarSecaoPadrao} podeEditar />
                 </div>

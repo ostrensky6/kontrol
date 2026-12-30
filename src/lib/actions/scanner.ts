@@ -377,7 +377,7 @@ async function detalhePlanejamento(tipo: EntidadeScanner, id: number) {
   const supabase = await createClientUntyped();
   const { data, error } = await supabase
     .from("lotes_estoque")
-    .select("id, codigo_lote, validade, validade_apos_abertura, quantidade_atual, status, insumo_id, insumos(especificacao, unidade)")
+    .select("id, codigo_lote, validade, validade_apos_abertura, quantidade_atual, status, insumo_id, modelo_quantidade, conteudo_embalagem_snapshot, unidade_fisica_snapshot, insumos(especificacao, unidade, tipo_embalagem)")
     .eq("id", id)
     .maybeSingle();
   garantirLeitura("este lote", { error });
@@ -386,8 +386,8 @@ async function detalhePlanejamento(tipo: EntidadeScanner, id: number) {
   if (!data?.id || !Number.isInteger(insumoId) || insumoId <= 0) return null;
 
   const insumoRaw = data.insumos as
-    | { especificacao: string | null; unidade: string | null }
-    | { especificacao: string | null; unidade: string | null }[]
+    | { especificacao: string | null; unidade: string | null; tipo_embalagem?: string | null }
+    | { especificacao: string | null; unidade: string | null; tipo_embalagem?: string | null }[]
     | null;
   const insumo = Array.isArray(insumoRaw) ? (insumoRaw[0] ?? null) : insumoRaw;
 
@@ -401,7 +401,7 @@ async function detalhePlanejamento(tipo: EntidadeScanner, id: number) {
     quantidadeAtual: Number(data.quantidade_atual ?? 0),
     status: String(data.status ?? ""),
     insumoDescricao: insumo?.especificacao ?? null,
-    unidade: insumo?.unidade ?? null,
+    unidade: unidadeDoLote(data, insumo?.unidade, insumo?.tipo_embalagem),
   };
 }
 

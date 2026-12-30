@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 // Code39 barcode como SVG puro (sem dependências). Suficiente para etiquetas
 // de lote escaneáveis em laboratório. Code39 é maiúsculo + dígitos + alguns
 // símbolos; caracteres não suportados são removidos.
@@ -53,7 +55,9 @@ export function Barcode39({
       viewBox={`0 0 ${width} ${height}`}
       width={width}
       height={height}
-      className={className}
+      // código comprido em tela estreita: as barras afinam juntas, sem sair do quadro
+      preserveAspectRatio="none"
+      className={cn("max-w-full", className)}
       role="img"
       aria-label={`Código de barras ${clean}`}
     >

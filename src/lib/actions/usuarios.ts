@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { mensagemDoBanco } from "@/lib/erros";
 import { avisoDeLeitura, garantirLeitura } from "@/lib/supabase/conferir-leitura";
 import { semLinhasAfetadas } from "@/lib/supabase/escrita";
 import { createClient, createClientUntyped } from "@/lib/supabase/server";
@@ -215,7 +216,7 @@ export async function editarUsuario(_prev: FormState, formData: FormData): Promi
       .eq("id", id)
       .select("id");
     // perfil recusado: o Auth fica como estava
-    if (error) return { ok: false, message: error.message };
+    if (error) return { ok: false, message: mensagemDoBanco(error) };
     if (semLinhasAfetadas(perfilGravado)) {
       return { ok: false, message: "Nada foi salvo: o usuário não existe mais ou seu perfil não pode alterá-lo." };
     }
@@ -263,7 +264,7 @@ export async function alterarSenhaUsuario(_prev: FormState, formData: FormData):
       .select("id")
       .eq("id", id)
       .maybeSingle();
-    if (perfilError) return { ok: false, message: perfilError.message };
+    if (perfilError) return { ok: false, message: mensagemDoBanco(perfilError) };
     if (!perfil) return { ok: false, message: "Usuário não encontrado." };
 
     const admin = createAdminClient();
@@ -310,7 +311,7 @@ export async function alterarSenhaUsuario(_prev: FormState, formData: FormData):
     if (updateError) {
       return {
         ok: false,
-        message: `A senha nova já vale; só a marcação na lista de usuários não foi gravada (${updateError.message}). Tente de novo.`,
+        message: `A senha nova já vale; só a marcação na lista de usuários não foi gravada (${mensagemDoBanco(updateError)}). Tente de novo.`,
       };
     }
 
@@ -367,7 +368,7 @@ export async function gerarNovaSenhaProvisoria(
     if (updateError) {
       return {
         ok: true,
-        message: `Nova senha provisória gerada e já vale para entrar. ${AVISO_SENHA_PROVISORIA} A marca "senha provisória" na lista de usuários não foi gravada (${updateError.message}).`,
+        message: `Nova senha provisória gerada e já vale para entrar. ${AVISO_SENHA_PROVISORIA} A marca "senha provisória" na lista de usuários não foi gravada (${mensagemDoBanco(updateError)}).`,
         senhaProvisoria,
       };
     }
@@ -396,7 +397,9 @@ export async function criarUsuarioPreAprovado(
       .eq("id", id)
       .single();
 
-    if (preError || !pre?.email) return { ok: false, message: "Pré-aprovação não encontrada." };
+    const semPre = avisoDeLeitura("esta pré-aprovação", { error: preError });
+    if (semPre) return { ok: false, message: semPre };
+    if (!pre?.email) return { ok: false, message: "Pré-aprovação não encontrada." };
 
     const email = String(pre.email).trim().toLowerCase();
     const nome = String(pre.nome ?? "").trim();
@@ -467,12 +470,14 @@ export async function editarPreAprovado(_prev: FormState, formData: FormData): P
       .select("id, papel")
       .eq("id", id)
       .maybeSingle();
-    if (leituraError || !atual) return { ok: false, message: "Pré-aprovação não encontrada." };
+    const semAtual = avisoDeLeitura("esta pré-aprovação", { error: leituraError });
+    if (semAtual) return { ok: false, message: semAtual };
+    if (!atual) return { ok: false, message: "Pré-aprovação não encontrada." };
 
     const mudancas: { nome: string; papel: string; permissoes?: Record<string, boolean> } = { nome, papel };
     if (atual.papel !== papel) mudancas.permissoes = {};
     const { data, error } = await supabase.from("usuarios_pre_aprovados").update(mudancas).eq("id", id).select("id");
-    if (error) return { ok: false, message: error.message };
+    if (error) return { ok: false, message: mensagemDoBanco(error) };
     if ((data?.length ?? 0) === 0) return { ok: false, message: "Pré-aprovação não encontrada." };
 
     revalidatePath("/usuarios");
@@ -551,14 +556,14 @@ export async function salvarAssinaturaUsuario(_prev: FormState, formData: FormDa
   const { error: uploadError } = await supabase.storage
     .from(BUCKET_ASSINATURAS)
     .upload(path, arquivo, { contentType: "image/png", upsert: true });
-  if (uploadError) return { ok: false, message: uploadError.message };
+  if (uploadError) return { ok: false, message: mensagemDoBanco(uploadError) };
 
   const { data: gravada, error } = await supabase
     .from("perfis")
     .update({ assinatura_path: path, assinatura_url: dataUrl })
     .eq("id", id)
     .select("id");
-  if (error) return { ok: false, message: error.message };
+  if (error) return { ok: false, message: mensagemDoBanco(error) };
   if (semLinhasAfetadas(gravada)) {
     return { ok: false, message: "A assinatura não foi ligada ao usuário: ele não existe mais ou seu perfil não pode alterá-lo." };
   }
@@ -586,7 +591,7 @@ export async function removerAssinaturaUsuario(_prev: FormState, formData: FormD
     .update({ assinatura_path: null, assinatura_url: null })
     .eq("id", id)
     .select("id");
-  if (error) return { ok: false, message: error.message };
+  if (error) return { ok: false, message: mensagemDoBanco(error) };
   if (semLinhasAfetadas(limpa)) {
     return { ok: false, message: "A assinatura não foi retirada do cadastro: o usuário não existe mais ou seu perfil não pode alterá-lo." };
   }
@@ -645,7 +650,7 @@ export async function alterarFuncaoUsuario(formData: FormData): Promise<FormStat
         .update({ papel, permissoes: {} })
         .eq("id", preAprovadoId)
         .select("nome");
-      if (error) return { ok: false, message: error.message };
+      if (error) return { ok: false, message: mensagemDoBanco(error) };
       if ((data?.length ?? 0) === 0) return { ok: false, message: "Pré-aprovação não encontrada." };
       revalidatePath("/usuarios");
       return { ok: true, message: `${data?.[0]?.nome ?? "Pré-aprovado"} agora é ${rotulo}.` };
@@ -664,7 +669,7 @@ export async function alterarFuncaoUsuario(formData: FormData): Promise<FormStat
       if (/administrador ativo|ultimo|último/i.test(error.message)) {
         return { ok: false, message: "É o último Administrador ativo: indique outro antes de trocar a função dele." };
       }
-      return { ok: false, message: error.message };
+      return { ok: false, message: mensagemDoBanco(error) };
     }
     if ((data?.length ?? 0) === 0) return { ok: false, message: "Usuário não encontrado." };
     revalidatePath("/usuarios");
@@ -773,7 +778,7 @@ export async function excluirPreAprovado(formData: FormData): Promise<FormState>
     if (!id) return { ok: false, message: "Pré-aprovação inválida." };
     const supabase = await createClient();
     const { data, error } = await supabase.from("usuarios_pre_aprovados").delete().eq("id", id).select("nome, email");
-    if (error) return { ok: false, message: error.message };
+    if (error) return { ok: false, message: mensagemDoBanco(error) };
     if ((data?.length ?? 0) === 0) return { ok: false, message: "Pré-aprovação não encontrada." };
     revalidatePath("/usuarios");
     return { ok: true, message: `Pré-aprovação de ${data?.[0]?.nome || data?.[0]?.email} retirada.` };

@@ -49,7 +49,7 @@ export function DemandaHistorico({
       </div>
     
       <TabelaSimples
-        colunas={["Registro", "Tipo", "Status", "Quando", "Valor/Itens"]}
+        colunas={["Registro", "Tipo", "Situação", "Quando", "Valor/Itens"]}
         vazio="Nenhum registro operacional vinculado."
         linhas={[
           [

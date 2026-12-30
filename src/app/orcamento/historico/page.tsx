@@ -602,7 +602,7 @@ function PainelComparado({ titulo, versao, snapshot }: { titulo: string; versao:
       <h3 className="text-sm font-semibold">{titulo}</h3>
       <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
         <Info label="Número" value={`${versao.numero} · v${versao.versao}`} />
-        <Info label="Status" value={rotuloStatusVersaoFinal(versao.status)} />
+        <Info label="Situação" value={rotuloStatusVersaoFinal(versao.status)} />
         <Info label="Criado em" value={formatDateTime(versao.criado_em)} />
         <Info label="Validade" value={formatDate(versao.valido_ate)} />
         <Info label="Itens laboratório" value={String(analises)} />

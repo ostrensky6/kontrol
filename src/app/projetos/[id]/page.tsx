@@ -562,7 +562,7 @@ export default async function ProjetoHubPage({
                         <TableHead className="min-w-36">Documento</TableHead>
                         <TableHead>Tipo</TableHead>
                         <TableHead>Data</TableHead>
-                        <TableHead>Status</TableHead>
+                        <TableHead>Situação</TableHead>
                         <TableHead className="text-right">Total</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -686,7 +686,7 @@ export default async function ProjetoHubPage({
                     <TableHead className="min-w-28">Compra</TableHead>
                     <TableHead className="min-w-36">Fornecedor</TableHead>
                     <TableHead>Data</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead>Situação</TableHead>
                     <TableHead className="text-right">Itens</TableHead>
                     <TableHead className="text-right">Estimado</TableHead>
                   </TableRow>

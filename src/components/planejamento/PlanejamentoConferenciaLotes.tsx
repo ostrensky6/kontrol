@@ -55,6 +55,7 @@ export function PlanejamentoConferenciaLotes({
   const [submitPending, startSubmitTransition] = useTransition();
   const [cameraStatus, setCameraStatus] = useState<StatusCamera>("parada");
   const [cameraMessage, setCameraMessage] = useState<string | null>(null);
+  const cameraLigada = cameraStatus === "iniciando" || cameraStatus === "ativa";
   const [codigoScanner, setCodigoScanner] = useState("");
   const [insumoId, setInsumoId] = useState(insumos[0]?.insumoId ? String(insumos[0].insumoId) : "");
   const [resultadoScanner, setResultadoScanner] = useState<ResultadoScannerPlanejamento | null>(null);
@@ -210,7 +211,7 @@ export function PlanejamentoConferenciaLotes({
         </div>
 
         <div className="rounded-lg border border-border p-3">
-          <div className="overflow-hidden rounded-md border border-border bg-card">
+          <div className={`overflow-hidden rounded-md border border-border bg-card ${cameraLigada ? "" : "hidden"}`}>
             <video ref={videoRef} muted playsInline className="aspect-video w-full bg-card object-cover" />
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -227,14 +228,16 @@ export function PlanejamentoConferenciaLotes({
               )}
               Usar câmera
             </button>
+            {cameraLigada && (
             <button
               type="button"
               onClick={() => pararCamera()}
-              disabled={cameraStatus === "parada" || submitPending}
+              disabled={submitPending}
               className="rounded-md px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted disabled:opacity-50"
             >
               Parar câmera
             </button>
+            )}
           </div>
 
           {/* regiões fixas: aviso da câmera e resultado da leitura são anunciados */}
@@ -265,7 +268,7 @@ export function PlanejamentoConferenciaLotes({
               className="inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50"
             >
               {scanPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Resolver
+              Procurar
             </button>
           </div>
 

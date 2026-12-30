@@ -38,6 +38,7 @@ import { HelpTip } from "@/components/common/HelpTip";
 import { DownloadButton } from "@/components/common/DownloadButton";
 import { MensagemAcao } from "@/components/common/MensagemAcao";
 import { type FormState } from "@/lib/actions/cadastros";
+import { rotuloSemFiltro } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import { type FuncoesIaDoInsumo, type Registro, fmt } from "@/components/cadastros/crud/apoio";
 import { RowActions } from "@/components/cadastros/crud/AcoesDaLinha";
@@ -414,13 +415,13 @@ export function CrudShell({
     <div>
       {/* Toolbar: busca + filtros + novo */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative">
+        <div className="relative w-full sm:w-auto">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
             placeholder="Buscar…"
-            className="w-56 pl-8"
+            className="w-full pl-8 sm:w-56"
           />
         </div>
 
@@ -432,10 +433,10 @@ export function CrudShell({
               key={filtro.fieldId}
               value={val}
               onChange={(e) => col?.setFilterValue(e.target.value || undefined)}
-              className="h-8 w-auto max-w-56 px-2 py-1.5 text-xs"
+              className="h-9 w-[calc(50%-0.25rem)] px-2 py-1.5 text-xs sm:h-8 sm:w-auto sm:max-w-56"
               aria-label={`Filtrar por ${filtro.label}`}
             >
-              <option value="">{filtro.label}: todos</option>
+              <option value="">{rotuloSemFiltro(filtro.label)}</option>
               {filtro.opcoes.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}

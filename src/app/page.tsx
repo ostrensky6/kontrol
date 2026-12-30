@@ -4,7 +4,7 @@ import { ExecutiveCharts } from "@/components/dashboard/ExecutiveCharts";
 import { AguardandoVoce } from "@/components/dashboard/AguardandoVoce";
 import { TabelaAtencaoHoje } from "@/components/dashboard/TabelaAtencaoHoje";
 import { carregarPendencias } from "@/lib/pendencias/carregar";
-import { formatCompactCurrency, formatNumber } from "@/lib/formatters";
+import { formatCompactCurrency, formatNumber, formatQuantidade } from "@/lib/formatters";
 import { minhasPermissoes, temNaLista } from "@/lib/auth/permissao-efetiva";
 import type { PermissaoUsuario } from "@/lib/auth/permissions";
 import { papelAtual } from "@/lib/auth/roles";
@@ -189,7 +189,7 @@ export default async function Home() {
     .map((p) => ({
       insumoId: p.insumo_id,
       titulo: p.especificacao ?? `Insumo #${p.insumo_id}`,
-      meta: `disp. ${formatNumber(p.disponivel)} · já pedido ${formatNumber(p.qtd_pedida_aberta)} · sugerido ${formatNumber(p.qtd_sugerida_compra)} ${p.unidade_saldo ?? p.unidade ?? ""}`.trim(),
+      meta: `disp. ${formatNumber(p.disponivel)} · já pedido ${formatNumber(p.qtd_pedida_aberta)} · sugerido ${formatQuantidade(p.qtd_sugerida_compra, p.unidade_saldo ?? p.unidade)}`.trim(),
       peso: (p.categoria_compra === "critico" ? 1e9 : 0) + Number(p.qtd_sugerida_compra ?? 0),
     }))
     .sort((a, b) => b.peso - a.peso);

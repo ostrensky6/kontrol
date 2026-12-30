@@ -297,7 +297,9 @@ export async function salvarItemOrcamento(_estado: EstadoAcao, formData: FormDat
     .select("status, status_operacional, fonte_custo_insumos")
     .eq("id", id)
     .single();
-  if (orcamentoError || !orcamento) return falha("Orçamento não encontrado.");
+  const semOrcamento = avisoDeLeitura("este orçamento", { error: orcamentoError });
+  if (semOrcamento) return falha(semOrcamento);
+  if (!orcamento) return falha("Orçamento não encontrado.");
   const bloqueio = moduloBloqueadoParaEdicao({ status: orcamento.status, statusOperacional: orcamento.status_operacional });
   if (bloqueio.bloqueado) {
     return falha("Análises e quantidades deste orçamento estão travadas (revisado, enviado, aprovado ou cancelado).");

@@ -64,7 +64,7 @@ const columns: ColumnDef<UsuarioRow, unknown>[] = [
   },
   {
     id: "status",
-    header: "Status",
+    header: "Situação",
     cell: ({ row }) => {
       const r = row.original;
       if (!r.temAcesso) return <Badge variant="secondary">Pré-aprovado</Badge>;

@@ -84,13 +84,12 @@ const DEFAULTS: Record<ParamKey, number> = {
 const PARAMETROS_LAB: Array<{
   chave: PercentParamKey;
   label: string;
-  origem: string;
 }> = [
-  { chave: "margem_lucro", label: "Margem/lucro", origem: "global" },
-  { chave: "impostos", label: "Impostos", origem: "global" },
-  { chave: "taxas", label: "Taxas", origem: "global" },
-  { chave: "fundo_reserva", label: "Reserva", origem: "global" },
-  { chave: "fundo_investimento", label: "Investimentos", origem: "global" },
+  { chave: "margem_lucro", label: "Margem/lucro" },
+  { chave: "impostos", label: "Impostos" },
+  { chave: "taxas", label: "Taxas" },
+  { chave: "fundo_reserva", label: "Reserva" },
+  { chave: "fundo_investimento", label: "Investimentos" },
 ];
 
 export default async function ParametrosEconomicosPage() {
@@ -291,7 +290,6 @@ export default async function ParametrosEconomicosPage() {
             linhas={parametrosLab.map((parametro) => [
               parametro.label,
               pct(parametro.valor),
-              parametro.origem,
               parametro.versao,
               brl(parametro.impacto),
             ])}
@@ -588,7 +586,7 @@ function TabelaParametros({
 }: {
   titulo: string;
   subtitulo: string;
-  /** [campo, valor com unidade, origem, versão, impacto] */
+  /** [campo, valor com unidade, versão, impacto] */
   linhas: string[][];
 }) {
   if (linhas.length === 0) {
@@ -602,19 +600,17 @@ function TabelaParametros({
           <TableRow className="hover:bg-transparent">
             <TableHead>Campo</TableHead>
             <TableHead className="text-right">Valor</TableHead>
-            <TableHead>Origem</TableHead>
             <TableHead>Versão</TableHead>
             <TableHead className="text-right">Impacto</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {linhas.map((linha) => (
-            <TableRow key={`${linha[0]}-${linha[2]}`}>
+            <TableRow key={linha[0]}>
               <TableCell className="font-medium">{linha[0]}</TableCell>
               <TableCell className="whitespace-nowrap text-right tabular-nums text-muted-foreground">{linha[1]}</TableCell>
-              <TableCell className="text-muted-foreground">{linha[2]}</TableCell>
-              <TableCell className="whitespace-nowrap text-muted-foreground">{linha[3]}</TableCell>
-              <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{linha[4]}</TableCell>
+              <TableCell className="whitespace-nowrap text-muted-foreground">{linha[2]}</TableCell>
+              <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{linha[3]}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -628,7 +624,7 @@ function versaoMaisRecente(
   escopo: "laboratorio_global" | "projeto",
 ) {
   const versao = (versoes ?? []).find((item) => item.escopo === escopo);
-  return versao ? `v${versao.versao}` : "sem versão";
+  return versao ? `v${versao.versao}` : "sem registro";
 }
 
 function somarParametrosProjeto(

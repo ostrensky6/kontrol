@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, formatPeriodo } from "./formatters";
+import { formatDate, formatPeriodo, instanteDigitadoIso } from "./formatters";
 
 describe("formatDate", () => {
   it("mostra datas de calendário sem voltar um dia no fuso de São Paulo", () => {
@@ -34,5 +34,19 @@ describe("formatPeriodo", () => {
     expect(formatPeriodo(null, "2026-06-30")).toBe("30/06/2026");
     expect(formatPeriodo(null, null)).toBe("—");
     expect(formatPeriodo("2026-06-22", "2026-06-22")).toBe("22/06/2026");
+  });
+});
+
+describe("instanteDigitadoIso", () => {
+  it("lê a data e hora no relógio de Brasília, qualquer que seja o fuso do servidor", () => {
+    expect(instanteDigitadoIso("2026-12-30T08:00")).toBe("2026-12-30T11:00:00.000Z");
+    // 22h em Brasília já é o dia seguinte em UTC
+    expect(instanteDigitadoIso("2026-12-30T22:15")).toBe("2026-12-31T01:15:00.000Z");
+  });
+
+  it("recusa data que não existe e texto fora do formato", () => {
+    expect(instanteDigitadoIso("2026-02-31T08:00")).toBeNull();
+    expect(instanteDigitadoIso("2026-12-30T25:00")).toBeNull();
+    expect(instanteDigitadoIso("30/12/2026 08:00")).toBeNull();
   });
 });

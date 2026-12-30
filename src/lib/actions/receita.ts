@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { comRetorno } from "@/lib/acoes/com-retorno";
-import { falha, mensagemDoBanco, type EstadoAcao } from "@/lib/erros";
+import { falha, mensagemDoBanco, sucesso, type EstadoAcao } from "@/lib/erros";
+import { garantirLeitura } from "@/lib/supabase/conferir-leitura";
+import { quantos } from "@/lib/plural";
 import { createClient } from "@/lib/supabase/server";
 import { semLinhasAfetadas } from "@/lib/supabase/escrita";
 
@@ -58,11 +60,11 @@ export type AnaliseFormState = {
 
 const CODIGO_ANALISE = /^[A-Za-z0-9_.-]{2,60}$/;
 
-function mensagemRpcAnalise(message: string) {
-  if (/duplicar_analise|excluir_analise_sem_historico/.test(message) && /function|schema cache/i.test(message)) {
-    return "Função ainda não disponível no banco (migration 0114 pendente).";
+function mensagemRpcAnalise(error: { message: string; code?: string }) {
+  if (/duplicar_analise|excluir_analise_sem_historico/.test(error.message) && /function|schema cache/i.test(error.message)) {
+    return "Função ainda não disponível no banco. Atualize a página e tente de novo.";
   }
-  return message;
+  return mensagemDoBanco(error);
 }
 
 /** Nova análise: em branco ou copiando etapas, materiais e equipamentos de outra. */
@@ -89,7 +91,7 @@ export async function criarAnaliseAcao(
       p_novo: codigo,
       p_nome: nome,
     } as never);
-    if (error) return { ok: false, message: mensagemRpcAnalise(error.message) };
+    if (error) return { ok: false, message: mensagemRpcAnalise(error) };
     if (descricao) {
       const { data: descrita, error: descricaoError } = await supabase
         .from("analises")
@@ -112,7 +114,7 @@ export async function criarAnaliseAcao(
             ? `Já existe uma análise com o código ${codigo}.`
             : error.code === "42501" || /row-level security/i.test(error.message)
               ? SEM_PERMISSAO_ANALISES
-              : error.message,
+              : mensagemDoBanco(error),
       };
     }
   }
@@ -132,7 +134,7 @@ export async function excluirAnaliseAcao(
   const { error } = await supabase.rpc("excluir_analise_sem_historico" as never, {
     p_codigo: codigo,
   } as never);
-  if (error) return { ok: false, message: mensagemRpcAnalise(error.message) };
+  if (error) return { ok: false, message: mensagemRpcAnalise(error) };
   revalidatePath("/analises");
   revalidatePath("/custeio");
   return { ok: true, message: "Análise excluída.", codigo };
@@ -161,7 +163,7 @@ export async function definirSituacaoAnalise(
     .update(alteracao)
     .eq("codigo", codigo)
     .select("codigo");
-  if (error) return { ok: false, message: error.message };
+  if (error) return { ok: false, message: mensagemDoBanco(error) };
   if (!data?.length) return { ok: false, message: SEM_PERMISSAO_ANALISES };
   revalidarReceita(codigo);
   return { ok: true, message: "Situação atualizada.", codigo };
@@ -229,18 +231,30 @@ export async function adicionarEtapa(formData: FormData): Promise<EstadoAcao> {
   }, "Etapa adicionada.");
 }
 
+/**
+ * O material se liga à etapa pelo nome (etapa e atividade), e é o lote da etapa
+ * que divide o insumo cobrado por execução. Por isso, mudar o nome da etapa leva
+ * os materiais dela junto; sem isso o custo passaria a contar pela etapa mais
+ * lenta da análise, sem aviso.
+ */
 export async function atualizarEtapa(formData: FormData): Promise<EstadoAcao> {
   return comRetorno(async () => {
     const codigo = txtReq(formData, "codigo_analise");
     const id = Number(formData.get("id"));
     if (!id) return falha("Etapa não informada.");
     const supabase = await createClient();
+    const lidas = await supabase.from("etapas").select("id, nome_etapa, nome_atividade").eq("codigo_analise", codigo);
+    garantirLeitura("as etapas desta análise", lidas);
+    const antes = (lidas.data ?? []).find((etapa) => Number(etapa.id) === id);
+    const novoNome = {
+      nome_etapa: txtReq(formData, "nome_etapa") || "Etapa",
+      nome_atividade: txtReq(formData, "nome_atividade") || "Atividade",
+    };
     garantirEscrita(
       await supabase
       .from("etapas")
       .update({
-        nome_etapa: txtReq(formData, "nome_etapa") || "Etapa",
-        nome_atividade: txtReq(formData, "nome_atividade") || "Atividade",
+        ...novoNome,
         execucoes_por_dia: numOrNull(formData, "execucoes_por_dia"),
         amostras_por_execucao: numOrNull(formData, "amostras_por_execucao"),
         tempo_maquina_h: numOrNull(formData, "tempo_maquina_h"),
@@ -251,6 +265,37 @@ export async function atualizarEtapa(formData: FormData): Promise<EstadoAcao> {
       .eq("id", id)
       .select("id"),
     );
+    const mesmaEtapa = (etapa: { nome_etapa: string | null; nome_atividade: string | null }) =>
+      etapa.nome_etapa === antes?.nome_etapa && etapa.nome_atividade === antes?.nome_atividade;
+    const mudouDeNome = antes != null && !mesmaEtapa(novoNome);
+    // outra linha com o nome antigo continua sendo a etapa dos materiais
+    const nomeAindaExiste = (lidas.data ?? []).some((etapa) => Number(etapa.id) !== id && mesmaEtapa(etapa));
+    if (mudouDeNome && !nomeAindaExiste) {
+      const { data: levados, error } = await supabase
+        .from("insumo_analise")
+        .update(novoNome)
+        .eq("codigo_analise", codigo)
+        .eq("nome_etapa", antes.nome_etapa ?? "")
+        .eq("nome_atividade", antes.nome_atividade ?? "")
+        .select("id");
+      if (error) {
+        const desfeita = await supabase
+          .from("etapas")
+          .update({ nome_etapa: antes.nome_etapa, nome_atividade: antes.nome_atividade })
+          .eq("id", id)
+          .select("id");
+        revalidarReceita(codigo);
+        return falha(
+          desfeita.data?.length
+            ? "O nome da etapa não mudou: os materiais dela não puderam acompanhar. Tente de novo."
+            : "O nome da etapa mudou, mas os materiais dela não acompanharam. Em Insumos, edite cada um e escolha a etapa.",
+        );
+      }
+      revalidarReceita(codigo);
+      if (levados?.length) {
+        return sucesso(`Etapa salva. ${levados.length === 1 ? "1 material acompanhou" : `${quantos(levados.length, "material", "materiais")} acompanharam`} o novo nome.`);
+      }
+    }
     revalidarReceita(codigo);
   }, "Etapa salva.");
 }
@@ -357,11 +402,14 @@ export async function atualizarMaterial(formData: FormData): Promise<EstadoAcao>
     const quantidade_por_amostra = numOrNull(formData, "quantidade_por_amostra");
     validarVinculoMaterial(quantidade_por_amostra, insumo_id);
     const grupo_escolha = txt(formData, "grupo_escolha");
+    const nome_etapa = txt(formData, "nome_etapa");
+    const nome_atividade = txt(formData, "nome_atividade");
     const supabase = await createClient();
     garantirEscrita(
       await supabase
       .from("insumo_analise")
       .update({
+        ...(nome_etapa && nome_atividade ? { nome_etapa, nome_atividade } : {}),
         especificacao_insumo: txt(formData, "especificacao_insumo"),
         insumo_id,
         quantidade_por_amostra,
