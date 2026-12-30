@@ -8,7 +8,7 @@ import { proximaIdentificacaoGrupo } from "@/lib/orcamento/grupos-amostras";
 import { TOM_ENTRADA } from "@/lib/orcamento/tom-valor";
 import { formatCurrency } from "@/lib/formatters";
 import { textoPendenciaInsumo } from "@/lib/orcamento/insumos-sem-custo";
-import type { ReagenteEstimativa } from "@/lib/orcamento/reagentes-estimativa";
+import { consumoEstimado, type ReagenteEstimativa } from "@/lib/orcamento/reagentes-estimativa";
 import { ChevronRight, Pencil, Trash2 } from "lucide-react";
 import { EscolhaModalidade, EscolhaPrioridade } from "@/components/orcamento/EscolhaModalidade";
 import { NumeroPasso } from "@/components/common/NumeroPasso";
@@ -25,6 +25,7 @@ import { OPCOES_INSTITUICAO, opcaoInstituicao } from "@/lib/orcamento/identidade
 import { contemBuscaEm } from "@/lib/busca";
 import { formularioSemPerda } from "@/lib/formulario-sem-perda";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { quantos } from "@/lib/plural";
 
 type Option = { id: number; nome: string };
 type Demanda = {
@@ -199,11 +200,10 @@ export function DemandaForm({
       lotePadrao,
       lotes,
       prazoDias: capacidadeDia > 0 ? Math.max(1, Math.ceil(quantidade / capacidadeDia)) : null,
-      reagentes: (analise?.reagentes ?? []).map((reagente) => ({
-        ...reagente,
-        consumo: reagente.quantidade_por_amostra * (reagente.modo_cobranca === "por_execucao" ? lotes : quantidade),
-        custo: Number(reagente.custo_unitario ?? 0) * reagente.quantidade_por_amostra * (reagente.modo_cobranca === "por_execucao" ? lotes : quantidade),
-      })),
+      reagentes: (analise?.reagentes ?? []).map((reagente) => {
+        const consumo = consumoEstimado(reagente, quantidade);
+        return { ...reagente, consumo, custo: Number(reagente.custo_unitario ?? 0) * consumo };
+      }),
     };
   });
   const custoDiretoLaboratorio = previsoesOperacionais.reduce(
@@ -216,9 +216,9 @@ export function DemandaForm({
     .map((codigo) => ({
       codigo,
       semVinculo: [...new Set((porCodigo.get(codigo)?.reagentes ?? []).filter((r) => r.sem_vinculo).map((r) => r.especificacao))],
-      semPreco: [],
+      semPreco: [...new Set((porCodigo.get(codigo)?.reagentes ?? []).filter((r) => !r.sem_vinculo && !(Number(r.custo_unitario) > 0)).map((r) => r.especificacao))],
     }))
-    .filter((pendencia) => pendencia.semVinculo.length > 0);
+    .filter((pendencia) => pendencia.semVinculo.length > 0 || pendencia.semPreco.length > 0);
   const erroDescricao = Boolean(state.errors?.descricao);
 
   return (
@@ -440,7 +440,7 @@ export function DemandaForm({
                 <div className="col-span-6 flex items-center gap-2 sm:ml-auto sm:h-8">
                   <span className="text-xs text-muted-foreground">
                     {selecionadasDoGrupo.length > 0
-                      ? `${selecionadasDoGrupo.length} análise(s) no grupo`
+                      ? `${quantos(selecionadasDoGrupo.length, "análise")} no grupo`
                       : "Nenhuma análise"}
                   </span>
                   <button
@@ -521,7 +521,7 @@ export function DemandaForm({
                   <div className="mt-2 rounded-md border border-brand-200 bg-brand-50/40 p-2 dark:border-brand-900 dark:bg-brand-950/20">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <input value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Buscar por código, nome ou método" aria-label="Buscar análises" className={`${campo} mt-0 sm:max-w-md`} />
-                      <p className="text-xs text-muted-foreground">{analises.length} análise(s) oficial(is) disponível(is).</p>
+                      <p className="text-xs text-muted-foreground">{quantos(analises.length, "análise oficial disponível", "análises oficiais disponíveis")}.</p>
                       {totalEncontradas > filtradas.length && (
                         <p role="status" className="text-xs text-muted-foreground">
                           Mostrando {filtradas.length} de {totalEncontradas}. Refine a busca para ver as demais.
@@ -543,7 +543,7 @@ export function DemandaForm({
                             <span className="min-w-0">
                               <span className="font-medium">{analise.codigo} · {analise.nome_simplificado ?? analise.nome ?? "Sem nome"}</span>
                               <span className="block text-xs text-muted-foreground">
-                                Método: {analise.metodo ?? "não informado"} · Lote: {analise.lote_padrao ?? "a calcular"} amostra(s) · Custeio: {analise.custeio_disponivel ? "disponível" : "pendente"}{pendenteInsumo ? " · insumo sem cadastro" : ""}
+                                Método: {analise.metodo ?? "não informado"} · Lote: {analise.lote_padrao ? quantos(analise.lote_padrao, "amostra") : "a calcular"} · Custeio: {analise.custeio_disponivel ? "disponível" : "pendente"}{pendenteInsumo ? " · insumo sem cadastro" : ""}
                               </span>
                             </span>
                           </label>
@@ -580,9 +580,9 @@ export function DemandaForm({
           </div>
           {/* Resumo numa linha; aviso e pendências só quando existem (28/09). */}
           <dl className="mt-1.5 flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-md border border-border bg-muted/40 px-3 py-1.5">
-            <ResumoLaboratorio titulo="Análises" valor={`${selecionadas.length}`} detalhe={`${totalAmostras} amostra(s)`} />
+            <ResumoLaboratorio titulo="Análises" valor={`${selecionadas.length}`} detalhe={quantos(totalAmostras, "amostra")} />
             <ResumoLaboratorio titulo="Custo direto estimado" valor={formatCurrency(custoDiretoLaboratorio)} detalhe="insumos/reagentes" />
-            <ResumoLaboratorio titulo="Prazo técnico" valor={prazoMaximoLaboratorio > 0 ? `${prazoMaximoLaboratorio} dia(s)` : "a calcular"} />
+            <ResumoLaboratorio titulo="Prazo técnico" valor={prazoMaximoLaboratorio > 0 ? quantos(prazoMaximoLaboratorio, "dia") : "a calcular"} />
             <ResumoLaboratorio titulo="Custeio pendente" valor={`${pendentesCusteio}`} />
           </dl>
           {selecionadas.length > 0 && (
@@ -615,8 +615,8 @@ export function DemandaForm({
                       <TableCell className="font-mono text-xs text-muted-foreground">{item.codigo}</TableCell>
                       <TableCell>{analise?.nome_simplificado ?? analise?.nome ?? "Sem nome"}</TableCell>
                       <TableCell className="font-semibold tabular-nums">{item.quantidade}</TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">{previsao?.prazoDias ? `${previsao.prazoDias} dia(s)` : "a calcular"}</TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">{previsao ? `${previsao.lotes} lote(s) de ${previsao.lotePadrao}` : "a calcular"}</TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">{previsao?.prazoDias ? quantos(previsao.prazoDias, "dia") : "a calcular"}</TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">{previsao ? `${quantos(previsao.lotes, "lote")} de ${previsao.lotePadrao}` : "a calcular"}</TableCell>
                       <TableCell className={analise?.custeio_disponivel ? "text-brand-700 dark:text-brand-300" : "text-warning-strong"}>
                         {analise?.custeio_disponivel ? "Disponível" : "Pendente"}
                       </TableCell>
@@ -653,7 +653,7 @@ export function DemandaForm({
                   <div key={previsao.key} className="rounded-md border border-border bg-card px-2.5 py-1.5 text-xs">
                     <div className="flex flex-wrap justify-between gap-2">
                       <span className="font-semibold">{grupos.find((grupo) => grupo.key === previsao.grupoKey)?.identificacao ?? "Grupo"} · {previsao.codigo}</span>
-                      <span className="text-muted-foreground">{previsao.quantidade} amostra(s) · {previsao.lotes} lote(s) de {previsao.lotePadrao}</span>
+                      <span className="text-muted-foreground">{quantos(previsao.quantidade, "amostra")} · {quantos(previsao.lotes, "lote")} de {previsao.lotePadrao}</span>
                     </div>
                     <ul className="mt-1 space-y-0.5 text-muted-foreground">
                       {previsao.reagentes.length > 0 ? previsao.reagentes.slice(0, 4).map((reagente, index) => (
@@ -661,6 +661,9 @@ export function DemandaForm({
                           {reagente.especificacao}: {formatNumber(reagente.consumo)} {reagente.unidade} · {formatCurrency(reagente.custo)} <span className="text-muted-foreground/80">({reagente.modo_cobranca === "por_execucao" ? "por execução" : "por amostra"})</span>
                         </li>
                       )) : <li>Sem reagentes configurados na receita técnica oficial.</li>}
+                      {previsao.reagentes.length > 4 && (
+                        <li>e mais {previsao.reagentes.length - 4}, já somados no custo</li>
+                      )}
                     </ul>
                   </div>
                 ))}
@@ -708,7 +711,7 @@ export function DemandaForm({
           <DialogHeader>
             <DialogTitle>Remover {grupos.find((g) => g.key === grupoParaRemover)?.identificacao ?? "grupo"}?</DialogTitle>
             <DialogDescription>
-              As {selecionadas.filter((item) => item.grupoKey === grupoParaRemover).length} análise(s) deste grupo também saem do orçamento. A remoção só é gravada ao salvar.
+              As {quantos(selecionadas.filter((item) => item.grupoKey === grupoParaRemover).length, "análise")} deste grupo também saem do orçamento. A remoção só é gravada ao salvar.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

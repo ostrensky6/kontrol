@@ -46,7 +46,7 @@ import { AdicionarItemProjeto, type ItemCatalogo } from "./AdicionarItemProjeto"
 import { EditarCustoDialog } from "./EditarCustoDialog";
 import { SalvarModeloDialog, UsarModeloDialog, type ModeloResumo } from "./ModelosProjetoDialogs";
 import { ReabrirRevisaoDialog } from "./ReabrirRevisaoDialog";
-import { FormAcao } from "./FormAcao";
+import { FormAcao } from "@/components/common/FormAcao";
 import { GradeMesesPessoal } from "./GradeMesesPessoal";
 import {
   frasesPreviaCatalogo,

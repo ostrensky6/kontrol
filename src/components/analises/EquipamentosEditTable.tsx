@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { ConfirmActionButton } from "@/components/common/ConfirmActionButton";
+import { FormAcao } from "@/components/common/FormAcao";
 import {
   adicionarEquipamento,
   atualizarEquipamentoAnalise,
@@ -64,7 +65,12 @@ export function EquipamentosEditTable({
   return (
     <>
       {equipamentos.map((equipamento) => (
-        <form key={equipamento.id} id={formId(equipamento.id)} action={atualizarEquipamentoAnalise} />
+        <FormAcao
+          key={equipamento.id}
+          id={formId(equipamento.id)}
+          action={atualizarEquipamentoAnalise}
+          aoConcluir={() => setEditingId(null)}
+        />
       ))}
       {equipamentos.length > 0 ? (
         <div className="mt-2 overflow-x-auto">
@@ -84,11 +90,13 @@ export function EquipamentosEditTable({
             <TableBody>
               {equipamentos.map((equipamento) => (
                 <EquipamentoRow
-                  key={equipamento.id}
+                  // sair da edição sem salvar volta aos valores gravados
+                  key={`${equipamento.id}-${editingId === equipamento.id}`}
                   codigo={codigo}
                   equipamento={equipamento}
                   editing={editingId === equipamento.id}
                   onEdit={() => setEditingId(equipamento.id)}
+                  onCancel={() => setEditingId(null)}
                   podeEditar={podeEditar}
                 />
               ))}
@@ -108,12 +116,14 @@ function EquipamentoRow({
   equipamento,
   editing,
   onEdit,
+  onCancel,
   podeEditar,
 }: {
   codigo: string;
   equipamento: EquipamentoEditRowData;
   editing: boolean;
   onEdit: () => void;
+  onCancel: () => void;
   podeEditar: boolean;
 }) {
   const id = formId(equipamento.id);
@@ -121,7 +131,8 @@ function EquipamentoRow({
     equipamento.manutencao_anual_fixa != null
       ? formatCurrency(equipamento.manutencao_anual_fixa)
       : equipamento.percentual_manutencao_anual != null
-        ? `${fmt(equipamento.percentual_manutencao_anual)}%`
+        ? // o cadastro guarda a fração (0,1), e a pessoa lê a porcentagem (10%)
+          `${fmt(equipamento.percentual_manutencao_anual * 100)}% ao ano`
         : "-";
 
   return (
@@ -165,6 +176,9 @@ function EquipamentoRow({
               <button form={id} className={iconButtonClass} title="Salvar peso" aria-label="Salvar peso">
                 <Save className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
+              <button type="button" className={editButtonClass} onClick={onCancel} title="Cancelar edição" aria-label="Cancelar edição">
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
               <ConfirmActionButton
                 action={removerEquipamento}
                 fields={{ codigo_analise: codigo, id: equipamento.id }}
@@ -192,7 +206,7 @@ function AdicionarEquipamentoForm({ codigo, opcoes }: { codigo: string; opcoes: 
   return (
     <div className="mt-6 border-t border-border pt-5">
       <h3 className="text-sm font-semibold">Adicionar equipamento</h3>
-      <form action={adicionarEquipamento} className={`mt-4 border-dashed ${editablePanelClass}`}>
+      <FormAcao action={adicionarEquipamento} className={`mt-4 border-dashed ${editablePanelClass}`}>
         <input type="hidden" name="codigo_analise" value={codigo} />
         <div className="grid items-end gap-1.5 sm:grid-cols-[minmax(220px,1fr)_96px_36px]">
           <label className="block">
@@ -214,7 +228,7 @@ function AdicionarEquipamentoForm({ codigo, opcoes }: { codigo: string; opcoes: 
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
-      </form>
+      </FormAcao>
     </div>
   );
 }

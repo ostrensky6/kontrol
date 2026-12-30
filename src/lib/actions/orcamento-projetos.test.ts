@@ -297,6 +297,21 @@ describe("actions de orcamento de projetos", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/orcamento/modelos");
   });
 
+  it("reativa modelo arquivado tirando a marca do nome e da descrição", async () => {
+    const { reativarTemplate } = await import("./orcamento-projetos");
+    const formData = new FormData();
+    formData.set("template_id", "12");
+    single.mockResolvedValue({
+      data: { nome: "[ARQUIVADO] Monitoramento padrão", descricao: "Base recorrente\nArquivado em 2026-12-01." },
+      error: null,
+    });
+
+    await expect(reativarTemplate(formData)).resolves.toMatchObject({ ok: true });
+
+    expect(exigirPapelOrcamento).toHaveBeenCalledWith("gerir_modelos");
+    expect(update).toHaveBeenCalledWith({ nome: "Monitoramento padrão", descricao: "Base recorrente" });
+  });
+
   it("atualiza custo do projeto restrito à linha do próprio orçamento", async () => {
     const { atualizarCustoProjeto } = await import("./orcamento-projetos");
     const formData = new FormData();
@@ -338,7 +353,7 @@ describe("actions de orcamento de projetos", () => {
 
     formData.set("quantidade", "1");
     single.mockResolvedValue({ data: { status: "enviado", demanda_id: 5 }, error: null });
-    await expect(atualizarCustoProjeto(formData)).resolves.toMatchObject({ ok: false, message: expect.stringContaining('status "enviado"') });
+    await expect(atualizarCustoProjeto(formData)).resolves.toMatchObject({ ok: false, message: expect.stringContaining("situação “Enviado”") });
     expect(update).not.toHaveBeenCalled();
   });
 
@@ -489,7 +504,7 @@ describe("actions de orcamento de projetos", () => {
     formData.set("custo_unitario", "3000");
     formData.set("rubrica", "MP");
 
-    await expect(atualizarCustoProjeto(formData)).resolves.toBeUndefined();
+    await expect(atualizarCustoProjeto(formData)).resolves.toMatchObject({ ok: true });
     expect(update).toHaveBeenCalledWith(expect.objectContaining({
       rubrica: "MP",
       categoria: "equipamentos",
@@ -527,7 +542,7 @@ describe("actions de orcamento de projetos", () => {
     formData.set("quantidade", "2");
     formData.set("custo_unitario", "55");
 
-    await expect(adicionarItemProjeto(formData)).resolves.toBeUndefined();
+    await expect(adicionarItemProjeto(formData)).resolves.toMatchObject({ ok: true });
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({
       catalogo_item_id: "MC-6",
       custo_unitario: 55,
@@ -547,7 +562,7 @@ describe("actions de orcamento de projetos", () => {
     formData.set("quantidade", "1");
     formData.set("custo_unitario", "300");
 
-    await expect(adicionarItemProjeto(formData)).resolves.toBeUndefined();
+    await expect(adicionarItemProjeto(formData)).resolves.toMatchObject({ ok: true });
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ descricao: "Frete refrigerado", rubrica: "ST", origem: "manual", custo_unitario: 300 }));
   });
 
@@ -624,7 +639,7 @@ describe("actions de orcamento de projetos", () => {
     formData.set("catalogo_item_id", "MC-6");
     formData.set("quantidade", "3");
 
-    await expect(adicionarCustoCatalogoProjeto(formData)).resolves.toBeUndefined();
+    await expect(adicionarCustoCatalogoProjeto(formData)).resolves.toMatchObject({ ok: true });
 
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({
       catalogo_item_id: "MC-6",

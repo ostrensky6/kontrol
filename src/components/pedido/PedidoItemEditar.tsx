@@ -1,7 +1,10 @@
 "use client";
 
 import { Pencil } from "lucide-react";
+import { useState } from "react";
 
+import { FormAcao } from "@/components/common/FormAcao";
+import { SubmitButton } from "@/components/common/SubmitButton";
 import {
   Dialog,
   DialogClose,
@@ -44,8 +47,10 @@ export function PedidoItemEditar({
   catalogo: PedidoItemCatalogo[];
   fornecedores?: string[];
 }) {
+  const [aberto, setAberto] = useState(false);
+
   return (
-    <Dialog>
+    <Dialog open={aberto} onOpenChange={setAberto}>
       <DialogTrigger asChild>
         <button className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline">
           <Pencil className="h-3.5 w-3.5" />
@@ -57,7 +62,7 @@ export function PedidoItemEditar({
           <DialogTitle>Editar item</DialogTitle>
           <DialogDescription>Atualize a especificação, quantidade e demais dados.</DialogDescription>
         </DialogHeader>
-        <form action={editarItemPedidoInterno} className="grid gap-3 sm:grid-cols-2">
+        <FormAcao action={editarItemPedidoInterno} aoConcluir={() => setAberto(false)} className="grid gap-3 sm:grid-cols-2">
           <input type="hidden" name="item_id" value={item.id} />
           <input type="hidden" name="pedido_interno_id" value={pedidoId} />
           <PedidoItemCamposAssistidos
@@ -88,13 +93,9 @@ export function PedidoItemEditar({
                 Cancelar
               </button>
             </DialogClose>
-            <DialogClose asChild>
-              <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500">
-                Salvar item
-              </button>
-            </DialogClose>
+            <SubmitButton>Salvar item</SubmitButton>
           </DialogFooter>
-        </form>
+        </FormAcao>
       </DialogContent>
     </Dialog>
   );

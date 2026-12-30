@@ -12,14 +12,18 @@ export function NavegacaoEtapas({
   modalidade,
   atual,
   aviso,
+  semProxima = false,
 }: {
   demandaId: number;
   modalidade: string | null | undefined;
   atual: EtapaId;
   aviso?: string | null;
+  /** a etapa tem o próprio botão "Salvar e ir para …": um segundo seguiria sem gravar */
+  semProxima?: boolean;
 }) {
   const { anterior, proxima } = vizinhasEtapa(modalidade, atual);
-  if (!anterior && !proxima) return null;
+  const mostrarProxima = proxima && !semProxima;
+  if (!anterior && !mostrarProxima) return null;
 
   return (
     <nav
@@ -38,7 +42,7 @@ export function NavegacaoEtapas({
       )}
       <div className="flex flex-wrap items-center justify-end gap-3">
         {aviso && <span className="text-xs font-medium text-warning-strong">{aviso}</span>}
-        {proxima && (
+        {mostrarProxima && (
           <form action={irParaEtapaDaDemanda}>
             <input type="hidden" name="demanda_id" value={demandaId} />
             <input type="hidden" name="etapa" value={proxima} />

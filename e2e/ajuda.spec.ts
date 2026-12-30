@@ -15,7 +15,7 @@ test("ajuda: busca com nome, tópico atual marcado e foco no conteúdo", async (
   await expect(page.getByRole("heading", { level: 2, name: "Custeio" })).toBeFocused();
 
   await busca.fill("estoque");
-  await expect(page.getByText(/tópico\(s\) encontrado\(s\)/)).toBeAttached();
+  await expect(page.getByText(/\d+ tópicos? encontrados?/)).toBeAttached();
 });
 
 test("ajuda no celular: voltar à lista devolve o foco ao tópico escolhido", async ({ page }) => {

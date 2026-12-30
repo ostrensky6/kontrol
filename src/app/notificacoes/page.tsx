@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/app/PageHeader";
 import { PageShell } from "@/components/app/PageShell";
 import { noGlossario } from "@/lib/glossario";
+import { FormAcao } from "@/components/common/FormAcao";
 import { HelpTip } from "@/components/common/HelpTip";
 import {
   arquivarNotificacao,
@@ -9,10 +10,14 @@ import {
   marcarTodasNotificacoesLidas,
 } from "@/lib/actions/notificacoes";
 import { caminhoNotificacao, destinoNotificacao, rotuloTipoNotificacao } from "@/lib/notifications/links";
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { createClient } from "@/lib/supabase/server";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura } from "@/lib/supabase/leitura";
 import { FORMA_ETIQUETA } from "@/components/common/Etiqueta";
+
+/** O resto continua contado nos números do topo. */
+const AVISOS_NA_TELA = 80;
 
 type Notificacao = {
   id: number;
@@ -53,14 +58,15 @@ export default async function NotificacoesPage() {
   const supabase = await createClient();
   // Só os avisos destinados a este usuário (por pessoa, papel ou permissão),
   // com o estado de leitura dele (0128).
-  const { data } = await leitura.de("avisos", supabase
+  const { data } = await leitura.de("avisos", lerTudo((de, ate) => supabase
     .from("v_minhas_notificacoes")
     .select(
       "id,tipo,titulo,corpo,entidade_tipo,entidade_id,papel_destino,permissao_destino,usuario_destino,status,criado_em",
     )
     .neq("status", "arquivada")
     .order("criado_em", { ascending: false })
-    .limit(80));
+    .order("id", { ascending: false })
+    .range(de, ate)));
 
   // avisos gravados pelo banco ainda trazem palavras antigas: o glossário (10.5) vale aqui também
   const notificacoes = ((data ?? []) as Notificacao[]).map((n) => ({ ...n, titulo: noGlossario(n.titulo), corpo: noGlossario(n.corpo) }));
@@ -85,14 +91,14 @@ export default async function NotificacoesPage() {
         }
         actions={
           naoLidas > 0 ? (
-            <form action={marcarTodasNotificacoesLidas}>
+            <FormAcao action={marcarTodasNotificacoesLidas}>
               <button
                 type="submit"
                 className="rounded-md border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground shadow-sm hover:bg-muted/50"
               >
                 Marcar todas como lidas
               </button>
-            </form>
+            </FormAcao>
           ) : undefined
         }
       />
@@ -124,7 +130,12 @@ export default async function NotificacoesPage() {
         </div>
       ) : (
         <div className="space-y-2">
-          {notificacoes.map((item) => {
+          {notificacoes.length > AVISOS_NA_TELA && (
+            <p className="text-sm text-muted-foreground">
+              Mostrando os {AVISOS_NA_TELA} avisos mais recentes de {notificacoes.length}. Os números acima contam todos.
+            </p>
+          )}
+          {notificacoes.slice(0, AVISOS_NA_TELA).map((item) => {
             const href = caminhoNotificacao(item.entidade_tipo, item.entidade_id);
             return (
               <article

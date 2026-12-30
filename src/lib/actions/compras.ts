@@ -12,6 +12,7 @@ import { avisoDeLeitura, garantirLeitura } from "@/lib/supabase/conferir-leitura
 import type { FormState } from "./cadastros";
 import { dataIsoEmDias } from "@/lib/formatters";
 import { COMPRA_ACEITA_FORNECEDOR } from "@/lib/pedido/compra-do-pedido";
+import { quantos } from "@/lib/plural";
 
 const SEM_PERMISSAO: FormState = {
   ok: false,
@@ -56,7 +57,7 @@ export async function gerarRascunhosReposicao(_prev: FormState): Promise<FormSta
   revalidatePath("/");
   return {
     ok: true,
-    message: `${resultado?.pedidos_criados ?? 0} rascunho(s), ${resultado?.itens_criados ?? 0} item(ns) de reposição e ${resultado?.notificacoes_criadas ?? 0} notificação(ões) gerados.`,
+    message: `Gerados: ${quantos(resultado?.pedidos_criados ?? 0, "rascunho")}, ${quantos(resultado?.itens_criados ?? 0, "item", "itens")} de reposição e ${quantos(resultado?.notificacoes_criadas ?? 0, "aviso")}.`,
   };
 }
 

@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { comRetorno } from "@/lib/acoes/com-retorno";
 import { createClient } from "@/lib/supabase/server";
-import { mensagemDoBanco } from "@/lib/erros";
+import { falha, mensagemDoBanco, type EstadoAcao } from "@/lib/erros";
 
 /**
  * Leitura e arquivamento são por usuário (migration 0128,
@@ -43,9 +44,11 @@ export async function arquivarNotificacao(formData: FormData) {
 }
 
 /** Marca como lidas só as notificações do usuário atual. */
-export async function marcarTodasNotificacoesLidas() {
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("marcar_todas_notificacoes_lidas");
-  if (error) throw new Error(mensagemDoBanco(error));
-  refreshNotifications();
+export async function marcarTodasNotificacoesLidas(): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("marcar_todas_notificacoes_lidas");
+    if (error) return falha(mensagemDoBanco(error));
+    refreshNotifications();
+  }, "Avisos marcados como lidos.");
 }

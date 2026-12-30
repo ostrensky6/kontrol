@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { createClient } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { AppFooter } from "@/components/layout/AppFooter";
 import { AvisosProvider } from "@/components/layout/AvisosContexto";
@@ -16,6 +15,7 @@ import { getCommandGroups, getSidebarGroups } from "@/config/navigation";
 import { carregarAvisosDoSinoSeguro } from "@/lib/pendencias/carregar";
 import { AVISOS_VAZIOS } from "@/lib/pendencias/tipos";
 import { minhasPermissoes } from "@/lib/auth/permissao-efetiva";
+import { sessaoAtual, usuarioAtual } from "@/lib/auth/roles";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -37,25 +37,15 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  let perfil: {
-    nome: string | null;
-    email: string | null;
-    papel: string;
-    permissoes?: Awaited<ReturnType<typeof minhasPermissoes>>;
-  } | null = null;
-  if (user) {
-    const { data } = await supabase
-      .from("perfis")
-      .select("nome, email, papel")
-      .eq("id", user.id)
-      .single();
-    perfil = data ? { ...data, permissoes: await minhasPermissoes() } : null;
-  }
+  const sessao = await sessaoAtual();
+  // perfil, permissões e avisos de uma vez: um atrás do outro atrasava toda tela
+  const [usuario, permissoes, avisosIniciais] = sessao
+    ? await Promise.all([usuarioAtual(), minhasPermissoes(), carregarAvisosDoSinoSeguro()])
+    : [null, null, AVISOS_VAZIOS];
+  const perfil =
+    usuario && permissoes && !usuario.perfilSemLeitura
+      ? { nome: usuario.nome, email: usuario.email, papel: usuario.papel, permissoes }
+      : null;
 
   const sidebarGroups = getSidebarGroups(perfil);
   const commandGroups = getCommandGroups(perfil);
@@ -68,7 +58,6 @@ export default async function RootLayout({
       .filter((child) => child.showInTopNav !== false)
       .map(({ href, label, desc, icon, ativoTambem }) => ({ href, label, desc, icon, ativoTambem })),
   }));
-  const avisosIniciais = user ? await carregarAvisosDoSinoSeguro() : AVISOS_VAZIOS;
 
   return (
     <html
@@ -89,10 +78,10 @@ export default async function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          {user ? (
+          {sessao ? (
             <AvisosProvider iniciais={avisosIniciais}>
             <div className="flex min-h-dvh flex-col md:flex-row">
-              <Sidebar groups={sidebarGroups} perfil={perfil} userEmail={user.email ?? null} />
+              <Sidebar groups={sidebarGroups} perfil={perfil} userEmail={sessao.email} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <AvisoIncidentes />
                 <BarraSuperior modulos={modulosDaBarra} />
@@ -101,6 +90,11 @@ export default async function RootLayout({
                   tabIndex={-1}
                   className="min-w-0 flex-1 outline-none"
                 >
+                  {usuario?.perfilSemLeitura && (
+                    <p role="alert" className="mx-4 mt-3 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-strong">
+                      Não foi possível ler o seu perfil agora, por isso o menu está vazio. Recarregue a página.
+                    </p>
+                  )}
                   {children}
                 </div>
                 <AppFooter />

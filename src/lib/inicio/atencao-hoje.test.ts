@@ -10,11 +10,13 @@ import {
   filtrarPorOrigem,
   linhasDeAvisos,
   linhasDeCompras,
+  linhasDePropostas,
   linhasDeSugestao,
   linhasDoEstoque,
   ordenarAtencaoHoje,
   type CompraInicio,
   type LinhaAtencaoHoje,
+  type PropostaInicio,
 } from "./atencao-hoje";
 
 const doPainel = (dados: Partial<LinhaAtencao> & { chave: string; alerta: string }): LinhaAtencao => ({
@@ -94,7 +96,7 @@ describe("linhas de compras: a caminho é fato", () => {
       chave: "compra-42",
       origem: "Compras",
       item: "Compra #42, Fornecedor X",
-      detalhe: "3 dia(s) de atraso · Projeto Y",
+      detalhe: "3 dias de atraso · Projeto Y",
       situacao: "Entrega atrasada",
       gravidade: "urgente",
       prazo: "08/11/2026",
@@ -245,15 +247,64 @@ describe("ordem e filtro da tabela", () => {
 
   it("contagem e filtro por origem", () => {
     const linhas = [linha("e", "Estoque", "urgente"), linha("c1", "Compras", "andamento"), linha("c2", "Compras", "urgente")];
-    expect(contarPorOrigem(linhas)).toEqual({ Estoque: 1, Validade: 0, Compras: 2, Aviso: 0 });
+    expect(contarPorOrigem(linhas)).toEqual({ Estoque: 1, Validade: 0, Compras: 2, Propostas: 0, Aviso: 0 });
     expect(filtrarPorOrigem(linhas, "Compras").map((l) => l.chave)).toEqual(["c1", "c2"]);
     expect(filtrarPorOrigem(linhas, "todas")).toHaveLength(3);
     expect(filtrarPorOrigem(linhas, "Validade")).toEqual([]);
-    expect(contarPorOrigem([])).toEqual({ Estoque: 0, Validade: 0, Compras: 0, Aviso: 0 });
+    expect(contarPorOrigem([])).toEqual({ Estoque: 0, Validade: 0, Compras: 0, Propostas: 0, Aviso: 0 });
   });
 
   it("as quatro origens são as das quatro listas que o Início tinha", () => {
-    expect(ORIGENS_ATENCAO).toEqual(["Estoque", "Validade", "Compras", "Aviso"]);
+    expect(ORIGENS_ATENCAO).toEqual(["Estoque", "Validade", "Compras", "Propostas", "Aviso"]);
     expect(LIMITE_ATENCAO_HOJE).toBe(10);
+  });
+});
+
+describe("propostas sem resposta perto de vencer", () => {
+  const proposta = (extra: Partial<PropostaInicio>): PropostaInicio => ({
+    id: 1,
+    demandaId: 10,
+    versao: 1,
+    numero: "OF-2026-0010-v1",
+    status: "enviado",
+    validoAte: "2027-01-03",
+    cliente: "Cliente A",
+    titulo: "Monitoramento",
+    ...extra,
+  });
+  const HOJE = "2026-12-30";
+
+  it("avisa a uma semana do fim, com o prazo e o caminho para a proposta", () => {
+    expect(linhasDePropostas([proposta({})], HOJE)).toEqual([
+      {
+        chave: "proposta-1",
+        origem: "Propostas",
+        item: "Cliente A: Monitoramento",
+        detalhe: "Proposta OF-2026-0010-v1, sem resposta do cliente",
+        situacao: "Vence em 4 dias",
+        gravidade: "atencao",
+        prazo: "03/01/2027",
+        acao: { rotulo: "Abrir a proposta", href: "/orcamento/final/1" },
+      },
+    ]);
+  });
+
+  it("fica urgente quando vence hoje ou amanhã e continua avisando depois de vencer", () => {
+    const situacoes = ["2026-12-30", "2026-12-31", "2026-12-20"].map((validoAte) => {
+      const [linha] = linhasDePropostas([proposta({ validoAte })], HOJE);
+      return [linha.situacao, linha.gravidade];
+    });
+    expect(situacoes).toEqual([
+      ["Vence hoje", "urgente"],
+      ["Vence amanhã", "urgente"],
+      ["Venceu sem resposta", "atencao"],
+    ]);
+  });
+
+  it("não avisa longe do prazo, muito depois dele, com resposta ou com versão mais nova", () => {
+    expect(linhasDePropostas([proposta({ validoAte: "2027-01-20" })], HOJE)).toEqual([]);
+    expect(linhasDePropostas([proposta({ validoAte: "2026-10-01" })], HOJE)).toEqual([]);
+    expect(linhasDePropostas([proposta({ status: "aprovado" })], HOJE)).toEqual([]);
+    expect(linhasDePropostas([proposta({}), proposta({ id: 2, versao: 2, validoAte: "2027-02-01" })], HOJE)).toEqual([]);
   });
 });

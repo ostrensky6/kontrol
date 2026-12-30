@@ -53,7 +53,7 @@ function problemasDosEixos(codigo: string): string[] {
 }
 
 const graficos = arquivosTsx(RAIZ)
-  .map((arquivo) => ({ arquivo: relative(RAIZ, arquivo), codigo: readFileSync(arquivo, "utf8") }))
+  .map((arquivo) => ({ arquivo: relative(RAIZ, arquivo).replaceAll("\\", "/"), codigo: readFileSync(arquivo, "utf8") }))
   .filter((f) => /from "recharts"/.test(f.codigo) && /<(XAxis|YAxis)\b/.test(f.codigo));
 
 describe("eixos dos gráficos XY", () => {

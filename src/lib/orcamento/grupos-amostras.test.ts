@@ -156,7 +156,7 @@ describe("lerGruposAmostras — recusa em vez de descartar", () => {
     fd.append("grupo_identificacao", "Só um");
     fd.append("grupo_tipo_matriz", "Água");
     fd.append("grupo_quantidade", "5");
-    expect(() => lerGruposAmostras(fd)).toThrow(/desalinhados/i);
+    expect(() => lerGruposAmostras(fd)).toThrow(/chegaram incomplet[ao]s/i);
   });
 });
 

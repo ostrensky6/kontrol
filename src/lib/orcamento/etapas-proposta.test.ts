@@ -124,7 +124,7 @@ describe("montarEtapasProposta — modelo único", () => {
     expect(etapa("analises", "historico", { versoesFinais: 3 })).toMatchObject({
       obrigatoria: false,
       aplicavel: true,
-      status: "3 versão(ões)",
+      status: "3 versões",
     });
   });
 });

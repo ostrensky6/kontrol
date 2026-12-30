@@ -1,3 +1,5 @@
+import { quantos } from "@/lib/plural";
+
 /**
  * Grupos de amostras da demanda.
  *
@@ -79,7 +81,7 @@ export function lerGruposAmostras(formData: FormData): GrupoAmostraEntrada[] | n
     .map(([nome, valores]) => `${nome}=${valores.length}`);
   if (desalinhados.length > 0) {
     throw new GruposAmostrasInvalidosError(
-      `Campos de grupo desalinhados: ${chaves.length} grupo(s) enviados, mas ${desalinhados.join(", ")}. Nada foi salvo.`,
+      `Os grupos de amostras chegaram incompletos (${quantos(chaves.length, "grupo")}, mas ${desalinhados.join(", ")}). Nada foi salvo: recarregue a página e tente de novo.`,
     );
   }
 
@@ -174,7 +176,7 @@ export function lerAnalisesSelecionadas(
 
   if (quantidades.length !== codigos.length) {
     throw new GruposAmostrasInvalidosError(
-      `Campos de análise desalinhados: ${codigos.length} análise(s) e ${quantidades.length} quantidade(s). Nada foi salvo.`,
+      `As análises chegaram incompletas (${quantos(codigos.length, "análise")} e ${quantos(quantidades.length, "quantidade")}). Nada foi salvo: recarregue a página e tente de novo.`,
     );
   }
 

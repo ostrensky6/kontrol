@@ -14,11 +14,14 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { SectionCard } from "@/components/app/SectionCard";
 import { StatCard, type Tone } from "@/components/app/StatCard";
 import { EmptyState } from "@/components/app/EmptyState";
+import { dataIsoEmDias } from "@/lib/formatters";
 import { HREF_SITUACAO_ESTOQUE } from "@/components/estoque/CartaoSituacaoEstoque";
 import {
   comprasDoInicio,
+  DIAS_DEPOIS_DE_VENCER,
   linhasDeAvisos,
   linhasDeCompras,
+  linhasDePropostas,
   linhasDeSugestao,
   linhasDoEstoque,
   ordenarAtencaoHoje,
@@ -96,6 +99,16 @@ function Indicador({
   );
 }
 
+type PropostaInicioDb = {
+  id: number;
+  demanda_id: number;
+  versao: number;
+  numero: string;
+  status: string;
+  valido_ate: string | null;
+  demandas_propostas?: { titulo: string | null; cliente_nome: string | null } | { titulo: string | null; cliente_nome: string | null }[] | null;
+};
+
 export default async function Home() {
   const supabase = await createClient();
   const [efetivas, papel] = await Promise.all([minhasPermissoes(), papelAtual()]);
@@ -119,6 +132,7 @@ export default async function Home() {
     aCaminho,
     { data: dashboardRaw, error: erroDashboard },
     { data: notificacoesRaw, error: erroNotificacoes },
+    { data: propostasRaw, error: erroPropostas },
   ] = await Promise.all([
     // a função do banco mais lotes em quarentena, disputas, códigos e manutenção vencida (F8)
     carregarPendencias(),
@@ -155,6 +169,14 @@ export default async function Home() {
       .eq("status", "nao_lida")
       .order("criado_em", { ascending: false })
       .limit(LIMITE_AVISOS),
+    // todas as versões com validade recente: só a mais nova de cada orçamento vira aviso
+    verOrcamentos
+      ? supabase
+          .from("orcamento_final_versoes")
+          .select("id, demanda_id, versao, numero, status, valido_ate, demandas_propostas(titulo, cliente_nome)")
+          .gte("valido_ate", dataIsoEmDias(-DIAS_DEPOIS_DE_VENCER))
+          .order("valido_ate")
+      : semErro,
   ]);
 
   const previsao = ((previsaoRaw ?? []) as Previsao[]).filter((p) => Number(p.qtd_sugerida_compra ?? 0) > 0);
@@ -251,11 +273,28 @@ export default async function Home() {
     ...(verSuprimentos ? (["Estoque"] as const) : []),
     ...(verEstoque ? (["Validade"] as const) : []),
     ...(verCompras ? (["Compras"] as const) : []),
+    ...(verOrcamentos ? (["Propostas"] as const) : []),
     "Aviso",
   ];
   const atencao = ordenarAtencaoHoje([
     ...(situacaoEstoque ? linhasDoEstoque(situacaoEstoque.linhas) : linhasDeSugestao(comprarAgora)),
     ...linhasDeCompras(comprasDoInicio(pedidos, aCaminho && !aCaminho.erro ? aCaminho.itens : null, hoje)),
+    ...linhasDePropostas(
+      ((propostasRaw ?? []) as PropostaInicioDb[]).map((p) => {
+        const orcamento = Array.isArray(p.demandas_propostas) ? p.demandas_propostas[0] : p.demandas_propostas;
+        return {
+          id: p.id,
+          demandaId: p.demanda_id,
+          versao: p.versao,
+          numero: p.numero,
+          status: p.status,
+          validoAte: p.valido_ate,
+          cliente: orcamento?.cliente_nome ?? null,
+          titulo: orcamento?.titulo ?? null,
+        };
+      }),
+      hoje,
+    ),
     ...linhasDeAvisos(
       notificacoes.map((n) => ({
         id: n.id,
@@ -283,11 +322,13 @@ export default async function Home() {
     !erroPedidos && aCaminho?.erro
       ? "Compras: prazos estimados sem dado. Só as datas informadas nas compras foram usadas para dizer o que está atrasado."
       : null,
+    erroPropostas ? "Propostas: sem dado. A leitura da validade das propostas não respondeu." : null,
     erroNotificacoes ? "Avisos: sem dado. A leitura dos avisos não respondeu." : null,
   ].filter((texto): texto is string => Boolean(texto));
   const listas = [
     ...(verEstoque ? [{ rotulo: "Situação do estoque", href: HREF_SITUACAO_ESTOQUE }] : []),
     ...(verCompras ? [{ rotulo: "Compras", href: "/compras" }] : []),
+    ...(verOrcamentos ? [{ rotulo: "Propostas com o cliente", href: "/orcamento/emitidos" }] : []),
     { rotulo: "Notificações", href: "/notificacoes" },
   ];
 
@@ -317,11 +358,11 @@ export default async function Home() {
             <p>
               Mostra só as áreas que o seu usuário pode abrir. Em <b>Aguardando você</b> ficam as
               etapas que dependem da sua ação; cada número leva à lista que o explica; a tabela junta
-              estoque, validade, compras e avisos, do mais grave para o menos grave.
+              estoque, validade, compras, propostas perto de vencer e avisos, do mais grave para o menos grave.
             </p>
             <HelpLegend
               items={[
-                { tom: "critico", rotulo: "Urgente", texto: "sem estoque, lote vencido, risco de falta ou entrega atrasada." },
+                { tom: "critico", rotulo: "Urgente", texto: "sem estoque, lote vencido, risco de falta, entrega atrasada ou proposta que vence até amanhã." },
                 { tom: "atencao", rotulo: "Atenção", texto: "abaixo do mínimo, lote vencendo, aberto fora da ordem ou aviso não lido." },
                 { tom: "info", rotulo: "Em andamento", texto: "compras abertas dentro do prazo." },
               ]}

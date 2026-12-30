@@ -169,7 +169,7 @@ export default async function PedidoInternoDetalhe({
     pode("compras.cancelar"),
     pode("recebimento.registrar"),
     lerAprovadores(supabase, pedidoId),
-    lerAreasPedido(supabase),
+    lerAreasPedido(supabase, leitura),
     usuarioAtual(),
     pode("compras.receber"),
     leitura.de("locais", supabase.from("locais").select("id, nome").order("nome")),

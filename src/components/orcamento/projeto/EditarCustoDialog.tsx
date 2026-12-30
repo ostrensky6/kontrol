@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { FormAcao, type AcaoFormulario } from "./FormAcao";
+import { FormAcao, type AcaoFormulario } from "@/components/common/FormAcao";
 
 const RUBRICAS = [
   ["PE", "PE · Pessoal"],

@@ -90,10 +90,13 @@ describe("ações do catálogo de custos de projeto", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/orcamento/modelos");
   });
 
-  it("arquivar lança a recusa do banco em português", async () => {
+  it("arquivar devolve a recusa do banco em português", async () => {
     const { definirAtivoItemCatalogo } = await import("./catalogo-custos");
     rpc.mockResolvedValue({ data: null, error: { code: "22023", message: "Este item foi unificado em MC-14; use esse item." } });
-    await expect(definirAtivoItemCatalogo(form({ catalogo_item_id: "MC-30", ativo: "1" }))).rejects.toThrow("unificado em MC-14");
+    await expect(definirAtivoItemCatalogo(form({ catalogo_item_id: "MC-30", ativo: "1" }))).resolves.toEqual({
+      ok: false,
+      message: "Este item foi unificado em MC-14; use esse item.",
+    });
   });
 
   it("unifica dois itens", async () => {

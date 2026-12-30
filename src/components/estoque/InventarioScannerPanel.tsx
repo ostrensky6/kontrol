@@ -458,7 +458,7 @@ export function InventarioScannerPanel({
           )}
           {alvo === "insumo" && insumoSelecionado && (
             <p className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-              Sistema: <b>{insumoSelecionado.fechadas}</b> {insumoSelecionado.unidade ?? "embalagem(ns)"} · embalagens fechadas de todos os lotes
+              Sistema: <b>{insumoSelecionado.fechadas}</b> {insumoSelecionado.unidade ?? (insumoSelecionado.fechadas === 1 ? "embalagem" : "embalagens")} · embalagens fechadas de todos os lotes
             </p>
           )}
 

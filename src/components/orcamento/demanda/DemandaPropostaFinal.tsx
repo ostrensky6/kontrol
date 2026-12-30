@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { emitirOrcamentoFinalDaDemanda, salvarParametrosEconomicosDaDemanda } from "@/lib/actions/demandas";
+import { VALIDADE_MAXIMA_DIAS } from "@/lib/orcamento/numero-digitado";
 import { rotuloStatusVersaoFinal } from "@/lib/orcamento/rotulos-status";
 import { HelpTip } from "@/components/common/HelpTip";
 import { DocumentoProposta } from "@/components/orcamento/documento/DocumentoProposta";
@@ -22,9 +23,10 @@ import {
 import { TOM_ENTRADA } from "@/lib/orcamento/tom-valor";
 import type { ModeloDocumentoProposta } from "@/lib/orcamento/documento-proposta";
 import type { TextosProposta } from "@/lib/orcamento/textos-proposta";
-import type { avaliarCompletudeDemanda } from "@/lib/orcamento/demanda-completude";
+import type { PendenciaEmissao } from "@/lib/orcamento/pendencias-emissao";
 import type { consolidarOrcamentoFinal } from "@/lib/orcamento/orcamento-final";
 import type { PercentualDoOrcamento, resolverParametrosProposta } from "@/lib/orcamento/parametros-proposta";
+import { quantos } from "@/lib/plural";
 
 const inp = `rounded-md border border-input bg-card px-3 py-2 text-sm font-medium ${TOM_ENTRADA}`;
 const hydrationSafe = { suppressHydrationWarning: true } as const;
@@ -44,16 +46,12 @@ type Props = {
   avisoZerados: string | null;
   /** imposto ou lucro ainda não informado: sem isso não há total nem emissão */
   avisoEmBranco: string | null;
-  /** aviso quando o custo gravado de alguma análise não tem a origem completa */
-  custoIncompleto: string | null;
-  hrefLaboratorio: string;
+  /** o que falta para emitir, cada item com o lugar em que se resolve */
+  pendencias: PendenciaEmissao[];
   demanda: DemandaDetalhe;
   versaoReformulada: VersaoFinalResumo | null;
-  temCustoZeroSemJustificativa: boolean;
-  completudeDemanda: ReturnType<typeof avaliarCompletudeDemanda>;
   erroEmissao: string | undefined;
   composicaoFinal: ComposicaoReconciliada;
-  hrefDados: string;
   custosZero: ItemCustoZero[];
   abaProposta: "documento" | "interno";
   erroParametros: string | undefined;
@@ -83,15 +81,11 @@ export function DemandaPropostaFinal({
   percentuaisZerados,
   avisoZerados,
   avisoEmBranco,
-  custoIncompleto,
-  hrefLaboratorio,
+  pendencias,
   demanda,
   versaoReformulada,
-  temCustoZeroSemJustificativa,
-  completudeDemanda,
   erroEmissao,
   composicaoFinal,
-  hrefDados,
   custosZero,
   abaProposta,
   erroParametros,
@@ -156,7 +150,7 @@ export function DemandaPropostaFinal({
               )}
               <div>
                 <label htmlFor="emitirOrcamentoFinalDaDemanda-validade_dias" className="block text-xs text-muted-foreground">Validade (dias)</label>
-                <input id="emitirOrcamentoFinalDaDemanda-validade_dias" {...hydrationSafe} name="validade_dias" type="number" min="1" step="1" defaultValue="30" className={`${inp} mt-1 w-24`} disabled={!podeEmitir} />
+                <input id="emitirOrcamentoFinalDaDemanda-validade_dias" {...hydrationSafe} name="validade_dias" type="number" min="1" max={VALIDADE_MAXIMA_DIAS} step="1" defaultValue="30" className={`${inp} mt-1 w-24`} disabled={!podeEmitir} />
               </div>
               <ConfirmSubmitButton
                 className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground dark:disabled:bg-muted"
@@ -180,10 +174,7 @@ export function DemandaPropostaFinal({
         {!podeEmitir && (
           <p className="mt-2 text-right text-xs text-warning-strong">
             Emissão bloqueada:{" "}
-            {(() => {
-              const n = orcamentoFinal.pendencias.length + (temCustoZeroSemJustificativa ? 1 : 0) + (completudeDemanda.completa ? 0 : 1) + (custoIncompleto ? 1 : 0) + (avisoEmBranco ? 1 : 0);
-              return `${n} ${n === 1 ? "pendência" : "pendências"}`;
-            })()}{" "}
+            {quantos(Math.max(pendencias.length, 1), "pendência")}{" "}
             — <a href="#bloqueios-emissao" className="font-medium underline">ver</a>
           </p>
         )}
@@ -193,39 +184,26 @@ export function DemandaPropostaFinal({
       </div>
     
       {/* F — Pendências e bloqueios */}
-      {(orcamentoFinal.pendencias.length > 0 || temCustoZeroSemJustificativa || custoIncompleto || avisoEmBranco || !composicaoFinal.reconciliaOk || !completudeDemanda.completa) && (
+      {(pendencias.length > 0 || !composicaoFinal.reconciliaOk) && (
         <div id="bloqueios-emissao" className={`scroll-mt-24 rounded-lg border border-warning-strong/30 bg-warning-soft p-4 ${foraDoPapel}`}>
           <h3 className="text-sm font-semibold text-warning-strong">Pendências e bloqueios</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-warning-strong">
-            {!completudeDemanda.completa && (
-              <li>
-                Dados do orçamento: {completudeDemanda.pendencias.join("; ")} —{" "}
-                <a href={hrefDados} className="font-medium underline">completar</a>
-              </li>
-            )}
-            {orcamentoFinal.pendencias.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-            {avisoEmBranco && (
-              <li>
-                {avisoEmBranco} deste orçamento.{" "}
-                <a href={hrefParametros} className="font-medium underline">Preencher</a>
-              </li>
-            )}
-            {custoIncompleto && (
-              <li>
-                {custoIncompleto}{" "}
-                <a href={hrefLaboratorio} className="font-medium underline">Abrir custos laboratoriais</a>
-              </li>
-            )}
-            {temCustoZeroSemJustificativa && (
-              <li>
-                Itens com custo técnico zero (sem justificativa de isenção):{" "}
-                {custosZero.map((c) => c.descricao).join(", ")}. Emissão bloqueada.
-              </li>
-            )}
+            {pendencias.map((pendencia) => {
+              const aqui = pendencia.href.endsWith("#bloqueios-emissao");
+              return (
+                <li key={pendencia.texto}>
+                  {aqui ? (
+                    <>
+                      {pendencia.texto}: {custosZero.map((c) => c.descricao).join(", ")}
+                    </>
+                  ) : (
+                    <Link href={pendencia.href} className="font-medium underline underline-offset-2">{pendencia.texto}</Link>
+                  )}
+                </li>
+              );
+            })}
             {!composicaoFinal.reconciliaOk && (
-              <li>Divergência de reconciliação entre composição e total final — revisar itens.</li>
+              <li>A soma dos itens não bate com o total da proposta: revise os itens antes de emitir.</li>
             )}
           </ul>
         </div>
@@ -317,7 +295,7 @@ export function DemandaPropostaFinal({
               <p>Cada versão guarda os <b>valores do dia da emissão</b>. Mudanças posteriores em custos ou parâmetros não alteram versões já emitidas.</p>
             </HelpTip>
           </div>
-          <span className="text-xs text-muted-foreground/80">{versoesFinais?.length ?? 0} versão(ões)</span>
+          <span className="text-xs text-muted-foreground/80">{quantos(versoesFinais?.length ?? 0, "versão", "versões")}</span>
         </div>
         <div className="mt-3 divide-y divide-border/70 text-sm">
           {(versoesFinais ?? []).map((versao) => (

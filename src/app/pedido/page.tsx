@@ -159,7 +159,7 @@ export default async function PedidoPage({
     lerPedidos(supabase, COLUNAS_PEDIDO, todosEncerrados),
     supabase.from("projetos").select("id, nome, status, coordenador, coordenador_nome, coordenador_email").order("nome"),
     pode("pedido.aprovar"),
-    lerAreasPedido(supabase),
+    lerAreasPedido(supabase, leitura),
     // o banco diz, pela competência de cada um, o que espera este usuário (0173)
     carregarPendencias(),
     // quem aprova pelo projeto é o usuário coordenador (0136/0169), não o nome escrito no cadastro

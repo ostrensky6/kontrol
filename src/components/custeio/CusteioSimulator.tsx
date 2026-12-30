@@ -3,10 +3,11 @@
 import { NumeroPasso } from "@/components/common/NumeroPasso";
 import { useMemo, useState } from "react";
 
-import { calcularAnalise, type Parametros } from "@/lib/costing/engine";
+import { calcularAnaliseOrcamento, type Parametros } from "@/lib/costing/engine";
 import type { SimuladorAnalise } from "@/lib/costing/loader";
 import { HelpExample, HelpTip } from "@/components/common/HelpTip";
 import { formatCurrency } from "@/lib/formatters";
+import { quantos } from "@/lib/plural";
 import { TOM_ENTRADA } from "@/lib/orcamento/tom-valor";
 
 export function CusteioSimulator({
@@ -22,13 +23,13 @@ export function CusteioSimulator({
 }) {
   const [codigo, setCodigo] = useState(analises[0]?.codigo ?? "");
   const analise = analises.find((a) => a.codigo === codigo) ?? analises[0];
-  const [lote, setLote] = useState(analise?.lotePadrao ?? 1);
+  const [amostras, setAmostras] = useState(analise?.lotePadrao ?? 1);
   const [fator, setFator] = useState(0);
   const [escolhasGrupo, setEscolhasGrupo] = useState<Record<string, string>>({});
 
   const resultado = useMemo(() => {
     if (!analise) return null;
-    return calcularAnalise({
+    return calcularAnaliseOrcamento({
       codigo: analise.codigo,
       etapas: analise.etapas,
       equip: analise.equip,
@@ -39,9 +40,10 @@ export function CusteioSimulator({
         ...params,
         margem_lucro: params.margem_lucro + fator,
       },
-      cenario: { loteAmostras: lote, escolhasGrupo },
+      numeroAmostras: amostras,
+      cenario: { escolhasGrupo },
     });
-  }, [analise, escolhasGrupo, custoHoraOverhead, fator, lote, params, valorHoraPessoal]);
+  }, [amostras, analise, escolhasGrupo, custoHoraOverhead, fator, params, valorHoraPessoal]);
 
   if (!analise || !resultado) return null;
 
@@ -53,8 +55,12 @@ export function CusteioSimulator({
             <h2 className="text-lg font-semibold text-foreground dark:text-white">Simulador de cenário</h2>
             <HelpTip title="Simulador de cenário">
               <p>
-                Teste outro tamanho de lote, a escolha de reagente e uma <b>margem adicional</b> e veja
-                o preço recalcular ao vivo. Nada é gravado: os parâmetros do laboratório não mudam.
+                Teste outra quantidade de amostras, a escolha de reagente e uma <b>margem adicional</b> e veja
+                o preço por amostra mudar. Nada é gravado: os parâmetros do laboratório não mudam.
+              </p>
+              <p>
+                A conta é a mesma do orçamento: a <b>corrida é cobrada inteira</b>, então uma corrida pela metade deixa a
+                amostra mais cara.
               </p>
               <p>A margem adicional soma pontos percentuais (p.p.) à margem de lucro atual.</p>
               <HelpExample>Margem de 20% com +10 p.p. → preço simulado com 30% de margem.</HelpExample>
@@ -78,7 +84,7 @@ export function CusteioSimulator({
             onChange={(event) => {
               const next = analises.find((a) => a.codigo === event.target.value);
               setCodigo(event.target.value);
-              setLote(next?.lotePadrao ?? 1);
+              setAmostras(next?.lotePadrao ?? 1);
               setEscolhasGrupo({});
             }}
             className={`mt-1 w-full rounded-md border border-input bg-card px-3 py-2 text-sm font-medium ${TOM_ENTRADA}`}
@@ -93,8 +99,8 @@ export function CusteioSimulator({
 
         <label className="block">
           <span className="flex justify-between text-xs font-medium text-muted-foreground">
-            <span>Tamanho do lote</span>
-            <span>{lote} amostras</span>
+            <span>Amostras do pedido</span>
+            <span>{quantos(amostras, "amostra")}</span>
           </span>
           <input
             type="range"
@@ -102,8 +108,8 @@ export function CusteioSimulator({
             min={1}
             max={Math.max(192, analise.lotePadrao * 4)}
             step={1}
-            value={lote}
-            onChange={(event) => setLote(Number(event.target.value))}
+            value={amostras}
+            onChange={(event) => setAmostras(Number(event.target.value))}
             className="mt-3 w-full accent-brand-600 pointer-coarse:h-8"
           />
         </label>
@@ -158,8 +164,11 @@ export function CusteioSimulator({
           <NumeroPasso n={2} tom="resultado" />
           Resultado
         </p>
-        <div className="mt-3 text-xs text-muted-foreground">Preço simulado</div>
+        <div className="mt-3 text-xs text-muted-foreground">Preço simulado por amostra</div>
         <div className="text-3xl font-semibold tabular-nums text-brand-700 dark:text-brand-300">{formatCurrency(resultado.preco)}</div>
+        <p className="text-xs tabular-nums text-muted-foreground">
+          {quantos(resultado.numeroExecucoes, "corrida")} de até {resultado.lote} · {formatCurrency(resultado.preco * amostras)} no total
+        </p>
         <dl className="mt-4 divide-y divide-border/60 text-sm">
           {[
             ["Reagentes", resultado.reagentes],

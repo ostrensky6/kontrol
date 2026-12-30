@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { comRetorno } from "@/lib/acoes/com-retorno";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 import { calcularTodas, type CusteioAnalises, type FonteCustoInsumos } from "@/lib/costing/loader";
 import { mensagemInsumosPendentes, pendenciasDeInsumo } from "@/lib/orcamento/insumos-sem-custo";
 import { corridaDivididaNoItem, itemDoCusteio } from "@/lib/orcamento/item-custeio";
+import { validadeDigitada } from "@/lib/orcamento/numero-digitado";
 import { registrarVersaoParametrosEconomicos } from "@/lib/orcamento/parametros-versionamento";
 import {
   montarSnapshotLaboratorio,
@@ -21,6 +23,7 @@ import { falha, mensagemDoBanco, sucesso, type EstadoAcao } from "@/lib/erros";
 import { avisoDeLeitura } from "@/lib/supabase/conferir-leitura";
 import { semLinhasAfetadas } from "@/lib/supabase/escrita";
 import { registrarEvento } from "./eventos";
+import { quantos } from "@/lib/plural";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -161,6 +164,9 @@ export async function salvarCabecalho(_estado: EstadoAcao, formData: FormData): 
     }
   }
 
+  const validadeDias = validadeDigitada(formData.get("validade_dias"));
+  if (typeof validadeDias !== "number") return falha(validadeDias.erro);
+
   const patch = {
     cliente_id,
     projeto_id,
@@ -169,7 +175,7 @@ export async function salvarCabecalho(_estado: EstadoAcao, formData: FormData): 
     cliente_endereco,
     cliente_contato,
     data_orcamento: (formData.get("data_orcamento") as string) || undefined,
-    validade_dias: Number(formData.get("validade_dias")) || 30,
+    validade_dias: validadeDias,
     responsavel: (formData.get("responsavel") as string)?.trim() || null,
     observacoes: (formData.get("observacoes") as string)?.trim() || null,
   };
@@ -337,7 +343,7 @@ export async function salvarItemOrcamento(_estado: EstadoAcao, formData: FormDat
   });
   if (error) return falha(mensagemDoBanco(error));
   revalidatePath(`/orcamento/${id}`);
-  return sucesso(remover ? `${codigo} removida.` : `${codigo}: ${n} amostra(s) salvas${dividirCorrida ? ", dividindo a corrida com outros trabalhos" : ""}.`);
+  return sucesso(remover ? `${codigo} removida.` : `${codigo}: ${quantos(n, "amostra salva", "amostras salvas")}${dividirCorrida ? ", dividindo a corrida com outros trabalhos" : ""}.`);
 }
 
 /**
@@ -399,7 +405,7 @@ export async function incluirAnalisesDaDemandaNoOrcamento(orcamentoId: number, d
   revalidatePath(`/orcamento/${orcamentoId}`);
   return semCusto.length > 0
     ? falha(`Sem custo calculado para: ${semCusto.join(", ")}. Confira a receita em Análises e inclua depois.`)
-    : sucesso(`${gravados.length} análise(s) trazidas do orçamento.`);
+    : sucesso(`${quantos(gravados.length, "análise trazida", "análises trazidas")} do orçamento.`);
 }
 
 export type ResultadoRecalculoOrcamento = {
@@ -483,35 +489,37 @@ export async function recalcularOrcamento(
   return { ok: true, message: "Orçamento recalculado com sucesso." };
 }
 
-export async function excluirOrcamento(formData: FormData) {
-  await exigirPapelOrcamento("cancelar_documento");
-  const id = idValido(formData.get("orcamento_id"));
-  if (!id) throw new Error("Orçamento não identificado.");
-  const supabase = await createClient();
-  const { data: atual, error: erroLeitura } = await supabase
-    .from("orcamentos")
-    .select("status")
-    .eq("id", id)
-    .single();
+export async function excluirOrcamento(formData: FormData): Promise<EstadoAcao> {
+  return comRetorno(async () => {
+    await exigirPapelOrcamento("cancelar_documento");
+    const id = idValido(formData.get("orcamento_id"));
+    if (!id) return falha("Orçamento não identificado.");
+    const supabase = await createClient();
+    const { data: atual, error: erroLeitura } = await supabase
+      .from("orcamentos")
+      .select("status")
+      .eq("id", id)
+      .single();
 
-  if (erroLeitura || !atual || atual.status !== "rascunho") {
-    redirect(`/orcamento/${id}?erro_exclusao=${encodeURIComponent("Somente orçamento em rascunho com permissão pode ser excluído. Para os demais estados, preserve o histórico pelo cancelamento.")}`);
-  }
+    if (erroLeitura || !atual || atual.status !== "rascunho") {
+      redirect(`/orcamento/${id}?erro_exclusao=${encodeURIComponent("Somente orçamento em rascunho com permissão pode ser excluído. Para os demais estados, preserve o histórico pelo cancelamento.")}`);
+    }
 
-  const { data: removidos, error } = await supabase
-    .from("orcamentos")
-    .delete()
-    .eq("id", id)
-    .eq("status", "rascunho")
-    .select("id");
-  if (error) {
-    redirect(`/orcamento/${id}?erro_exclusao=${encodeURIComponent(`Não foi possível excluir o orçamento: ${mensagemDoBanco(error)}`)}`);
-  }
-  if (removidos?.length !== 1 || removidos[0].id !== id) {
-    redirect(`/orcamento/${id}?erro_exclusao=${encodeURIComponent("Exclusão não confirmada. O orçamento pode ter mudado de estado ou você não tem permissão. Atualize a página e tente novamente.")}`);
-  }
-  revalidatePath("/orcamento");
-  redirect("/orcamento");
+    const { data: removidos, error } = await supabase
+      .from("orcamentos")
+      .delete()
+      .eq("id", id)
+      .eq("status", "rascunho")
+      .select("id");
+    if (error) {
+      redirect(`/orcamento/${id}?erro_exclusao=${encodeURIComponent(`Não foi possível excluir o orçamento: ${mensagemDoBanco(error)}`)}`);
+    }
+    if (removidos?.length !== 1 || removidos[0].id !== id) {
+      redirect(`/orcamento/${id}?erro_exclusao=${encodeURIComponent("Exclusão não confirmada. O orçamento pode ter mudado de estado ou você não tem permissão. Atualize a página e tente novamente.")}`);
+    }
+    revalidatePath("/orcamento");
+    redirect("/orcamento");
+  });
 }
 
 export async function cancelarOrcamento(_estado: EstadoAcao, formData: FormData): Promise<EstadoAcao> {

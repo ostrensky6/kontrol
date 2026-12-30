@@ -1,5 +1,6 @@
 import "server-only";
 import { unstable_rethrow } from "next/navigation";
+import { avisoDeLeitura } from "@/lib/supabase/conferir-leitura";
 import { createClientUntyped } from "@/lib/supabase/server";
 import { consumoMensalDoBanco, type LeituraConsumoMensal, type PrevisaoInsumo } from "./consumo-mensal-dados";
 
@@ -25,15 +26,16 @@ export async function lerPrevisaoInsumo(insumoId: number): Promise<PrevisaoInsum
   if (!Number.isSafeInteger(insumoId) || insumoId < 1) return null;
   try {
     const cliente = await createClientUntyped();
-    const [{ data: prev }, { data: saldo }] = await Promise.all([
+    const [prev, saldo] = await Promise.all([
       cliente.from("v_previsao_suprimentos")
         .select("disponivel, qtd_pedida_aberta, estoque_seguranca, lead_time_dias, qtd_sugerida_compra, unidade_saldo")
         .eq("insumo_id", insumoId).maybeSingle(),
       cliente.from("v_estoque_saldo").select("modelo_quantidade").eq("insumo_id", insumoId).maybeSingle(),
     ]);
-    if (!prev) return null;
-    const p = prev as Omit<PrevisaoInsumo, "modelo_quantidade">;
-    return { ...p, modelo_quantidade: (saldo as { modelo_quantidade?: string | null } | null)?.modelo_quantidade ?? null };
+    // sem uma das duas a sugestão sairia com número errado: a tela diz "sem dado" e a causa vai para Erros
+    if (avisoDeLeitura("a previsão deste insumo", prev, saldo) || !prev.data) return null;
+    const p = prev.data as Omit<PrevisaoInsumo, "modelo_quantidade">;
+    return { ...p, modelo_quantidade: (saldo.data as { modelo_quantidade?: string | null } | null)?.modelo_quantidade ?? null };
   } catch (error) {
     unstable_rethrow(error);
     return null;

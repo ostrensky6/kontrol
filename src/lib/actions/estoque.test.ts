@@ -574,7 +574,7 @@ describe("actions de estoque", () => {
 
       expect(result).toEqual({
         ok: false,
-        message: "Há reserva ativa neste lote: é possível baixar no máximo 1 embalagem(ns).",
+        message: "Há reserva ativa neste lote: é possível baixar no máximo 1 embalagem.",
       });
       expect(revalidatePath).not.toHaveBeenCalled();
     });

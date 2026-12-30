@@ -48,6 +48,7 @@ import {
   type UnidadePatrimonio,
 } from "@/lib/equipamentos/patrimonios";
 import { conflitoPatrimonio, gravarPatrimonios, lerUnidadesPatrimonio } from "@/lib/equipamentos/patrimonios-banco";
+import { quantos } from "@/lib/plural";
 
 /** Retorno padrão (EstadoAcao, src/lib/erros.ts) + id do registro criado. */
 export type FormState = EstadoAcao & {
@@ -1439,11 +1440,11 @@ export async function importarCadastrosWorkbook(
     resumo.reduce((acc, item) => acc + item[campo], 0);
   const totalErros = resumo.reduce((acc, item) => acc + item.erros.length, 0);
   const partes = [
-    `${soma("inseridos")} inserido(s)`,
-    `${soma("atualizados")} atualizado(s)`,
+    quantos(soma("inseridos"), "inserido"),
+    quantos(soma("atualizados"), "atualizado"),
     `${soma("inalterados")} sem alteração`,
   ];
-  if (soma("ignorados") > 0) partes.push(`${soma("ignorados")} linha(s) com erro não importada(s)`);
+  if (soma("ignorados") > 0) partes.push(quantos(soma("ignorados"), "linha com erro não importada", "linhas com erro não importadas"));
 
   return {
     ok: totalErros === 0,

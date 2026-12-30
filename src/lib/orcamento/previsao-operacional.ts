@@ -1,4 +1,4 @@
-import { consumoInsumo, gargalo, insumosSelecionados } from "@/lib/costing/engine";
+import { consumoInsumo, corridasDaLinha, gargalo, insumosSelecionados } from "@/lib/costing/engine";
 
 export type AnaliseSolicitadaOperacao = {
   codigo_analise: string;
@@ -9,6 +9,7 @@ export type EtapaOperacao = {
   codigo_analise: string;
   nome_etapa: string | null;
   nome_atividade: string | null;
+  escopo_operacional?: string | null;
   execucoes_por_dia: number | string | null;
   amostras_por_execucao: number | string | null;
   tempo_maquina_h?: number | string | null;
@@ -61,6 +62,7 @@ export function calcularPrevisaoOperacionalDemanda(args: {
       .map((etapa) => ({
         nome_etapa: etapa.nome_etapa ?? "",
         nome_atividade: etapa.nome_atividade ?? "",
+        escopo_operacional: etapa.escopo_operacional ?? null,
         execucoes_por_dia: numero(etapa.execucoes_por_dia),
         amostras_por_execucao: numero(etapa.amostras_por_execucao),
         tempo_maquina_h: numero(etapa.tempo_maquina_h),
@@ -88,7 +90,7 @@ export function calcularPrevisaoOperacionalDemanda(args: {
         especificacao: insumo.especificacao_insumo ?? "Insumo sem especificação",
         unidade: (insumo as (typeof linhas)[number]).unidade ?? "un",
         modo_cobranca: insumo.modo_cobranca === "por_execucao" ? "por_execucao" as const : "por_amostra" as const,
-        consumo_total: consumoInsumo(insumo, quantidade, lotes),
+        consumo_total: consumoInsumo(insumo, quantidade, corridasDaLinha(insumo, etapas, quantidade)),
       }))
       .filter((insumo) => insumo.consumo_total > 0);
 

@@ -29,13 +29,14 @@ const NOME_ORIGEM: Record<OrigemAtencao, string> = {
   Estoque: "Estoque",
   Validade: "Validade",
   Compras: "Compras",
+  Propostas: "Propostas",
   Aviso: "Avisos",
 };
 
 /**
  * Tabela "Precisa de atenção hoje" do Início: uma linha por item, do mais
- * grave para o menos grave, com as quatro origens que o Início tinha em
- * listas separadas (estoque, validade, compras e avisos). Mostra 10 linhas;
+ * grave para o menos grave, com as origens que o Início tinha em listas
+ * separadas e as propostas perto de vencer. Mostra 10 linhas;
  * "Ver todos" abre o resto na própria tabela.
  */
 export function TabelaAtencaoHoje({

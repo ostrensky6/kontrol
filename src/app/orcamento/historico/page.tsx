@@ -16,10 +16,12 @@ import {
   duplicarVersaoFinal,
 } from "@/lib/actions/orcamento-historico";
 import { formatCurrency as brl, formatDate, formatDateTime } from "@/lib/formatters";
-import { contemBusca, contemBuscaEm } from "@/lib/busca";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
+import { MODALIDADES_SELECIONAVEIS } from "@/lib/orcamento/demanda-detalhe";
+import { dadosDaVersao, repartirPreco, versaoAtendeFiltros } from "@/lib/orcamento/historico-filtro";
 import { rotuloModalidade } from "@/lib/orcamento/orcamento-economico";
+import { lerTudo } from "@/lib/supabase/ler-tudo";
 import { hojeCalendario, rotuloStatusVersaoFinal, statusEfetivoVersaoFinal } from "@/lib/orcamento/rotulos-status";
 import { podeOrcamento } from "@/lib/orcamento/governanca";
 import { STATUS_APROVADOS, classificacoesPermitidas } from "@/lib/orcamento/transicoes-versao";
@@ -120,8 +122,6 @@ const statusOptions = [
   ["convertido_projeto", "Convertido em projeto"],
 ] as const;
 
-
-
 export default async function HistoricoOrcamentosPage({
   searchParams,
 }: {
@@ -133,23 +133,20 @@ export default async function HistoricoOrcamentosPage({
 
   const filtros = await searchParams;
   const supabase = await createClient();
-  const db = supabase as unknown as {
-    from: (table: "orcamento_final_versoes") => {
-      select: (columns: string) => {
-        order: (column: string, options?: { ascending?: boolean }) => Promise<{ data: unknown[] | null; error: { message: string } | null }>;
-      };
-    };
-  };
-  const { data, error } = await db
-    .from("orcamento_final_versoes")
-    .select(
-      "id, demanda_id, versao, numero, status, reformulacao_de, validade_dias, valido_ate, total_final, total_laboratorio_custo, total_laboratorio_preco, total_projeto_custo, total_projeto_final, criado_por, criado_em, duplicada_de_id, cancelado_em, cancelado_motivo, classificado_em, classificacao_motivo, snapshot, demandas_propostas(id, titulo, cliente_nome, responsavel_interno, modalidade)",
-    )
-    .order("criado_em", { ascending: false });
+  const { data, error } = await lerTudo<VersaoFinal>((de, ate) =>
+    supabase
+      .from("orcamento_final_versoes")
+      .select(
+        "id, demanda_id, versao, numero, status, reformulacao_de, validade_dias, valido_ate, total_final, total_laboratorio_custo, total_laboratorio_preco, total_projeto_custo, total_projeto_final, criado_por, criado_em, duplicada_de_id, cancelado_em, cancelado_motivo, classificado_em, classificacao_motivo, snapshot, demandas_propostas(id, titulo, cliente_nome, responsavel_interno, modalidade)",
+      )
+      .order("criado_em", { ascending: false })
+      .order("id", { ascending: false })
+      .range(de, ate),
+  );
   if (error) throw new Error(error.message);
 
   const hoje = hojeCalendario();
-  const lidas = ((data ?? []) as unknown as VersaoFinal[]).map((versao) => ({
+  const lidas = data.map((versao) => ({
     ...versao,
     status: statusEfetivoVersaoFinal(versao, hoje),
   }));
@@ -157,7 +154,9 @@ export default async function HistoricoOrcamentosPage({
     ...versao,
     anterior: encontrarAnterior(lidas, versao),
   }));
-  const versoes = filtrarVersoes(todas, filtros);
+  const versoes = todas.filter((versao) =>
+    versaoAtendeFiltros(versao, dadosDaVersao(normalizarSnapshot(versao.snapshot).demanda, versao.demandas_propostas), filtros),
+  );
   const comparada = todas.find((item) => item.id === Number(filtros.comparar));
   const filtrosAvancados = [
     filtros.responsavel, filtros.modalidade, filtros.emitido_de, filtros.emitido_ate,
@@ -259,7 +258,12 @@ export default async function HistoricoOrcamentosPage({
                 <input name="responsavel" defaultValue={filtros.responsavel ?? ""} className={inputCls} />
               </CampoFiltro>
               <CampoFiltro label="Modalidade">
-                <input name="modalidade" defaultValue={filtros.modalidade ?? ""} className={inputCls} />
+                <select name="modalidade" defaultValue={filtros.modalidade ?? ""} className={inputCls}>
+                  <option value="">Todas</option>
+                  {MODALIDADES_SELECIONAVEIS.map(([valor, rotulo]) => (
+                    <option key={valor} value={valor}>{rotulo}</option>
+                  ))}
+                </select>
               </CampoFiltro>
               <CampoFiltro label="Emitida de">
                 <input name="emitido_de" type="date" defaultValue={filtros.emitido_de ?? ""} className={inputCls} />
@@ -292,7 +296,11 @@ export default async function HistoricoOrcamentosPage({
         </form>
 
         {comparada && (
-          <ComparacaoLadoALado atual={comparada} anterior={comparada.anterior} />
+          <ComparacaoLadoALado
+            atual={comparada}
+            anterior={comparada.anterior}
+            fechar={hrefHistorico({ ...filtros, comparar: undefined })}
+          />
         )}
 
         {/* Lista: título ocupa o espaço livre; data, situação e preço em colunas fixas, juntos. */}
@@ -410,7 +418,7 @@ export default async function HistoricoOrcamentosPage({
                             <Link href={`/orcamento/final/${item.id}`} className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">
                               Abrir / PDF
                             </Link>
-                            <Link href={`/orcamento/historico?${new URLSearchParams({ ...limparFiltros(filtros), comparar: String(item.id) }).toString()}`} className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">
+                            <Link href={hrefHistorico({ ...filtros, comparar: String(item.id) })} className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">
                               Comparar com a anterior
                             </Link>
                             {podeDuplicar && !propostasAprovadas.has(item.demanda_id) && (
@@ -462,44 +470,6 @@ const campoCls = "h-9 rounded-md border border-input bg-card px-3 text-sm";
 const inputCls =
   "mt-1 w-full rounded-md border border-input bg-card px-2 py-2 text-sm";
 
-function filtrarVersoes(versoes: VersaoComAnterior[], filtros: SearchParams) {
-  const dataMin = (valor: string, min?: string) => !min || valor.slice(0, 10) >= min;
-  const dataMax = (valor: string, max?: string) => !max || valor.slice(0, 10) <= max;
-  const numeroMin = (valor: number, min?: string) => !min || valor >= Number(min);
-  const numeroMax = (valor: number, max?: string) => !max || valor <= Number(max);
-
-  return versoes.filter((item) => {
-    const demanda = item.demandas_propostas;
-    const snapshot = normalizarSnapshot(item.snapshot);
-    const buscaLivre = [
-      item.numero,
-      demanda?.titulo,
-      demanda?.cliente_nome,
-      demanda?.responsavel_interno,
-      demanda?.modalidade,
-      snapshot.demanda?.titulo,
-      snapshot.demanda?.cliente_nome,
-      snapshot.demanda?.responsavel_interno,
-      snapshot.demanda?.modalidade,
-      item.status,
-      rotuloStatusVersaoFinal(item.status),
-    ];
-    return (
-      contemBuscaEm(buscaLivre, filtros.texto) &&
-      (!filtros.status || item.status === filtros.status) &&
-      contemBusca(snapshot.demanda?.cliente_nome ?? demanda?.cliente_nome, filtros.cliente) &&
-      contemBusca(snapshot.demanda?.responsavel_interno ?? demanda?.responsavel_interno ?? item.criado_por, filtros.responsavel) &&
-      contemBusca(snapshot.demanda?.modalidade ?? demanda?.modalidade, filtros.modalidade) &&
-      dataMin(item.criado_em, filtros.emitido_de) &&
-      dataMax(item.criado_em, filtros.emitido_ate) &&
-      (!item.valido_ate || dataMin(item.valido_ate, filtros.validade_de)) &&
-      (!item.valido_ate || dataMax(item.valido_ate, filtros.validade_ate)) &&
-      numeroMin(Number(item.total_final ?? 0), filtros.valor_min) &&
-      numeroMax(Number(item.total_final ?? 0), filtros.valor_max)
-    );
-  });
-}
-
 function encontrarAnterior(versoes: VersaoFinal[], atual: VersaoFinal) {
   return versoes
     .filter((item) => item.demanda_id === atual.demanda_id && item.versao < atual.versao)
@@ -528,22 +498,10 @@ function composicaoEconomica(item: VersaoFinal, snapshot: SnapshotFinal) {
   const parametros: SnapshotParametro[] = Array.isArray(economia)
     ? economia.map((p) => ({ key: p.chave, label: p.label, amount: p.valorNominal }))
     : snapshot.consolidado?.parametrosProjeto ?? [];
-  const totalParametros = (predicado: (parametro: SnapshotParametro) => boolean) =>
-    parametros
-      .filter(predicado)
-      .reduce((total, parametro) => total + Number(parametro.amount ?? 0), 0);
-  const taxasImpostos = totalParametros((parametro) => {
-    const chave = `${parametro.key ?? ""} ${parametro.label ?? ""}`.toLocaleLowerCase("pt-BR");
-    return ["taxa", "imposto", "incubacao", "admin", "administr"].some((token) => chave.includes(token));
-  });
-  const margemLucro =
-    totalParametros((parametro) => {
-      const chave = `${parametro.key ?? ""} ${parametro.label ?? ""}`.toLocaleLowerCase("pt-BR");
-      return ["margem", "lucro", "markup"].some((token) => chave.includes(token));
-    }) || Math.max(0, Number(item.total_final ?? 0) - subtotalCustos - taxasImpostos);
-  const fundosInvestimentos = totalParametros((parametro) => {
-    const chave = `${parametro.key ?? ""} ${parametro.label ?? ""}`.toLocaleLowerCase("pt-BR");
-    return ["fundo", "invest", "equip", "reserva"].some((token) => chave.includes(token));
+  const { taxasImpostos, margemLucro, fundosInvestimentos } = repartirPreco({
+    totalFinal: Number(item.total_final ?? 0),
+    subtotalCustos,
+    parametros,
   });
 
   return {
@@ -554,6 +512,11 @@ function composicaoEconomica(item: VersaoFinal, snapshot: SnapshotFinal) {
     margemLucro,
     fundosInvestimentos,
   };
+}
+
+function hrefHistorico(filtros: SearchParams) {
+  const consulta = new URLSearchParams(limparFiltros(filtros)).toString();
+  return consulta ? `/orcamento/historico?${consulta}` : "/orcamento/historico";
 }
 
 function limparFiltros(filtros: SearchParams) {
@@ -571,7 +534,6 @@ function CampoFiltro({ label, children }: { label: string; children: React.React
   );
 }
 
-
 function Comparacao({ atual, anterior }: { atual: number; anterior: number }) {
   const diferenca = atual - anterior;
   const percentual = anterior !== 0 ? (diferenca / anterior) * 100 : 0;
@@ -584,7 +546,16 @@ function Comparacao({ atual, anterior }: { atual: number; anterior: number }) {
   );
 }
 
-function ComparacaoLadoALado({ atual, anterior }: { atual: VersaoComAnterior; anterior: VersaoFinal | null }) {
+function ComparacaoLadoALado({
+  atual,
+  anterior,
+  fechar,
+}: {
+  atual: VersaoComAnterior;
+  anterior: VersaoFinal | null;
+  /** a lista, com os mesmos filtros */
+  fechar: string;
+}) {
   const snapAtual = normalizarSnapshot(atual.snapshot);
   const snapAnterior = anterior ? normalizarSnapshot(anterior.snapshot) : null;
   return (
@@ -596,7 +567,7 @@ function ComparacaoLadoALado({ atual, anterior }: { atual: VersaoComAnterior; an
             {atual.numero} contra {anterior ? anterior.numero : "primeira versão"}.
           </p>
         </div>
-        <Link href="/orcamento/historico" className="text-sm text-muted-foreground hover:underline">Fechar comparação</Link>
+        <Link href={fechar} scroll={false} className="text-sm text-muted-foreground hover:underline">Fechar comparação</Link>
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <PainelComparado titulo="Versão selecionada" versao={atual} snapshot={snapAtual} />
@@ -661,7 +632,6 @@ function Info({ label, value, wide = false }: { label: string; value: string; wi
     </div>
   );
 }
-
 
 function Status({ status }: { status: string }) {
   const cls =

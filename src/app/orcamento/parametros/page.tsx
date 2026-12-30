@@ -17,6 +17,8 @@ import {
   formatPercent,
 } from "@/lib/formatters";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
+import { rotuloStatusModulo } from "@/lib/orcamento/rotulos-status";
+import { quantos } from "@/lib/plural";
 import { novaLeitura } from "@/lib/supabase/leitura";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -205,8 +207,8 @@ export default async function ParametrosEconomicosPage() {
                 {versao.escopo === "laboratorio_global" ? "Laboratório global" : "Projeto"}
               </span>
               <span className="tabular-nums">v{versao.versao}</span>
-              <span>{versao.orcamento_projeto_id ? `Projeto #${versao.orcamento_projeto_id}` : "Global"}</span>
-              <span className="truncate" title={versao.origem}>{versao.origem}</span>
+              <span>{versao.orcamento_projeto_id ? `Projeto nº ${versao.orcamento_projeto_id}` : "Global"}</span>
+              <span className="truncate">{ORIGEM_VERSAO[versao.origem] ?? versao.origem}</span>
               <span className="text-xs tabular-nums text-muted-foreground">{formatDateTime(versao.criado_em)}</span>
               <span className="truncate text-xs text-muted-foreground" title={resumirPayloadVersao(versao.parametros)}>
                 {resumirPayloadVersao(versao.parametros)}
@@ -297,8 +299,8 @@ export default async function ParametrosEconomicosPage() {
           <PainelCustos
             titulo="Custos recebidos"
             itens={[
-              ["Laboratório", brl(custoMedio), `${breakdowns.length} análise(s) no catálogo calculado`],
-              ["Projeto", brl(totalProjetoCusto), `${projetosCalculados.length} orçamento(s) recentes considerados`],
+              ["Laboratório", brl(custoMedio), `${quantos(breakdowns.length, "análise")} no catálogo`],
+              ["Projeto", brl(totalProjetoCusto), `${quantos(projetosCalculados.length, "orçamento recente", "orçamentos recentes")}`],
               ["Consolidado", brl(custoMedio + totalProjetoCusto), "base de simulação antes dos parâmetros"],
             ]}
           />
@@ -314,15 +316,15 @@ export default async function ParametrosEconomicosPage() {
               }
             />
             <dl className="grid sm:grid-cols-2">
-              <InfoParametro label="Laboratório" value={`Preço = custo x (1 + ${pct(fatorTotal)})`} />
-              <InfoParametro label="Projeto" value="Total = custo / (1 - soma dos percentuais)" />
-              <InfoParametro label="Base laboratório" value={`${brl(custoMedio)} -> ${brl(precoMedio)}`} />
-              <InfoParametro label="Base projeto" value={`${brl(totalProjetoCusto)} -> ${brl(totalProjetoFinal)}`} />
+              <InfoParametro label="Laboratório" value={`Preço = custo × (1 + ${pct(fatorTotal)})`} />
+              <InfoParametro label="Projeto" value="Total = custo ÷ (1 − soma dos percentuais)" />
+              <InfoParametro label="Base laboratório" value={`${brl(custoMedio)} → ${brl(precoMedio)}`} />
+              <InfoParametro label="Base projeto" value={`${brl(totalProjetoCusto)} → ${brl(totalProjetoFinal)}`} />
             </dl>
             <p className="px-3 py-1.5 text-xs text-muted-foreground">
               {projetosInvalidos.length > 0 ? (
                 <span className="font-medium text-danger-strong">
-                  {projetosInvalidos.length} orçamento(s) de projeto têm gross-up inválido e precisam de revisão antes de emissão.
+                  Orçamentos de projeto com percentuais que somam 100% ou mais: {projetosInvalidos.length}. Revise antes de emitir.
                 </span>
               ) : (
                 <span>Percentuais válidos nos orçamentos recentes (soma abaixo de 100%).</span>
@@ -387,7 +389,7 @@ export default async function ParametrosEconomicosPage() {
             <section tabIndex={0} aria-label="Orçamentos de projeto considerados" className="overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
               <Cabecalho
                 titulo="Orçamentos de projeto considerados"
-                subtitulo="Leitura recente para validar base, itens, fator de gross-up e bloqueios."
+                subtitulo="Os oito orçamentos de projeto mais recentes: custo, percentuais somados e se a conta fecha."
               />
               {/* três colunas, cada uma com o detalhe embaixo: em 1280 px o quadro tem uns
                   470 px e as seis colunas antigas empurravam Total e Validação para fora */}
@@ -395,7 +397,7 @@ export default async function ParametrosEconomicosPage() {
                 <TableHeader className={cabecalhoTabela}>
                   <TableRow className="hover:bg-transparent">
                     <TableHead>Projeto</TableHead>
-                    <TableHead className="text-right">Custo e gross-up</TableHead>
+                    <TableHead className="text-right">Custo e percentuais</TableHead>
                     <TableHead className="text-right">Total e validação</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -408,12 +410,12 @@ export default async function ParametrosEconomicosPage() {
                           <Link
                             href={projeto.href}
                             className="block truncate font-medium text-brand-700 hover:underline dark:text-brand-300"
-                            title={`#${projeto.id} ${projeto.titulo ?? "Sem título"}`}
+                            title={`Nº ${projeto.id} · ${projeto.titulo ?? "Sem título"}`}
                           >
-                            #{projeto.id} {projeto.titulo ?? "Sem título"}
+                            Nº {projeto.id} · {projeto.titulo ?? "Sem título"}
                           </Link>
                           <span className="block truncate text-xs text-muted-foreground" title={projeto.cliente_nome ?? undefined}>
-                            {[projeto.status ?? "sem status", projeto.cliente_nome, `${itens} ${itens === 1 ? "item" : "itens"}`]
+                            {[rotuloStatusModulo(projeto.status), projeto.cliente_nome, quantos(itens, "item", "itens")]
                               .filter(Boolean)
                               .join(" · ")}
                           </span>
@@ -454,6 +456,27 @@ export default async function ParametrosEconomicosPage() {
 }
 
 const cabecalhoTabela = "whitespace-nowrap";
+
+/** De qual tela veio cada versão gravada. */
+const ORIGEM_VERSAO: Record<string, string> = {
+  "orcamento/parametros": "Esta tela",
+  "orcamento/projetos": "Orçamento de projeto",
+  kontrol: "Kontrol",
+};
+
+const ROTULO_PARAMETRO: Record<string, string> = {
+  dias_uteis_ano: "dias úteis no ano",
+  margem_lucro: "margem",
+  impostos: "impostos",
+  impostos_legacy: "impostos",
+  taxas: "taxas",
+  incubacao: "incubação",
+  reserva: "reserva",
+  investimentos: "investimentos",
+  fundo_reserva: "reserva",
+  fundo_investimento: "investimento",
+  lucro: "lucro",
+};
 
 function AjudaVersoes() {
   return (
@@ -634,11 +657,11 @@ function somarParametrosProjeto(
 }
 
 function resumirPayloadVersao(payload: unknown) {
-  if (!payload || typeof payload !== "object") return "sem payload";
+  if (!payload || typeof payload !== "object") return "sem detalhe";
   const record = payload as Record<string, unknown>;
   const entradas = Object.entries(record)
     .filter(([, value]) => typeof value === "number" || typeof value === "string")
     .slice(0, 3)
-    .map(([key, value]) => `${key}: ${String(value)}`);
-  return entradas.length > 0 ? entradas.join(" · ") : "payload estruturado";
+    .map(([key, value]) => `${ROTULO_PARAMETRO[key] ?? key.replaceAll("_", " ")}: ${typeof value === "number" ? formatNumber(value) : value}`);
+  return entradas.length > 0 ? entradas.join(" · ") : "sem detalhe";
 }

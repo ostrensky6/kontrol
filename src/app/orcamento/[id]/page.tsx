@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { pendenciasDeInsumo, textoPendenciaInsumo } from "@/lib/orcamento/insumos-sem-custo";
 import { corridaDivididaNoItem, resumoCorridas } from "@/lib/orcamento/item-custeio";
+import { VALIDADE_MAXIMA_DIAS } from "@/lib/orcamento/numero-digitado";
+import { somarDiasIso } from "@/lib/estoque/situacao-insumo";
 import type { ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { buttonVariants } from "@/components/ui/button";
 import { calcularTodas, type FonteCustoInsumos } from "@/lib/costing/loader";
@@ -38,6 +40,7 @@ import { NavegacaoEtapas } from "@/components/orcamento/NavegacaoEtapas";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
 import { novaLeitura, semRegistro } from "@/lib/supabase/leitura";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { modalidadeExigeProjeto } from "@/lib/orcamento/orcamento-economico";
 import { quantos } from "@/lib/plural";
 
 export const dynamic = "force-dynamic";
@@ -134,7 +137,6 @@ export default async function OrcamentoDetalhe({
   const snapshotCalculado = montarSnapshotLaboratorio(itens, breakdowns) as SnapshotLaboratorio;
   const snapshotPersistido = isRecord(orc.custo_snapshot) ? (orc.custo_snapshot as SnapshotLaboratorio) : {};
   const snapshotOperacional = snapshotPersistido.totais ? snapshotPersistido : snapshotCalculado;
-  const totaisOperacionais = snapshotOperacional.totais ?? {};
   const snapshotGeradoEm =
     isRecord(snapshotOperacional) && typeof snapshotOperacional.gerado_em === "string"
       ? snapshotOperacional.gerado_em
@@ -179,6 +181,16 @@ export default async function OrcamentoDetalhe({
     };
   });
 
+  // o pé da tabela e o resumo somam o que as linhas mostram: é o mesmo valor que vai para a proposta
+  const somaDasLinhas = (campo: "reagentes" | "equipamentos" | "maoObra" | "overhead") =>
+    linhasTecnicas.reduce((soma, linha) => soma + linha[campo], 0);
+  const totais = {
+    reagentes: somaDasLinhas("reagentes"),
+    equipamentos: somaDasLinhas("equipamentos"),
+    maoObra: somaDasLinhas("maoObra"),
+    overhead: somaDasLinhas("overhead"),
+  };
+
   // detecta itens cujo preço atual, para a mesma quantidade, difere do gravado
   const desatualizado = itens.some((it) => {
     const atual = paraAmostras(it.codigo_analise, Number(it.n_amostras), { dividirCorrida: corridaDivididaNoItem(it.valor_snapshot) })?.preco;
@@ -194,24 +206,18 @@ export default async function OrcamentoDetalhe({
     desatualizado ? PENDENCIA_RECALCULAR : null,
     ...insumosPendentes.map(textoPendenciaInsumo),
   ].filter(Boolean) as string[];
-  const custoResumo = Number(totaisOperacionais.custo ?? totalCusto);
   const tabs = [
     { href: "#identificacao-tecnica", label: "Identificação", meta: orc.responsavel ? "preenchida" : "pendente" },
     { href: "#analises-quantidades", label: "Análises", meta: quantos(itens.length, "linha") },
     { href: "#composicao-tecnica", label: "Composição", meta: quantos(totalAmostras, "amostra") },
-    { href: "#totais-tecnicos", label: "Totais", meta: brl(custoResumo) },
+    { href: "#totais-tecnicos", label: "Totais", meta: brl(totalCusto) },
     { href: "#revisao-laboratorio", label: "Revisão", meta: revisaoPendencias.length === 0 ? "liberada" : quantos(revisaoPendencias.length, "pendência") },
     { href: "#historico-laboratorio", label: "Histórico", meta: quantos(eventos.length, "evento") },
   ];
 
   const validade =
     orc.data_orcamento && orc.validade_dias
-      ? formatDate(
-          new Date(
-            new Date(orc.data_orcamento).getTime() +
-              orc.validade_dias * 86400000,
-          ),
-        )
+      ? formatDate(somarDiasIso(orc.data_orcamento.slice(0, 10), orc.validade_dias))
       : null;
 
   const inp =
@@ -331,7 +337,7 @@ export default async function OrcamentoDetalhe({
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <h1 className="text-xl font-semibold tracking-tight">Custos laboratoriais nº {orc.id}</h1>
               <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">{rotuloStatusModulo(orc.status)}</span>
-              <span className="text-lg font-semibold tabular-nums text-brand-800 dark:text-brand-200">{brl(custoResumo)}</span>
+              <span className="text-lg font-semibold tabular-nums text-brand-800 dark:text-brand-200">{brl(totalCusto)}</span>
               <span className="text-xs text-muted-foreground">de custo</span>
             </div>
             <p className="mt-0.5 text-sm text-muted-foreground">
@@ -409,16 +415,16 @@ export default async function OrcamentoDetalhe({
                 </span>
               </div>
               <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm sm:ml-auto">
-                <ResumoOperacional titulo="Amostras" valor={Number(totaisOperacionais.amostras ?? totalAmostras)} numero />
-                <ResumoOperacional titulo="Preço preservado" valor={Number(totaisOperacionais.preco ?? totalPreco)} discreto />
-                <ResumoOperacional titulo="Subtotal custo" valor={custoResumo} destaque />
+                <ResumoOperacional titulo="Amostras" valor={totalAmostras} numero />
+                <ResumoOperacional titulo="Preço preservado" valor={totalPreco} discreto />
+                <ResumoOperacional titulo="Subtotal custo" valor={totalCusto} destaque />
               </dl>
             </div>
             <dl className="mt-2 grid grid-cols-2 gap-1.5 text-sm lg:grid-cols-4">
-              <ResumoOperacional titulo="Reagentes e materiais" valor={Number(totaisOperacionais.reagentes ?? 0)} bloco />
-              <ResumoOperacional titulo="Equipamentos" valor={Number(totaisOperacionais.equipamentos ?? 0)} bloco />
-              <ResumoOperacional titulo="Mão de obra" valor={Number(totaisOperacionais.mao_obra ?? 0)} bloco />
-              <ResumoOperacional titulo="Overhead" valor={Number(totaisOperacionais.overhead ?? 0)} bloco />
+              <ResumoOperacional titulo="Reagentes e materiais" valor={totais.reagentes} bloco />
+              <ResumoOperacional titulo="Equipamentos" valor={totais.equipamentos} bloco />
+              <ResumoOperacional titulo="Mão de obra" valor={totais.maoObra} bloco />
+              <ResumoOperacional titulo="Overhead" valor={totais.overhead} bloco />
             </dl>
           </section>
 
@@ -430,7 +436,7 @@ export default async function OrcamentoDetalhe({
               </h2>
               <span className="text-xs text-muted-foreground/80">
                 {bloqueado && <span className="no-print mr-2 font-medium text-warning-strong">{motivoBloqueio}</span>}
-                {totalAmostras} amostra(s)
+                {quantos(totalAmostras, "amostra")}
               </span>
             </div>
           <div className="mt-2 overflow-x-auto rounded-lg border border-border">
@@ -494,13 +500,14 @@ export default async function OrcamentoDetalhe({
                           <input type="hidden" name="codigo_analise" value={linha.codigo} />
                           <input type="hidden" name="acao" value="remover" />
                           <SubmitButton
-                            variant="link"
-                            size="sm"
-                            pendingLabel="Removendo…"
-                            className="h-auto p-0 text-xs text-danger-strong"
+                            variant="ghost"
+                            size="icon"
+                            pendingLabel="…"
+                            className="size-8 text-danger-strong"
                             aria-label={`Remover ${linha.codigo}`}
+                            title="Remover análise"
                           >
-                            Remover
+                            <Trash2 className="size-4" aria-hidden />
                           </SubmitButton>
                         </FormEstado>
                       )}
@@ -522,10 +529,10 @@ export default async function OrcamentoDetalhe({
                     <TableCell></TableCell>
                     <TableCell></TableCell>
                     <TableCell className="tabular-nums">{totalAmostras}</TableCell>
-                    <TableCell className="tabular-nums text-muted-foreground no-print">{brl(Number(totaisOperacionais.reagentes ?? 0))}</TableCell>
-                    <TableCell className="tabular-nums">{brl(Number(totaisOperacionais.equipamentos ?? 0))}</TableCell>
-                    <TableCell className="tabular-nums">{brl(Number(totaisOperacionais.mao_obra ?? 0))}</TableCell>
-                    <TableCell className="tabular-nums">{brl(Number(totaisOperacionais.overhead ?? 0))}</TableCell>
+                    <TableCell className="tabular-nums text-muted-foreground no-print">{brl(totais.reagentes)}</TableCell>
+                    <TableCell className="tabular-nums">{brl(totais.equipamentos)}</TableCell>
+                    <TableCell className="tabular-nums">{brl(totais.maoObra)}</TableCell>
+                    <TableCell className="tabular-nums">{brl(totais.overhead)}</TableCell>
                     <TableCell className="text-base font-semibold tabular-nums text-brand-700 dark:text-brand-300">
                       {brl(totalCusto)}
                     </TableCell>
@@ -536,6 +543,21 @@ export default async function OrcamentoDetalhe({
               )}
             </Table>
           </div>
+          {demanda && !bloqueado && (
+            <p className="no-print mt-1.5 text-xs text-muted-foreground">
+              Laudo, interpretação e reuniões não entram aqui:{" "}
+              {modalidadeExigeProjeto(demanda.modalidade) ? (
+                <Link href={`/orcamento/demandas/${demanda.id}?etapa=projeto`} className="font-medium text-primary hover:underline">
+                  lance em Custos do projeto
+                </Link>
+              ) : (
+                <Link href={`/orcamento/demandas/${demanda.id}`} className="font-medium text-primary hover:underline">
+                  mude o tipo do orçamento para incluir os custos do projeto
+                </Link>
+              )}
+              .
+            </p>
+          )}
           </section>
 
           <section id="composicao-tecnica" className="no-print mt-3 scroll-mt-24">
@@ -549,9 +571,9 @@ export default async function OrcamentoDetalhe({
               colunas={["Bloco", "Como é calculado", "Subtotal"]}
               vazio="Sem composição técnica calculada."
               linhas={[
-                ["Reagentes e materiais", `Consumo por amostra × amostras, mais os itens cobrados por corrida × corridas necessárias. Preço: ${orc.fonte_custo_insumos === "custo_medio_ponderado" ? "média dos lotes liberados" : "custo padrão do insumo"}.`, brl(Number(totaisOperacionais.reagentes ?? 0))],
-                ["Equipamentos", "Custo diário do equipamento (depreciação e manutenção) dividido pela capacidade da análise.", brl(Number(totaisOperacionais.equipamentos ?? 0))],
-                ["Mão de obra", "Horas de bancada das corridas necessárias × valor-hora da equipe.", brl(Number(totaisOperacionais.mao_obra ?? 0))],
+                ["Reagentes e materiais", `Consumo por amostra × amostras, mais os itens cobrados por corrida × corridas necessárias. Preço: ${orc.fonte_custo_insumos === "custo_medio_ponderado" ? "média dos lotes liberados" : "custo padrão do insumo"}.`, brl(totais.reagentes)],
+                ["Equipamentos", "Custo diário do equipamento (depreciação e manutenção) dividido pela capacidade da análise.", brl(totais.equipamentos)],
+                ["Mão de obra", "Horas de bancada das corridas necessárias × valor-hora da equipe.", brl(totais.maoObra)],
                 [
                   <span key="overhead" className="inline-flex items-center gap-1">
                     Overhead técnico
@@ -561,7 +583,7 @@ export default async function OrcamentoDetalhe({
                     </HelpTip>
                   </span>,
                   "Horas de bancada das corridas necessárias × custo-hora de overhead.",
-                  brl(Number(totaisOperacionais.overhead ?? 0)),
+                  brl(totais.overhead),
                 ],
               ]}
             />
@@ -591,7 +613,7 @@ export default async function OrcamentoDetalhe({
               </HelpTip>
             </div>
             <span className="text-xs text-muted-foreground/80">
-              {bloqueado ? motivoBloqueio : `${analises?.length ?? 0} análise(s) ativa(s)`}
+              {bloqueado ? motivoBloqueio : quantos(analises?.length ?? 0, "análise ativa", "análises ativas")}
             </span>
           </div>
           <TabelaCatalogoAnalises
@@ -654,7 +676,7 @@ export default async function OrcamentoDetalhe({
             </div>
             <div>
               <label htmlFor="salvarCabecalho-validade_dias" className={lbl}>Validade (dias)</label>
-              <input id="salvarCabecalho-validade_dias" aria-label="Validade (dias)" name="validade_dias" type="number" min="0" step="1" defaultValue={orc.validade_dias ?? 30} className={campo} />
+              <input id="salvarCabecalho-validade_dias" aria-label="Validade (dias)" name="validade_dias" type="number" min="1" max={VALIDADE_MAXIMA_DIAS} step="1" defaultValue={orc.validade_dias ?? 30} className={campo} />
             </div>
             <div>
               <label htmlFor="cabecalho-responsavel" className={lbl}>Responsável (laboratório)</label>

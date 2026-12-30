@@ -1,4 +1,5 @@
 import { modalidadeExigeLaboratorio, modalidadeExigeProjeto } from "./orcamento-economico";
+import { quantos } from "@/lib/plural";
 
 export type EtapaId = "demanda" | "laboratorio" | "projeto" | "parametros" | "final" | "historico";
 
@@ -163,7 +164,7 @@ export function montarEtapasProposta(args: EntradaEtapasProposta): EtapaProposta
       id: "historico",
       label: "Histórico e auditoria",
       estado: "pendente",
-      status: `${args.versoesFinais} versão(ões)`,
+      status: quantos(args.versoesFinais, "versão", "versões"),
       aplicavel: true,
       obrigatoria: false,
       href: hrefEtapa(args.demandaId, "historico"),

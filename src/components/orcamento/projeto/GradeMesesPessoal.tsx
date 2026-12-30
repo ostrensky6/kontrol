@@ -7,7 +7,7 @@ import { HelpExample, HelpTip } from "@/components/common/HelpTip";
 import { formatCurrency as brl } from "@/lib/formatters";
 import { anosDoProjeto, subtotalCusto } from "@/lib/project-budget/editor";
 import { NOTA_VALOR_MASCARADO, VALOR_MASCARADO } from "@/lib/cadastros/mascara";
-import { FormAcao, type AcaoFormulario } from "./FormAcao";
+import { FormAcao, type AcaoFormulario } from "@/components/common/FormAcao";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHead } from "@/components/ui/table";
 
 export type LinhaPessoal = {

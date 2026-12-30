@@ -28,6 +28,7 @@ export function StatCard({
   detail,
   tone = "neutral",
   icon: Icon,
+  ajuda,
   className,
 }: {
   label: string;
@@ -35,13 +36,18 @@ export function StatCard({
   detail?: React.ReactNode;
   tone?: Tone;
   icon?: LucideIcon;
+  /** O "?" ao lado do rótulo. */
+  ajuda?: React.ReactNode;
   className?: string;
 }) {
   return (
     <div className={cn("rounded-lg border border-border bg-card p-4 shadow-xs", className)}>
       {/* o rótulo nunca é cortado com reticências: se não couber, quebra em duas linhas */}
       <div className="flex items-start justify-between gap-2">
-        <span className="text-xs font-medium leading-tight text-muted-foreground">{label}</span>
+        <span className="text-xs font-medium leading-tight text-muted-foreground">
+          {label}
+          {ajuda && <span className="ml-1 inline-block align-middle">{ajuda}</span>}
+        </span>
         {Icon ? (
           <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         ) : (
