@@ -132,13 +132,13 @@ begin
   v_snapshot := jsonb_build_object('demanda', jsonb_build_object('id', v_demanda),
                                    'orcamentos_analises', '[]'::jsonb, 'orcamentos_projeto', '[]'::jsonb);
   insert into public.orcamento_final_versoes (demanda_id, versao, numero, status, validade_dias, valido_ate, snapshot)
-  values (v_demanda, 1, 'TS-0135-v1', 'aprovado', 30, current_date + 30, v_snapshot)
+  values (v_demanda, 1, 'TS-0135-v1', 'aprovado', 30, kontrol_private.hoje_brasilia() + 30, v_snapshot)
   returning id into v_aprovada;
   insert into public.orcamento_final_versoes (demanda_id, versao, numero, status, validade_dias, valido_ate, snapshot)
-  values (v_demanda, 2, 'TS-0135-v2', 'emitido', 30, current_date + 30, v_snapshot)
+  values (v_demanda, 2, 'TS-0135-v2', 'emitido', 30, kontrol_private.hoje_brasilia() + 30, v_snapshot)
   returning id into v_emitida;
   insert into public.orcamento_final_versoes (demanda_id, versao, numero, status, validade_dias, valido_ate, snapshot)
-  values (v_demanda, 3, 'TS-0135-v3', 'enviado', 10, current_date - 1, v_snapshot)
+  values (v_demanda, 3, 'TS-0135-v3', 'enviado', 10, kontrol_private.hoje_brasilia() - 1, v_snapshot)
   returning id into v_vencida;
 
   insert into public.orcamento_projeto_links (orcamento_final_versao_id, token_hash)
