@@ -790,6 +790,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "Na aba 'Documento do cliente', escolha como a tabela sai: 'Por serviço' mostra uma linha por análise e uma só para a execução do projeto; 'Item a item' abre pessoal, material e viagens. O total é o mesmo.",
           "Emita a proposta. Depois da aprovação, o Coordenador recebe um aviso e cria o planejamento pelo botão 'Gerar planejamento desta proposta'; nada é criado sozinho.",
           "Na proposta emitida, abra 'Link de aprovação do cliente' e crie o link: aparece uma mensagem pronta, que você manda pelo seu e-mail ou WhatsApp. O Kontrol não envia nada sozinho.",
+          "Pelo mesmo link o cliente aprova, pede um ajuste ou diz que não vai seguir. A resposta aparece no alto da proposta e a coordenação recebe um aviso. Para atender a um ajuste, mude o orçamento e emita uma nova versão; para encerrar, use 'Registrar como recusada'.",
         ],
       },
       {

@@ -9,11 +9,13 @@ import { DocumentoProposta } from "@/components/orcamento/documento/DocumentoPro
 import { ExportOrcamentoFinalButtons } from "@/components/orcamento/ExportOrcamentoFinalButtons";
 import { FormEstado } from "@/components/orcamento/FormEstado";
 import { PainelInterno } from "@/components/orcamento/interno/PainelInterno";
+import { RespostasDoCliente } from "@/components/orcamento/documento/RespostasDoCliente";
 import { LinkPublicoPainel, type LinkPublicoResumo } from "@/components/orcamento/LinkPublicoPainel";
 import { PrintButton } from "@/components/orcamento/PrintButton";
 import { buttonVariants } from "@/components/ui/button";
 import {
   cancelarVersaoFinal,
+  classificarVersaoFinal,
   duplicarVersaoFinal,
   gerarPlanejamentoDaProposta,
   reemitirComPercentuais,
@@ -37,6 +39,7 @@ import {
   rotuloStatusVersaoFinal,
   statusEfetivoVersaoFinal,
 } from "@/lib/orcamento/rotulos-status";
+import { ehTipoResposta } from "@/lib/orcamento/resposta-cliente";
 import { textosDaVersao } from "@/lib/orcamento/textos-proposta";
 import { STATUS_APROVADOS, STATUS_VIVOS, estaVencida } from "@/lib/orcamento/transicoes-versao";
 import { entradaDoSnapshot, mascararPessoalVisao, montarFundos, montarVisaoInterna } from "@/lib/orcamento/visao-interna";
@@ -111,7 +114,7 @@ export default async function OrcamentoFinalPage({
   const versaoId = Number(id);
   const operacaoDuplicacaoId = randomUUID();
   const operacaoReemissaoId = randomUUID();
-  const [podeDuplicar, podeCancelar, podeEmitir, podeParametros, podePlanejar, podePessoalOrcamento, podeSalarioTecnicos] =
+  const [podeDuplicar, podeCancelar, podeEmitir, podeParametros, podePlanejar, podePessoalOrcamento, podeSalarioTecnicos, podeClassificar] =
     await Promise.all([
       podeOrcamento("duplicar_final"),
       podeOrcamento("cancelar_documento"),
@@ -120,6 +123,7 @@ export default async function OrcamentoFinalPage({
       temPermissao("planejamento.editar"),
       temPermissao("orcamentos.pessoal"),
       temPermissao("tecnicos.salario.ver"),
+      podeOrcamento("classificar_final"),
     ]);
   // DC8: sem a permissão de pessoal, PE aparece como XXX e a planilha interna não é oferecida.
   const podeVerPessoal = podePessoalOrcamento || podeSalarioTecnicos;
@@ -128,7 +132,7 @@ export default async function OrcamentoFinalPage({
   const { data: versao } = await leitura.de("versões da proposta", supabase.from("orcamento_final_versoes").select("*").eq("id", versaoId).single());
   if (!versao) semRegistro(leitura);
 
-  const [{ data: planoGerado }, { data: linksRaw }, { data: outrasVersoes }, { data: demandaAtual }, { data: acompanhamento }] =
+  const [{ data: planoGerado }, { data: linksRaw }, { data: outrasVersoes }, { data: demandaAtual }, { data: acompanhamento }, { data: respostasRaw }] =
     await Promise.all([
       // Proposta aprovada gera o plano sozinha (0122); cancelado não conta (0126).
       leitura.de("planejamentos", supabase
@@ -161,6 +165,11 @@ export default async function OrcamentoFinalPage({
         .order("atualizado_em", { ascending: false })
         .limit(1)
         .maybeSingle()),
+      leitura.de("respostas do cliente", supabase
+        .from("orcamento_respostas_cliente")
+        .select("id, tipo, nome, mensagem, respondido_em")
+        .eq("orcamento_final_versao_id", versaoId)
+        .order("id", { ascending: false })),
     ]);
 
   const links = (linksRaw ?? []) as LinkPublicoResumo[];
@@ -384,6 +393,15 @@ export default async function OrcamentoFinalPage({
                 )}
               </p>
             ))}
+
+          <RespostasDoCliente
+            versaoId={versao.id}
+            viva={viva}
+            classificar={podeClassificar ? classificarVersaoFinal : undefined}
+            respostas={(respostasRaw ?? []).flatMap((r) =>
+              ehTipoResposta(r.tipo) ? [{ id: r.id, tipo: r.tipo, nome: r.nome, mensagem: r.mensagem, em: r.respondido_em }] : [],
+            )}
+          />
 
           <nav aria-label="Modo de exibição" className="mt-3 flex gap-1 border-b border-border">
             {[

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { decideDisputaReserva, defaultPermissionsForRole, papelAlcanca } from "@/lib/auth/permissions";
 
 type Row = Record<string, unknown>;
@@ -300,6 +301,7 @@ const baseStore = (): Store => {
   ],
   orcamento_projetos: [],
   orcamento_final_versoes: [],
+  orcamento_respostas_cliente: [],
   eventos_status: [],
   orcamento_projeto_analises: [],
   orcamento_projeto_custos: [],
@@ -1899,6 +1901,56 @@ function receiveLot(args: Row) {
 function setLotStatus(loteId: number, status: string) {
   const lote = store.lotes_estoque.find((row) => row.id === loteId);
   if (lote) lote.status = status;
+}
+
+/** Link público ativo e a proposta dele, pelo token (só o hash fica guardado). */
+function linkPublicoMock(token: unknown) {
+  const hash = createHash("sha256").update(String(token ?? "")).digest("hex");
+  const link = (store.orcamento_projeto_links ?? []).find((row) => row.token_hash === hash && !row.revogado);
+  const versao = link && store.orcamento_final_versoes.find((row) => valoresIguais(row.id, link.orcamento_final_versao_id));
+  return link && versao ? { link, versao } : null;
+}
+
+/** ler_orcamento_publico (0202): a proposta do link e a última resposta do cliente. */
+function lerOrcamentoPublicoMock(args: Row) {
+  const alvo = linkPublicoMock(args.p_token);
+  if (!alvo) return null;
+  const { link, versao } = alvo;
+  const resposta = store.orcamento_respostas_cliente.filter((row) => row.link_id === link.id).at(-1);
+  return {
+    snapshot: versao.snapshot,
+    versao,
+    vencida: versao.status === "vencido" || String(versao.valido_ate ?? "9999") < hojeMock(),
+    aprovado_em: link.aprovado_em ?? null,
+    aprovado_por: link.aprovado_por ?? null,
+    resposta: resposta ? { tipo: resposta.tipo, nome: resposta.nome, mensagem: resposta.mensagem, em: resposta.respondido_em } : null,
+  };
+}
+
+/** responder_orcamento_publico (0202), sem as regras que o teste do banco já cobre. */
+function responderOrcamentoPublicoMock(args: Row) {
+  const alvo = linkPublicoMock(args.p_token);
+  if (!alvo) return { registrada: false, motivo: "indisponivel" };
+  if (!args.p_nome) return { registrada: false, motivo: "sem_nome" };
+  if (args.p_tipo === "ajuste" && !args.p_mensagem) return { registrada: false, motivo: "sem_mensagem" };
+  store.orcamento_respostas_cliente.push({
+    id: nextId("orcamento_respostas_cliente"),
+    orcamento_final_versao_id: alvo.versao.id,
+    link_id: alvo.link.id,
+    tipo: args.p_tipo,
+    nome: args.p_nome,
+    mensagem: args.p_mensagem ?? null,
+    respondido_em: new Date().toISOString(),
+  });
+  return { registrada: true, repetida: false, versao_id: alvo.versao.id };
+}
+
+/** transicionar_orcamento_final: só a troca de situação; as regras de transição são do banco. */
+function transicionarOrcamentoFinalMock(args: Row) {
+  const versao = store.orcamento_final_versoes.find((row) => valoresIguais(row.id, args.p_versao_id));
+  if (!versao) throw new Error("Proposta não encontrada.");
+  versao.status = args.p_status_destino;
+  return { id: versao.id, status: versao.status };
 }
 
 function hojeMock() {
@@ -3764,6 +3816,15 @@ export function createMockSupabaseClient(sessao: SessaoMock = {}) {
           return { data: null, error: { message: error instanceof Error ? error.message : "Erro na RPC" } };
         }
       }
+      if (fn === "transicionar_orcamento_final") {
+        try {
+          return { data: transicionarOrcamentoFinalMock(args), error: null };
+        } catch (error) {
+          return { data: null, error: { message: error instanceof Error ? error.message : "Erro na RPC" } };
+        }
+      }
+      if (fn === "ler_orcamento_publico") return { data: lerOrcamentoPublicoMock(args), error: null };
+      if (fn === "responder_orcamento_publico") return { data: responderOrcamentoPublicoMock(args), error: null };
       if (fn === "salvar_item_orcamento") {
         try {
           return { data: salvarItemOrcamentoMock(args), error: null };

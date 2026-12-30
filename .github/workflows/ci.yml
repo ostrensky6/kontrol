@@ -239,6 +239,9 @@ jobs:
       - name: Validar o apagar do histórico de compras, com o estoque intacto (0201)
         run: docker exec -i -e PGCLIENTENCODING=UTF8 supabase_db_Estoque psql -U postgres -d postgres -v ON_ERROR_STOP=1 -v kontrol_test_local=1 < supabase/tests/apagar_historico_compras_0201.sql
 
+      - name: Validar a resposta do cliente pelo link da proposta (0202)
+        run: docker exec -i -e PGCLIENTENCODING=UTF8 supabase_db_Estoque psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/resposta_cliente_link_0202.sql
+
   e2e-real:
     # E2E contra banco REAL: Supabase local (Docker) com todas as migrations,
     # Auth, PostgREST e RLS. Nunca toca produção: as chaves são as do Supabase
