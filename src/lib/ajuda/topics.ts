@@ -675,6 +675,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
           "A compra nasce no pedido, quando o financeiro confere a cotação e usa 'Liberar a compra' (nos pedidos da ordem antiga, pelo botão 'Formalizar em compras'). Em Compras → Compras com fornecedor, a linha abre o pedido, já no quadro 'Compra'. Não há compra avulsa: se faltar o pedido, crie um em 'Novo pedido'.",
           "No pedido, o financeiro confere o fornecedor no quadro 'Compra', faz a compra e usa 'Registrar compra feita': direto com o fornecedor, a compra já fica como enviada, com a previsão de entrega.",
           "Ao chegar, clique em 'Registrar chegada' na linha do item, em Compras → Recebimento, no pedido ou na compra. É o mesmo registro nos três lugares: dá entrada no estoque e marca o item do pedido como recebido.",
+          "O campo 'Preço na nota' já vem com o preço da compra. Corrija se a nota veio diferente: ao confirmar, ele vira o preço do cadastro do insumo, usado nos próximos orçamentos. Em branco, o cadastro não muda. Se a chegada for estornada, o cadastro volta ao preço de antes. Proposta já emitida não muda.",
           "Se faltar algo, use 'Encerrar com pendência' no quadro 'Compra' do pedido e escolha, nos cartões, o destino do que faltou: comprar de novo, desistir ou já atendido de outra forma. O '?' explica cada um.",
         ],
       },

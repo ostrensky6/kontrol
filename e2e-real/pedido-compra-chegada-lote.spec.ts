@@ -329,6 +329,11 @@ test("pedido vira compra, a compra chega e a chegada vira lote no estoque", asyn
   await expect(chegada.locator('[name="quantidade_recebida"]')).toHaveValue("5");
   await chegada.getByLabel("Validade", { exact: true }).fill("2031-12-31");
   await chegada.getByLabel("Código do lote", { exact: true }).fill(codigoLote);
+  // 0205: a nota veio mais cara que a compra, e o preço dela vai para o cadastro do insumo
+  const precoDaNota = chegada.getByLabel(/^Preço .* na nota \(R\$\)$/);
+  await expect(precoDaNota).toHaveValue("80");
+  await precoDaNota.fill("96");
+  await expect(chegada).toContainText("No cadastro: R$ 80,00. Ao confirmar, passa a R$ 96,00.");
   await chegada.getByRole("button", { name: "Confirmar chegada", exact: true }).click();
 
   const lerLote = async () => {
@@ -344,6 +349,9 @@ test("pedido vira compra, a compra chega e a chegada vira lote no estoque", asyn
   expect(Number(lote.quantidade_inicial)).toBe(5);
   expect(Number(lote.quantidade_atual)).toBe(5);
   expect(lote.validade).toBe("2031-12-31");
+  await expect(page.getByText(/Mudou o preço do cadastro de R\$\s80,00 para R\$\s96,00/)).toBeVisible();
+  const { data: cadastroDepois } = await cliente.from("insumos").select("custo_unitario, custo_total_embalagem").eq("id", insumo!.id).single();
+  expect([Number(cadastroDepois!.custo_unitario), Number(cadastroDepois!.custo_total_embalagem)]).toEqual([96, 96]);
   await expect.poll(statusDaCompra, { timeout: 30_000 }).toBe("recebido");
   // a chegada pela compra atualiza o item do pedido na mesma gravação (0127)
   const { data: itensDoPedido, error: erroItens } = await cliente

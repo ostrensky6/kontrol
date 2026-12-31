@@ -57,6 +57,38 @@ test("o pedido que virou compra registra a chegada na linha do item", async ({ p
   await conferirDialogoDaCompra(page);
 });
 
+// Antonio, 31/12/2026: a chegada da compra atualiza o preço do cadastro (0205). A gravação está no teste SQL.
+test("a chegada traz o preço da compra e diz de quanto para quanto o cadastro vai", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await page.goto("/recebimento");
+  await page.getByRole("row").filter({ hasText: "Mix PCR da compra E2E" }).getByRole("button", { name: "Registrar chegada" }).click();
+  const chegada = page.getByRole("dialog", { name: "Registrar chegada do item" });
+  const preco = chegada.getByLabel("Preço por uL na nota (R$)");
+  await expect(preco).toHaveValue("22");
+  await expect(chegada).toContainText("No cadastro: R$ 20,00. Ao confirmar, passa a R$ 22,00.");
+  await preco.fill("2.2");
+  await expect(chegada).toContainText("A diferença é grande: confira o valor.");
+  await preco.fill("");
+  await expect(chegada).toContainText("Sem o preço, o cadastro do insumo não muda.");
+  // fechar sem confirmar não guarda o que foi digitado
+  await chegada.getByRole("button", { name: "Cancelar" }).click();
+  await page.getByRole("row").filter({ hasText: "Mix PCR da compra E2E" }).getByRole("button", { name: "Registrar chegada" }).click();
+  await expect(preco).toHaveValue("22");
+  await chegada.getByRole("button", { name: "Cancelar" }).click();
+
+  // comprado por embalagem: compara pelo conteúdo que chegou
+  await page.getByRole("row").filter({ hasText: "Pendência da compra #9400" }).getByRole("button", { name: "Registrar chegada" }).click();
+  await expect(chegada.getByLabel("Preço de cada embalagem na nota (R$)")).toHaveValue("10000");
+  await expect(chegada).toContainText("Igual ao preço do cadastro.");
+  await chegada.getByLabel(/^Conteúdo de cada embalagem/).fill("400");
+  await expect(chegada).toContainText("No cadastro: R$ 8.000,00. Ao confirmar, passa a R$ 10.000,00.");
+});
+
+test("a compra mostra quanto cada chegada mudou o preço do cadastro", async ({ page }) => {
+  await page.goto("/compras/9403");
+  await expect(page.getByText(/preço do cadastro de R\$\s18,00 para R\$\s20,00/).first()).toBeVisible();
+});
+
 test("no celular, o cartão do item em Chegadas também registra a chegada", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/recebimento");

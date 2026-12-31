@@ -172,7 +172,7 @@ describe("recebimento de pedido formal de compra", () => {
 
     await expect(receberItemPedido(formRecebimento({ validade: "2026-12-31" }))).resolves.toMatchObject({ ok: true });
 
-    expect(rpc).toHaveBeenCalledWith("receber_item_pedido_compra", expect.objectContaining({
+    expect(rpc).toHaveBeenCalledWith("receber_item_com_preco", expect.objectContaining({
       p_pedido_id: 20,
       p_item_id: 8,
       p_quantidade: 3,
@@ -194,9 +194,46 @@ describe("recebimento de pedido formal de compra", () => {
       operacao_id: operacaoId,
     }));
 
-    expect(rpc).toHaveBeenCalledWith("receber_item_pedido_compra", expect.objectContaining({
+    expect(rpc).toHaveBeenCalledWith("receber_item_com_preco", expect.objectContaining({
       p_operacao_id: operacaoId,
     }));
+  });
+
+  it("leva o preço da nota e conta quanto o cadastro mudou", async () => {
+    rpc.mockResolvedValue({
+      data: {
+        lote_id: 5,
+        cadastro_atualizado: true,
+        anterior: { custo_unitario: 2, custo_total_embalagem: 1000 },
+        novo: { custo_unitario: 2.4, custo_total_embalagem: 1200 },
+      },
+      error: null,
+    });
+    const { receberItemPedido } = await import("./compras");
+
+    const resultado = await receberItemPedido(formRecebimento({ validade: "2026-12-31", preco: "1200" }));
+
+    expect(rpc).toHaveBeenCalledWith("receber_item_com_preco", expect.objectContaining({ p_preco: 1200 }));
+    expect(resultado.ok).toBe(true);
+    expect(resultado.message?.replace(/\u00a0/g, " ")).toBe(
+      "Chegada registrada. O lote já está disponível no estoque. Mudou o preço do cadastro de R$ 1.000,00 para R$ 1.200,00.",
+    );
+    // o preço novo aparece no cadastro e nos orçamentos sem recarregar
+    for (const rota of ["/cadastros/insumos", "/insumos", "/orcamento"]) expect(revalidatePath).toHaveBeenCalledWith(rota);
+  });
+
+  it("sem preço registra a chegada; com preço inválido não registra", async () => {
+    const { receberItemPedido } = await import("./compras");
+
+    await receberItemPedido(formRecebimento({ validade: "2026-12-31", preco: "" }));
+    expect(rpc).toHaveBeenCalledWith("receber_item_com_preco", expect.objectContaining({ p_preco: undefined }));
+
+    rpc.mockClear();
+    await expect(receberItemPedido(formRecebimento({ validade: "2026-12-31", preco: "0" }))).resolves.toEqual({
+      ok: false,
+      message: "O preço deve ser maior que zero. Se não souber, deixe em branco.",
+    });
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("permite encaminhar uma quantidade parcial para a RPC formal", async () => {
@@ -204,7 +241,7 @@ describe("recebimento de pedido formal de compra", () => {
 
     await receberItemPedido(formRecebimento({ quantidade_recebida: "1", validade: "2026-12-31" }));
 
-    expect(rpc).toHaveBeenCalledWith("receber_item_pedido_compra", expect.objectContaining({
+    expect(rpc).toHaveBeenCalledWith("receber_item_com_preco", expect.objectContaining({
       p_quantidade: 1,
     }));
   });

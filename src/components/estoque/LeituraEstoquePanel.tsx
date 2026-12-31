@@ -15,8 +15,10 @@ import {
   registrarSaidaLeitura,
   vincularCodigoLeitura,
   type InsumoLeitura,
+  type PedidoAbertoLeitura,
   type ResultadoIdentificacao,
 } from "@/lib/actions/leitura-estoque";
+import { CampoPrecoChegada } from "@/components/compras/CampoPrecoChegada";
 import { iniciarLeitorCamera, type ScannerCameraControls } from "@/components/scanner/zxing-adapter";
 import { chaveCodigoBarras } from "@/lib/scanner/codigo-barras";
 import { contemBusca } from "@/lib/busca";
@@ -88,6 +90,7 @@ export function LeituraEstoquePanel({
   const [validade, setValidade] = useState("");
   const [localId, setLocalId] = useState("");
   const [pedidoEscolhido, setPedidoEscolhido] = useState("");
+  const [preco, setPreco] = useState("");
 
   // vínculo de código desconhecido
   const [busca, setBusca] = useState("");
@@ -144,13 +147,19 @@ export function LeituraEstoquePanel({
     }
   }
 
+  /** a compra escolhida traz o preço dela; entrada avulsa não tem preço */
+  function escolherPedido(pedido: PedidoAbertoLeitura | null) {
+    setPedidoEscolhido(pedido ? `${pedido.pedidoId}:${pedido.itemId}` : "");
+    setPreco(pedido?.precoCompra ? String(pedido.precoCompra) : "");
+  }
+
   function prepararEntrada(leitura: Identificado) {
     setQuantidade("1");
     setValidade(leitura.validadeLida ?? "");
     setLocalId("");
     // pedido em aberto do insumo: oferecido primeiro, para não lançar em dobro
     const pedido = podeReceber ? leitura.insumo.pedidosAbertos.find((p) => p.emEmbalagens) : undefined;
-    setPedidoEscolhido(pedido ? `${pedido.pedidoId}:${pedido.itemId}` : "");
+    escolherPedido(pedido ?? null);
   }
 
   function identificar(lido: string) {
@@ -217,6 +226,7 @@ export function LeituraEstoquePanel({
         validade: validade || null,
         localId: localId ? Number(localId) : null,
         pedido: pedidoId && itemId ? { pedidoId, itemId } : null,
+        preco: pedidoId && preco.trim() ? Number(preco) : null,
         operacaoId,
       });
       if (!r.ok) {
@@ -410,7 +420,9 @@ export function LeituraEstoquePanel({
             localId={localId}
             setLocalId={setLocalId}
             pedidoEscolhido={pedidoEscolhido}
-            setPedidoEscolhido={setPedidoEscolhido}
+            escolherPedido={escolherPedido}
+            preco={preco}
+            setPreco={setPreco}
             onConfirmarEntrada={() => confirmarEntrada(etapa.leitura, etapa.operacaoId)}
             onConfirmarSaida={() => confirmarSaida(etapa.leitura, etapa.operacaoId)}
             onCancelar={voltarParaLeitura}
@@ -552,7 +564,9 @@ function CartaoIdentificado({
   localId,
   setLocalId,
   pedidoEscolhido,
-  setPedidoEscolhido,
+  escolherPedido,
+  preco,
+  setPreco,
   onConfirmarEntrada,
   onConfirmarSaida,
   onCancelar,
@@ -574,7 +588,9 @@ function CartaoIdentificado({
   localId: string;
   setLocalId: (v: string) => void;
   pedidoEscolhido: string;
-  setPedidoEscolhido: (v: string) => void;
+  escolherPedido: (pedido: PedidoAbertoLeitura | null) => void;
+  preco: string;
+  setPreco: (v: string) => void;
   onConfirmarEntrada: () => void;
   onConfirmarSaida: () => void;
   onCancelar: () => void;
@@ -584,6 +600,7 @@ function CartaoIdentificado({
 }) {
   const insumo: InsumoLeitura = leitura.insumo;
   const pedidos = insumo.pedidosAbertos.filter((p) => p.emEmbalagens);
+  const compra = podeReceber ? pedidos.find((p) => `${p.pedidoId}:${p.itemId}` === pedidoEscolhido) : undefined;
   const pedidosOutraUnidade = insumo.pedidosAbertos.length - pedidos.length;
 
   return (
@@ -663,7 +680,7 @@ function CartaoIdentificado({
                       type="radio"
                       name="pedido"
                       checked={pedidoEscolhido === `${p.pedidoId}:${p.itemId}`}
-                      onChange={() => setPedidoEscolhido(`${p.pedidoId}:${p.itemId}`)}
+                      onChange={() => escolherPedido(p)}
                     />
                     Registrar a chegada pela compra #{p.pedidoId}
                     {p.fornecedor ? ` (${p.fornecedor})` : ""} · faltam {p.pendente}
@@ -674,7 +691,7 @@ function CartaoIdentificado({
                     type="radio"
                     name="pedido"
                     checked={pedidoEscolhido === ""}
-                    onChange={() => setPedidoEscolhido("")}
+                    onChange={() => escolherPedido(null)}
                   />
                   Entrada avulsa (sem pedido)
                 </label>
@@ -725,6 +742,19 @@ function CartaoIdentificado({
               )}
             </div>
           </div>
+          {compra && (
+            <div>
+              <CampoPrecoChegada
+                id={`${uid}-preco`}
+                medida={{ emEmbalagens: true, tipoEmbalagem: compra.tipoEmbalagem, unidade: compra.unidade }}
+                precos={compra}
+                conteudo={compra.conteudoEmbalagem}
+                valor={preco}
+                aoMudar={setPreco}
+                className={inp}
+              />
+            </div>
+          )}
           <div>
             <label htmlFor={`${uid}-local`} className="block text-xs font-medium text-muted-foreground">
               Local (opcional)

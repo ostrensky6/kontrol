@@ -4,8 +4,10 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Camera, Keyboard, Loader2, ScanLine } from "lucide-react";
+import { toast } from "sonner";
 
 import { HelpTip } from "@/components/common/HelpTip";
+import { CampoPrecoChegada } from "@/components/compras/CampoPrecoChegada";
 import { LerRotuloComIa } from "@/components/estoque/LerRotuloComIa";
 import {
   Dialog,
@@ -16,6 +18,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { receberItemPedido } from "@/lib/actions/compras";
+import type { PrecosDaChegada } from "@/lib/compras/preco-chegada";
 import { nomeEmbalagem, nomeEmbalagemMaiusculo } from "@/lib/estoque/tipo-embalagem";
 import {
   resolverCodigoRecebimentoInterno,
@@ -41,7 +44,9 @@ export type ItemCompraRecebivel = {
   conteudoEmbalagem?: number | null;
   /** tipo de embalagem do cadastro do insumo (pacote, caixa, frasco...); sem ele, "embalagem" */
   tipoEmbalagem?: string | null;
-};
+} & PrecosDaChegada;
+
+const textoDoNumero = (valor: number | null | undefined) => (valor == null ? "" : String(valor));
 
 export function ScannerRecebimentoCompra({
   item,
@@ -77,7 +82,8 @@ export function ScannerRecebimentoCompra({
   // inclusive quando o banco recusa; a quantidade voltava ao total pendente e um
   // segundo "Confirmar" registrava mais frascos do que chegaram.
   const [quantidade, setQuantidade] = useState(String(saldoPendente));
-  const [conteudo, setConteudo] = useState(item.conteudoEmbalagem != null ? String(item.conteudoEmbalagem) : "");
+  const [conteudo, setConteudo] = useState(textoDoNumero(item.conteudoEmbalagem));
+  const [preco, setPreco] = useState(textoDoNumero(item.precoCompra));
   const [localId, setLocalId] = useState("");
 
   function pararCamera(status: StatusCamera = "parada") {
@@ -91,7 +97,8 @@ export function ScannerRecebimentoCompra({
     setOperacaoId((atual) => atual || crypto.randomUUID());
     if (!aberto) {
       setQuantidade(String(saldoPendente));
-      setConteudo(item.conteudoEmbalagem != null ? String(item.conteudoEmbalagem) : "");
+      setConteudo(textoDoNumero(item.conteudoEmbalagem));
+      setPreco(textoDoNumero(item.precoCompra));
       setLocalId("");
     }
     setAberto(true);
@@ -194,6 +201,7 @@ export function ScannerRecebimentoCompra({
           setErroRecebimento(resultado.message ?? "Não foi possível receber o item.");
           return;
         }
+        toast.success(resultado.message);
         setOperacaoId(crypto.randomUUID());
         // a próxima entrega é outro lote: nada desta pode sobrar no formulário
         setCodigoLote("");
@@ -432,6 +440,17 @@ export function ScannerRecebimentoCompra({
               </p>
             </div>
           )}
+          <div className="col-span-2">
+            <CampoPrecoChegada
+              id={`${uid}-preco`}
+              medida={{ emEmbalagens: Boolean(item.emFrascos), tipoEmbalagem: item.tipoEmbalagem, unidade: item.unidade }}
+              precos={item}
+              conteudo={Number(conteudo) || null}
+              valor={preco}
+              aoMudar={setPreco}
+              className={inp}
+            />
+          </div>
           {locais.length > 0 && (
             <div className="col-span-2">
               <label htmlFor={`${uid}-local`} className="block text-xs font-medium text-muted-foreground">

@@ -38,7 +38,23 @@ describe("chegada pela compra (chegada única)", () => {
       tipoEmbalagem: null,
       emFrascos: false,
       conteudoEmbalagem: null,
+      precoCompra: null,
+      custoUnitarioCadastro: null,
+      conteudoCadastro: null,
     });
+  });
+
+  it("leva o preço da compra e o do cadastro para conferir com a nota (0205)", () => {
+    const chegadas = chegadasPelaCompra([
+      item({
+        custo_unitario_estimado: "1000",
+        insumos: { especificacao: "Agarose", unidade: "g", custo_unitario: "2.4", quantidade_embalagem: 500 },
+      }),
+      // preço zerado é compra sem preço: o campo abre em branco
+      item({ id: 2, pedido_interno_item_id: 200, custo_unitario_estimado: 0 }),
+    ]);
+    expect(chegadas.get(100)).toMatchObject({ precoCompra: 1000, custoUnitarioCadastro: 2.4, conteudoCadastro: 500 });
+    expect(chegadas.get(200)).toMatchObject({ precoCompra: null, custoUnitarioCadastro: null });
   });
 
   it("leva o tipo de embalagem do insumo para o diálogo da chegada (0192)", () => {

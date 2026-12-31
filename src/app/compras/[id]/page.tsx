@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClientUntyped } from "@/lib/supabase/server";
 import { pode } from "@/lib/auth/permissao-efetiva";
+import { frasePrecoDoCadastro, precosDaChegada, type PrecoGravado } from "@/lib/compras/preco-chegada";
 import { rotuloCodigoFabricante } from "@/lib/pedido/codigo-fabricante";
 import {
   adicionarItemPedido,
@@ -51,6 +52,15 @@ const DESTINO_PENDENCIA: Record<string, string> = {
   atendido_outra_forma: "atendido de outra forma",
 };
 
+type InsumoDoItem = {
+  especificacao: string | null;
+  unidade: string | null;
+  codigo_fabricante?: string | null;
+  tipo_embalagem?: string | null;
+  custo_unitario?: number | null;
+  quantidade_embalagem?: number | null;
+};
+
 type PedidoCompraItemRow = {
   id: number;
   quantidade: number;
@@ -65,7 +75,7 @@ type PedidoCompraItemRow = {
   quantidade_nao_atendida: number | null;
   destino_pendencia: string | null;
   compra_pendencia_id: number | null;
-  insumos: { especificacao: string | null; unidade: string | null; codigo_fabricante?: string | null; tipo_embalagem?: string | null } | null;
+  insumos: InsumoDoItem | null;
   pedidos_internos_itens?: { pedido_interno_id: number | null; fornecedor_sugerido: string | null } | null;
   pedidos_compra_item_recebimentos?: CompraItemRecebimento[] | null;
 };
@@ -80,6 +90,9 @@ type CompraItemRecebimento = {
   recebido_em: string;
   /** recebimento desfeito (0127): não conta no recebido, fica só como histórico */
   estornado_em: string | null;
+  /** preço do cadastro antes e depois desta chegada (0205) */
+  preco_cadastro_anterior: PrecoGravado | null;
+  preco_cadastro_novo: PrecoGravado | null;
 };
 
 type PedidoCompraItensQuery = {
@@ -114,7 +127,7 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
   const semFornecedor = pedido.status === "solicitado" && pedido.fornecedor_id == null;
   const [consultaItens, { data: insumos }, podeAprovar, podeReceber, podeCancelar, podeSolicitar, { data: locais }, { data: fornecedores }] = await Promise.all([
     leitura.de("itens das compras", (supabase.from("pedidos_compra_itens") as unknown as PedidoCompraItensQuery)
-      .select("id, quantidade, quantidade_recebida, divergencia_recebimento, custo_unitario_estimado, lote_id, pedido_interno_item_id, insumo_id, quantidade_em, conteudo_embalagem, quantidade_nao_atendida, destino_pendencia, compra_pendencia_id, insumos(especificacao, unidade, codigo_fabricante, tipo_embalagem), pedidos_internos_itens(pedido_interno_id, fornecedor_sugerido), pedidos_compra_item_recebimentos(id, lote_id, quantidade, codigo_lote, validade, responsavel, recebido_em, estornado_em)", { count: "exact" })
+      .select("id, quantidade, quantidade_recebida, divergencia_recebimento, custo_unitario_estimado, lote_id, pedido_interno_item_id, insumo_id, quantidade_em, conteudo_embalagem, quantidade_nao_atendida, destino_pendencia, compra_pendencia_id, insumos(especificacao, unidade, codigo_fabricante, tipo_embalagem, custo_unitario, quantidade_embalagem), pedidos_internos_itens(pedido_interno_id, fornecedor_sugerido), pedidos_compra_item_recebimentos(id, lote_id, quantidade, codigo_lote, validade, responsavel, recebido_em, estornado_em, preco_cadastro_anterior, preco_cadastro_novo)", { count: "exact" })
       .eq("pedido_id", pedidoId)
       .order("id")),
     leitura.de("insumos", supabase.from("insumos").select("id, especificacao, codigo_fabricante").eq("ativo", true).order("especificacao")),
@@ -379,7 +392,7 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
               </TableHeader>
               <TableBody>
                 {(itens ?? []).map((it) => {
-                  const ins = it.insumos as { especificacao: string | null; unidade: string | null; codigo_fabricante?: string | null; tipo_embalagem?: string | null } | null;
+                  const ins = it.insumos as InsumoDoItem | null;
                   const recebimentos = (it.pedidos_compra_item_recebimentos ?? [])
                     .slice()
                     .sort((a, b) => Date.parse(b.recebido_em) - Date.parse(a.recebido_em));
@@ -434,7 +447,9 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
                             )}
                             {recebimentos.length > 0 && (
                               <span className="mt-1 w-full space-y-0.5 text-left text-[10px] text-muted-foreground">
-                                {recebimentos.map((recebimento) => (
+                                {recebimentos.map((recebimento) => {
+                                  const mudouPreco = frasePrecoDoCadastro(recebimento.preco_cadastro_anterior, recebimento.preco_cadastro_novo);
+                                  return (
                                   <span
                                     key={recebimento.id}
                                     className="block"
@@ -452,6 +467,7 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
                                       {recebimento.validade ? ` · val. ${formatDate(recebimento.validade)}` : ""}
                                       {recebimento.responsavel ? ` · ${recebimento.responsavel}` : ""}
                                       {` · ${formatDateTime(recebimento.recebido_em)}`}
+                                      {mudouPreco ? ` · ${mudouPreco}` : ""}
                                     </span>
                                     {recebimento.estornado_em && (
                                       <span className="ml-1 rounded bg-danger-soft px-1 py-px font-semibold text-danger-strong">
@@ -459,7 +475,8 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
                                       </span>
                                     )}
                                   </span>
-                                ))}
+                                  );
+                                })}
                               </span>
                             )}
                           </span>
@@ -490,6 +507,7 @@ export default async function PedidoDetalhe({ params }: { params: Promise<{ id: 
                                   emFrascos: emFrascos(it),
                                   conteudoEmbalagem: it.conteudo_embalagem == null ? null : Number(it.conteudo_embalagem),
                                   tipoEmbalagem: ins?.tipo_embalagem ?? null,
+                                  ...precosDaChegada(it, ins),
                                 }}
                                 locais={((locais ?? []) as { id: number; nome: string | null }[]).map((local) => ({
                                   id: Number(local.id),

@@ -1,4 +1,5 @@
 import type { ItemCompraRecebivel } from "@/components/compras/ScannerRecebimentoCompra";
+import { precosDaChegada } from "@/lib/compras/preco-chegada";
 import { emFrascos } from "@/lib/estoque/quantidade-compra";
 
 /**
@@ -25,7 +26,7 @@ export function compraAceitaChegada(status: string | null | undefined) {
  * chave vai escrito. A guarda `embed-compra-guarda.test.ts` cobra isso.
  */
 export const COLUNAS_ITEM_COMPRA_DO_PEDIDO =
-  "id, pedido_id, pedido_interno_item_id, insumo_id, quantidade, quantidade_recebida, quantidade_em, conteudo_embalagem, insumos(especificacao, unidade, tipo_embalagem), pedidos_compra!pedidos_compra_itens_pedido_id_fkey!inner(id, status)";
+  "id, pedido_id, pedido_interno_item_id, insumo_id, quantidade, quantidade_recebida, quantidade_em, conteudo_embalagem, custo_unitario_estimado, insumos(especificacao, unidade, tipo_embalagem, custo_unitario, quantidade_embalagem), pedidos_compra!pedidos_compra_itens_pedido_id_fkey!inner(id, status)";
 
 export type ItemCompraDoPedidoRaw = {
   id: number;
@@ -36,7 +37,14 @@ export type ItemCompraDoPedidoRaw = {
   quantidade_recebida: number | string | null;
   quantidade_em: string | null;
   conteudo_embalagem: number | string | null;
-  insumos: { especificacao: string | null; unidade: string | null; tipo_embalagem?: string | null } | null;
+  custo_unitario_estimado?: number | string | null;
+  insumos: {
+    especificacao: string | null;
+    unidade: string | null;
+    tipo_embalagem?: string | null;
+    custo_unitario?: number | string | null;
+    quantidade_embalagem?: number | string | null;
+  } | null;
   pedidos_compra: { id: number; status: string } | null;
 };
 
@@ -67,6 +75,7 @@ export function chegadasPelaCompra(itens: ItemCompraDoPedidoRaw[]): Map<number, 
       emFrascos: emFrascos(item),
       conteudoEmbalagem: item.conteudo_embalagem == null ? null : Number(item.conteudo_embalagem),
       tipoEmbalagem: item.insumos?.tipo_embalagem ?? null,
+      ...precosDaChegada(item, item.insumos),
     });
   }
   return porItemDoPedido;

@@ -119,11 +119,56 @@ describe("operações de estoque por leitura para insumo inativo", () => {
 
     expect(result.ok).toBe(true);
     expect(from).not.toHaveBeenCalledWith("insumos");
-    expect(rpc).toHaveBeenCalledWith("registrar_recebimento_por_leitura", expect.objectContaining({
+    expect(rpc).toHaveBeenCalledWith("registrar_recebimento_por_leitura_com_preco", expect.objectContaining({
       p_insumo_id: 7,
       p_pedido_id: 19,
       p_item_id: 4,
+      p_preco: null,
     }));
+  });
+
+  it("leva o preço da nota pela leitura e conta quanto o cadastro mudou", async () => {
+    rpc.mockResolvedValue({
+      data: {
+        insumo_id: 7,
+        especificacao: "Agarose",
+        codigo_lote: "LEIT-1",
+        validade: null,
+        quantidade_embalagens: 1,
+        fechadas: 1,
+        pedido_id: 19,
+        preco: {
+          cadastro_atualizado: true,
+          anterior: { custo_unitario: 5, custo_total_embalagem: 50 },
+          novo: { custo_unitario: 6.2, custo_total_embalagem: 62 },
+        },
+      },
+      error: null,
+    });
+    const { registrarEntradaLeitura } = await import("./leitura-estoque");
+    const entrada = {
+      codigo: "7891234567895",
+      insumoId: 7,
+      quantidade: 1,
+      validade: null,
+      localId: null,
+      pedido: { pedidoId: 19, itemId: 4 },
+      operacaoId: OPERACAO,
+    };
+
+    const result = await registrarEntradaLeitura({ ...entrada, preco: 62 });
+
+    expect(rpc).toHaveBeenCalledWith("registrar_recebimento_por_leitura_com_preco", expect.objectContaining({ p_preco: 62 }));
+    expect(result.ok && result.message.replace(/\u00a0/g, " ")).toBe(
+      "Chegada registrada: 1 embalagem de Agarose pela compra #19. Mudou o preço do cadastro de R$ 50,00 para R$ 62,00.",
+    );
+
+    rpc.mockClear();
+    await expect(registrarEntradaLeitura({ ...entrada, preco: 0 })).resolves.toEqual({
+      ok: false,
+      message: "O preço deve ser maior que zero. Se não souber, deixe em branco.",
+    });
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("recusa abertura de embalagem", async () => {
