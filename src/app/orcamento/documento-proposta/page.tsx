@@ -4,8 +4,10 @@ import { SignatariosProposta } from "@/components/orcamento/documento/Signatario
 import { EditorSecaoPadrao } from "@/components/orcamento/documento/EditorSecaoPadrao";
 import { FormEstado } from "@/components/orcamento/FormEstado";
 import { Input } from "@/components/ui/input";
+import { conferirEmailDasPropostas } from "@/lib/actions/enviar-proposta";
 import { salvarEmpresaEmissora, salvarSecaoPadrao } from "@/lib/actions/orcamento-textos";
 import { pode } from "@/lib/auth/permissao-efetiva";
+import { contaDaProposta } from "@/lib/notifications/email-proposta";
 import { podeOrcamento } from "@/lib/orcamento/governanca";
 import { createClient } from "@/lib/supabase/server";
 import { AvisoLeitura } from "@/components/common/AvisoLeitura";
@@ -47,6 +49,7 @@ export default async function DocumentoPropostaPage({
       .order("nome")),
   ]);
 
+  const remetente = contaDaProposta()?.endereco ?? null;
   const campo = "mt-1 h-8";
   const rotulo = "text-xs font-medium text-muted-foreground";
 
@@ -138,6 +141,26 @@ export default async function DocumentoPropostaPage({
               </div>
               <SignatariosProposta signatarios={signatarios ?? []} podeEditar={podeTextos} />
             </section>
+
+            {podeTextos && (
+              <section aria-labelledby="email-propostas" className="rounded-lg border border-border bg-card p-4 shadow-sm">
+                <div className="flex items-center gap-1">
+                  <h2 id="email-propostas" className="text-sm font-semibold">E-mail que envia as propostas</h2>
+                  <HelpTip title="E-mail que envia as propostas">
+                    <p>É a conta usada pelo botão <b>Enviar por e-mail</b> da proposta emitida. O endereço e a senha de app ficam na Vercel, e a troca vale na publicação seguinte.</p>
+                    <p><b>Conferir</b> entra na conta para ver se a senha funciona. Nenhum e-mail é enviado.</p>
+                  </HelpTip>
+                </div>
+                {remetente ? (
+                  <FormEstado action={conferirEmailDasPropostas} className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <span className="text-sm text-muted-foreground">{remetente}</span>
+                    <SubmitButton size="sm" variant="outline" pendingLabel="Conferindo…">Conferir</SubmitButton>
+                  </FormEstado>
+                ) : (
+                  <p className="mt-2 text-sm text-warning-strong">Ainda não está ligado: falta a senha do e-mail na Vercel.</p>
+                )}
+              </section>
+            )}
           </div>
 
           <section aria-labelledby="secoes-padrao" className="space-y-3">

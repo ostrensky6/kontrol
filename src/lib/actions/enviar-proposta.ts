@@ -23,9 +23,26 @@ import { registrarEvento } from "./eventos";
 const campo = (formData: FormData, nome: string) => String(formData.get(nome) ?? "").trim();
 const EM_VIGOR: readonly string[] = [...STATUS_VIVOS, ...STATUS_APROVADOS];
 
+const SEM_CONTA = "O envio pelo Kontrol ainda não está ligado: falta a senha do e-mail na Vercel.";
+
 function relatar(erro: unknown) {
   const { code, message } = (erro ?? {}) as { code?: string; message?: string };
   relatarErroTecnico({ code, message: `Envio da proposta por e-mail: ${message ?? "falha desconhecida"}` });
+}
+
+/** Entra na conta que envia as propostas e sai: confere a senha de app sem mandar e-mail. */
+export async function conferirEmailDasPropostas(): Promise<EstadoAcao> {
+  const recusa = await recusaSemPermissao("emitir_final");
+  if (recusa) return recusa;
+  const conta = contaDaProposta();
+  if (!conta) return falha(SEM_CONTA);
+  try {
+    await conferirContaDaProposta(conta);
+  } catch (erro) {
+    relatar(erro);
+    return falha(motivoDaFalha(erro));
+  }
+  return sucesso(`Tudo certo: o Kontrol entrou na conta ${conta.endereco}. Nenhum e-mail foi enviado.`);
 }
 
 /**
@@ -46,7 +63,7 @@ export async function enviarPropostaPorEmail(_estado: EstadoAcao, formData: Form
   if (!assunto || !corpo) return falha("Preencha o assunto e a mensagem.");
   if (assunto.length > 200 || corpo.length > 5000) return falha("Mensagem longa demais. Encurte antes de enviar.");
   const conta = contaDaProposta();
-  if (!conta) return falha("O envio pelo Kontrol ainda não está ligado: falta a senha do e-mail na Vercel.");
+  if (!conta) return falha(SEM_CONTA);
 
   const supabase = await createClient();
   const { data: versao, error } = await supabase
