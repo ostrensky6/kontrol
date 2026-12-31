@@ -51,6 +51,14 @@ test("quem assina: a lista ganha uma pessoa, e a escolha sai na assinatura da pr
   await expect(falta).toBeVisible();
 });
 
+test("a conta que envia as propostas é conferida sem mandar e-mail", async ({ page }) => {
+  await page.goto("/orcamento/documento-proposta");
+  const conta = page.getByRole("region", { name: "E-mail que envia as propostas" });
+  await expect(conta).toContainText("propostas@example.invalid");
+  await conta.getByRole("button", { name: "Conferir" }).click();
+  await expect(conta).toContainText("Tudo certo: o Kontrol entrou na conta propostas@example.invalid. Nenhum e-mail foi enviado.");
+});
+
 test("apagar pela lixeira pede confirmação e tira o orçamento da lista", async ({ page }) => {
   const titulo = `Para apagar ${Date.now()}`;
   await copiarOrcamento(page, titulo);

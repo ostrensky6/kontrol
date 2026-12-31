@@ -15,7 +15,7 @@ vi.mock("@/lib/notifications/email-proposta", async (original) => ({
 }));
 
 import { getMockSupabaseStore, resetMockSupabaseStore } from "@/lib/testing/mock-supabase";
-import { enviarPropostaPorEmail } from "./enviar-proposta";
+import { conferirEmailDasPropostas, enviarPropostaPorEmail } from "./enviar-proposta";
 
 const formulario = (campos: Record<string, string> = {}) => {
   const dados = new FormData();
@@ -109,5 +109,34 @@ describe("enviar a proposta por e-mail", () => {
     expect(estado.ok).toBe(false);
     expect(estado.message).toMatch(mensagem);
     expect(enviar).not.toHaveBeenCalled();
+  });
+});
+
+describe("conferir a conta que envia as propostas", () => {
+  it("entra na conta e não manda nada", async () => {
+    expect(await conferirEmailDasPropostas()).toEqual({
+      ok: true,
+      message: "Tudo certo: o Kontrol entrou na conta propostas@empresa.com. Nenhum e-mail foi enviado.",
+    });
+    expect(conferir).toHaveBeenCalledOnce();
+    expect(enviar).not.toHaveBeenCalled();
+  });
+
+  it("senha recusada: diz o que conferir, sem mostrar a senha", async () => {
+    conta.mockReturnValue({ endereco: "propostas@empresa.com", senha: "segredo-de-teste", host: "h", porta: 465 });
+    conferir.mockRejectedValue(Object.assign(new Error("Invalid login"), { code: "EAUTH" }));
+    const estado = await conferirEmailDasPropostas();
+    expect(estado.ok).toBe(false);
+    expect(estado.message).toMatch(/recusou a senha.*senha de app na Vercel/);
+    expect(JSON.stringify(estado)).not.toContain("segredo-de-teste");
+  });
+
+  it("sem conta ligada, avisa o que falta", async () => {
+    conta.mockReturnValue(null);
+    expect(await conferirEmailDasPropostas()).toEqual({
+      ok: false,
+      message: "O envio pelo Kontrol ainda não está ligado: falta a senha do e-mail na Vercel.",
+    });
+    expect(conferir).not.toHaveBeenCalled();
   });
 });
