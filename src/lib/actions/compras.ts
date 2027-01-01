@@ -6,6 +6,7 @@ import { createClient, createClientUntyped } from "@/lib/supabase/server";
 import { usuarioAtual } from "@/lib/auth/roles";
 import { pode } from "@/lib/auth/permissao-efetiva";
 import { computarDemandaPlano } from "@/lib/costing/demanda";
+import { TELAS_DO_PRECO, avisoPrecoGravado, lerPrecoDigitado, type PrecoDaChegadaGravado } from "@/lib/compras/preco-chegada";
 import { unidadeEmEmbalagens } from "@/lib/estoque/tipo-embalagem";
 import { falha, mensagemDoBanco, type EstadoAcao } from "@/lib/erros";
 import { avisoDeLeitura, garantirLeitura } from "@/lib/supabase/conferir-leitura";
@@ -417,6 +418,8 @@ export async function receberItemPedido(formData: FormData): Promise<FormState> 
   const quantidadeRecebida = formData.get("quantidade_recebida")
     ? Number(formData.get("quantidade_recebida"))
     : null;
+  const precoLido = lerPrecoDigitado(formData.get("preco"));
+  if (!precoLido.ok) return precoLido;
   const supabase = await createClient();
   const u = await usuarioAtual();
   const responsavel = u?.nome ?? u?.email ?? null;
@@ -443,7 +446,8 @@ export async function receberItemPedido(formData: FormData): Promise<FormState> 
   const conteudoInformado = Number(formData.get("conteudo_embalagem"));
   const localInformado = Number(formData.get("local_id"));
 
-  const { error } = await supabase.rpc("receber_item_pedido_compra", {
+  // com o preço da nota, a chegada também atualiza o cadastro do insumo (0205)
+  const { data, error } = await supabase.rpc("receber_item_com_preco", {
     p_pedido_id: pedido_id,
     p_item_id: item_id,
     p_operacao_id: operacaoId,
@@ -453,6 +457,7 @@ export async function receberItemPedido(formData: FormData): Promise<FormState> 
     p_responsavel: responsavel ?? undefined,
     p_conteudo_embalagem: conteudoInformado > 0 ? conteudoInformado : undefined,
     p_local_id: Number.isInteger(localInformado) && localInformado > 0 ? localInformado : undefined,
+    p_preco: precoLido.preco ?? undefined,
   });
   if (error) return { ok: false, message: mensagemDoBanco(error) };
 
@@ -461,6 +466,7 @@ export async function receberItemPedido(formData: FormData): Promise<FormState> 
   revalidatePath("/recebimento");
   revalidatePath("/suprimentos");
   revalidatePath("/estoque");
+  for (const tela of TELAS_DO_PRECO) revalidatePath(tela);
   // a chegada pela compra atualiza o item do pedido de origem (0127)
   if (pedidoDeOrigem) {
     revalidatePath(`/pedido/${pedidoDeOrigem}`);
@@ -468,6 +474,6 @@ export async function receberItemPedido(formData: FormData): Promise<FormState> 
   }
   return {
     ok: true,
-    message: "Chegada registrada. O lote já está disponível no estoque.",
+    message: `Chegada registrada. O lote já está disponível no estoque.${avisoPrecoGravado(data as PrecoDaChegadaGravado | null)}`,
   };
 }

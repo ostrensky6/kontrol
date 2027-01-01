@@ -247,6 +247,8 @@ jobs:
 
       - name: Validar numeração, quem assina, apagar orçamento e avisos (0204)
         run: docker exec -i -e PGCLIENTENCODING=UTF8 supabase_db_Estoque psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/respostas_receitas_propostas_0204.sql
+      - name: Validar preço da chegada no cadastro do insumo (0205)
+        run: docker exec -i -e PGCLIENTENCODING=UTF8 supabase_db_Estoque psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/preco_da_chegada_0205.sql
 
   e2e-real:
     # E2E contra banco REAL: Supabase local (Docker) com todas as migrations,

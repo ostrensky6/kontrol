@@ -5,6 +5,14 @@ import { z } from "zod";
 import { pode } from "@/lib/auth/permissao-efetiva";
 import { usuarioAtual } from "@/lib/auth/roles";
 import { mensagemDoBanco } from "@/lib/erros";
+import {
+  PRECO_INVALIDO,
+  TELAS_DO_PRECO,
+  avisoPrecoGravado,
+  precosDaChegada,
+  type PrecoDaChegadaGravado,
+  type PrecosDaChegada,
+} from "@/lib/compras/preco-chegada";
 import { hojeIso } from "@/lib/estoque/baixa";
 import { chaveCodigoBarras, codigoBarrasValido, lerGs1 } from "@/lib/scanner/codigo-barras";
 import { normalizarCodigo, resolverIdentificadorInterno } from "@/lib/scanner/identificadores";
@@ -31,8 +39,12 @@ export type PedidoAbertoLeitura = {
   pendente: number;
   /** item comprado em embalagens (frascos): pode receber pela leitura */
   emEmbalagens: boolean;
+  /** conteúdo de cada embalagem comprada, na unidade do cadastro */
+  conteudoEmbalagem: number | null;
+  tipoEmbalagem: string | null;
+  unidade: string | null;
   fornecedor: string | null;
-};
+} & PrecosDaChegada;
 
 export type InsumoLeitura = {
   id: number;
@@ -94,6 +106,13 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 type Supabase = Awaited<ReturnType<typeof createClientUntyped>>;
 
+type InsumoDoItem = {
+  unidade: string | null;
+  tipo_embalagem: string | null;
+  custo_unitario: number | null;
+  quantidade_embalagem: number | null;
+};
+
 function primeiro<T>(valor: T | T[] | null | undefined): T | null {
   return Array.isArray(valor) ? (valor[0] ?? null) : (valor ?? null);
 }
@@ -111,11 +130,10 @@ function revalidarEstoque() {
     "/estoque/inventario",
     "/estoque/leitura",
     "/suprimentos",
-    "/cadastros/insumos",
-    "/insumos",
     "/planejamento",
     "/recebimento",
     "/compras",
+    ...TELAS_DO_PRECO,
   ]) {
     revalidatePath(path);
   }
@@ -193,7 +211,7 @@ async function carregarInsumoLeitura(supabase: Supabase, insumoId: number): Prom
       .in("status", ["reservado", "parcial"]),
     supabase
       .from("pedidos_compra_itens")
-      .select("id, pedido_id, quantidade, quantidade_recebida, quantidade_em, lote_id, pedidos_compra!pedidos_compra_itens_pedido_id_fkey!inner(id, status, fornecedores(nome))")
+      .select("id, pedido_id, quantidade, quantidade_recebida, quantidade_em, lote_id, conteudo_embalagem, custo_unitario_estimado, insumos(unidade, tipo_embalagem, custo_unitario, quantidade_embalagem), pedidos_compra!pedidos_compra_itens_pedido_id_fkey!inner(id, status, fornecedores(nome))")
       .eq("insumo_id", insumoId)
       .in("pedidos_compra.status", ["aprovado", "enviado", "em_transito"]),
   ]);
@@ -259,17 +277,25 @@ async function carregarInsumoLeitura(supabase: Supabase, insumoId: number): Prom
     quantidade_recebida: number | null;
     quantidade_em: string | null;
     lote_id: number | null;
+    conteudo_embalagem: number | null;
+    custo_unitario_estimado: number | null;
+    insumos: InsumoDoItem | InsumoDoItem[] | null;
     pedidos_compra: { id: number; status: string; fornecedores: { nome: string | null } | { nome: string | null }[] | null } | null;
   }[]) {
     const recebido = Number(item.quantidade_recebida ?? (item.lote_id != null ? item.quantidade : 0));
     const pendente = Number(item.quantidade) - recebido;
     if (!(pendente > 0)) continue;
+    const insumo = primeiro(item.insumos);
     pedidosAbertos.push({
       pedidoId: Number(item.pedido_id),
       itemId: Number(item.id),
       pendente,
       emEmbalagens: item.quantidade_em === "embalagem",
+      conteudoEmbalagem: item.conteudo_embalagem == null ? null : Number(item.conteudo_embalagem),
+      tipoEmbalagem: insumo?.tipo_embalagem ?? null,
+      unidade: insumo?.unidade ?? null,
       fornecedor: primeiro(item.pedidos_compra?.fornecedores)?.nome ?? null,
+      ...precosDaChegada(item, insumo),
     });
   }
   pedidosAbertos.sort((a, b) => a.pedidoId - b.pedidoId);
@@ -402,6 +428,8 @@ const entradaSchema = z.object({
   validade: dataSchema,
   localId: z.number().int().positive().nullable(),
   pedido: z.object({ pedidoId: z.number().int().positive(), itemId: z.number().int().positive() }).nullable(),
+  /** preço de cada embalagem na nota; só vale na chegada pela compra */
+  preco: z.number({ error: PRECO_INVALIDO }).positive(PRECO_INVALIDO).nullable().optional(),
   operacaoId: z.string().regex(UUID_RE, "Operação inválida; leia o código de novo."),
 });
 
@@ -414,6 +442,7 @@ type RespostaRpc = {
   fechadas: number;
   pedido_id?: number | null;
   repetido?: boolean;
+  preco?: PrecoDaChegadaGravado | null;
 };
 
 function movimento(tipo: "entrada" | "saida", operacaoId: string, r: RespostaRpc): ResultadoMovimentoLeitura {
@@ -423,7 +452,7 @@ function movimento(tipo: "entrada" | "saida", operacaoId: string, r: RespostaRpc
   const message = r.repetido
     ? "Esta leitura já estava registrada; nada foi lançado de novo."
     : tipo === "entrada"
-      ? `Chegada registrada: ${embalagens} de ${especificacao}${r.pedido_id ? ` pela compra #${r.pedido_id}` : ""}.`
+      ? `Chegada registrada: ${embalagens} de ${especificacao}${r.pedido_id ? ` pela compra #${r.pedido_id}` : ""}.${avisoPrecoGravado(r.preco)}`
       : `Abertura registrada: 1 embalagem de ${especificacao} saiu do estoque.`;
   return {
     ok: true,
@@ -457,7 +486,7 @@ export async function registrarEntradaLeitura(input: z.input<typeof entradaSchem
       return { ok: false, message: MENSAGEM_INSUMO_INATIVO };
     }
     const { data, error } = d.pedido
-      ? await supabase.rpc("registrar_recebimento_por_leitura" as never, {
+      ? await supabase.rpc("registrar_recebimento_por_leitura_com_preco" as never, {
           p_insumo_id: d.insumoId,
           p_pedido_id: d.pedido.pedidoId,
           p_item_id: d.pedido.itemId,
@@ -466,6 +495,7 @@ export async function registrarEntradaLeitura(input: z.input<typeof entradaSchem
           p_local_id: d.localId,
           p_codigo: d.codigo,
           p_operacao_id: d.operacaoId,
+          p_preco: d.preco ?? null,
         } as never)
       : await supabase.rpc("registrar_entrada_por_leitura" as never, {
           p_insumo_id: d.insumoId,

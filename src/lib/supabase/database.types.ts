@@ -3047,6 +3047,8 @@ export type Database = {
           pedido_compra_id: number
           pedido_compra_item_id: number
           pedido_interno_item_id: number | null
+          preco_cadastro_anterior: Json | null
+          preco_cadastro_novo: Json | null
           quantidade: number
           recebido_em: string
           responsavel: string | null
@@ -3063,6 +3065,8 @@ export type Database = {
           pedido_compra_id: number
           pedido_compra_item_id: number
           pedido_interno_item_id?: number | null
+          preco_cadastro_anterior?: Json | null
+          preco_cadastro_novo?: Json | null
           quantidade: number
           recebido_em?: string
           responsavel?: string | null
@@ -3079,6 +3083,8 @@ export type Database = {
           pedido_compra_id?: number
           pedido_compra_item_id?: number
           pedido_interno_item_id?: number | null
+          preco_cadastro_anterior?: Json | null
+          preco_cadastro_novo?: Json | null
           quantidade?: number
           recebido_em?: string
           responsavel?: string | null
@@ -5567,6 +5573,21 @@ export type Database = {
           p_orcamento_id: number
           p_revisao_esperada: number
           p_snapshot: Json
+        }
+        Returns: Json
+      }
+      receber_item_com_preco: {
+        Args: {
+          p_codigo?: string
+          p_conteudo_embalagem?: number
+          p_item_id: number
+          p_local_id?: number
+          p_operacao_id: string
+          p_pedido_id: number
+          p_preco?: number
+          p_quantidade?: number
+          p_responsavel?: string
+          p_validade?: string
         }
         Returns: Json
       }

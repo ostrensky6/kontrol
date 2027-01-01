@@ -11,6 +11,7 @@ import {
   type RecebimentoItemRow,
 } from "@/components/pedido/RecebimentoItensTable";
 import { HelpExample, HelpTip } from "@/components/common/HelpTip";
+import { precosDaChegada } from "@/lib/compras/preco-chegada";
 import { emFrascos, rotuloQuantidadeItem } from "@/lib/estoque/quantidade-compra";
 import {
   COLUNAS_ITEM_COMPRA_DO_PEDIDO,
@@ -68,7 +69,15 @@ type CompraFormalItemRaw = {
   quantidade_recebida: number | null;
   quantidade_em: string | null;
   conteudo_embalagem: number | null;
-  insumos: { especificacao: string | null; unidade: string | null; codigo_fabricante?: string | null; tipo_embalagem?: string | null } | null;
+  custo_unitario_estimado?: number | null;
+  insumos: {
+    especificacao: string | null;
+    unidade: string | null;
+    codigo_fabricante?: string | null;
+    tipo_embalagem?: string | null;
+    custo_unitario?: number | null;
+    quantidade_embalagem?: number | null;
+  } | null;
   pedidos_compra: {
     id: number;
     status: string;
@@ -93,7 +102,7 @@ export default async function RecebimentoPage() {
     leitura.de("insumos", supabase.from("insumos").select("id, especificacao, unidade, codigo_fabricante").eq("ativo", true).order("especificacao")),
     supabase
       .from("pedidos_compra_itens")
-      .select("id, pedido_id, insumo_id, quantidade, quantidade_recebida, quantidade_em, conteudo_embalagem, insumos(especificacao, unidade, codigo_fabricante, tipo_embalagem), pedidos_compra!pedidos_compra_itens_pedido_id_fkey!inner(id, status, projeto, compra_origem_id, fornecedores(nome))")
+      .select("id, pedido_id, insumo_id, quantidade, quantidade_recebida, quantidade_em, conteudo_embalagem, custo_unitario_estimado, insumos(especificacao, unidade, codigo_fabricante, tipo_embalagem, custo_unitario, quantidade_embalagem), pedidos_compra!pedidos_compra_itens_pedido_id_fkey!inner(id, status, projeto, compra_origem_id, fornecedores(nome))")
       .is("pedido_interno_item_id", null)
       .order("id", { ascending: false }),
     pode("compras.receber"),
@@ -207,6 +216,7 @@ export default async function RecebimentoPage() {
             emFrascos: emFrascos(item),
             conteudoEmbalagem: item.conteudo_embalagem == null ? null : Number(item.conteudo_embalagem),
             tipoEmbalagem: insumo?.tipo_embalagem ?? null,
+            ...precosDaChegada(item, insumo),
           }
         : null,
     };

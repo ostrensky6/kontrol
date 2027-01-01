@@ -1,5 +1,6 @@
 "use server";
 
+import { TELAS_DO_PRECO } from "@/lib/compras/preco-chegada";
 import { mensagemDoBanco } from "@/lib/erros";
 import { noGlossario } from "@/lib/glossario";
 import { revalidatePath } from "next/cache";
@@ -264,6 +265,8 @@ export async function estornarRecebimentoLote(
     revalidatePath("/recebimento");
     revalidatePath("/compras");
     revalidatePath("/pedido");
+    // desfazer a chegada devolve o preço que o cadastro tinha antes dela (0205)
+    for (const tela of TELAS_DO_PRECO) revalidatePath(tela);
     if (resultado?.pedido_compra_id) revalidatePath(`/compras/${resultado.pedido_compra_id}`);
     if (resultado?.repetido) return { ok: true, message: "Este recebimento já estava estornado." };
     return {
