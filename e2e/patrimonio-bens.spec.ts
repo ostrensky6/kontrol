@@ -79,6 +79,19 @@ test("cadastra um bem, cobra os obrigatórios, edita e abre a ficha", async ({ p
   expect(erros).toEqual([]);
 });
 
+// 02/01/2027: o endereço de produção não cabia no QR e a ficha de todo bem caía na tela de erro
+test("a ficha e a etiqueta abrem com o endereço de produção", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-forwarded-host": "kontrol-atgc.vercel.app", "x-forwarded-proto": "https" });
+  await page.goto("/estoque/equipamentos");
+  await page.getByRole("row", { name: new RegExp(`MAN-${VEZ}`) }).getByRole("link", { name: "Barco de alumínio", exact: true }).click();
+  const ficha = page.getByRole("region", { name: "Barco de alumínio" });
+  await expect(ficha.getByRole("img", { name: /^QR da unidade \d+$/ })).toBeVisible();
+  await ficha.getByRole("link", { name: "Etiqueta" }).click();
+  await expect(page.getByRole("img", { name: /^QR da unidade \d+$/ })).toBeVisible();
+  await page.goto("/etiquetas");
+  await expect(page.getByRole("img", { name: /^QR do lote \d+$/ }).first()).toBeVisible();
+});
+
 test("modelo preenchido passa pela conferência, entra em lote e volta na exportação filtrada", async ({ page }) => {
   await page.goto("/estoque/equipamentos");
   const { nome, workbook } = await baixar(page, "Baixar modelo");
