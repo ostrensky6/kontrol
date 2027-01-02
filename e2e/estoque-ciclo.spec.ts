@@ -8,7 +8,7 @@ test("ciclo de estoque: receber lote (entra disponível), ajustar consumo e bloq
   await page.getByRole("row").filter({ hasText: "Mix PCR" }).getByRole("button", { name: "Registrar chegada" }).click();
   await expect(page.getByRole("heading", { name: "Registrar chegada sem pedido" })).toBeVisible();
   await page.locator('input[name="quantidade"]').fill("25");
-  await page.locator('input[name="validade"]').fill("2026-12-31");
+  await page.locator('input[name="validade"]').fill("2099-12-31");
   await page.locator('input[name="codigo"]').fill(loteCodigo);
   await page.locator('input[name="fornecedor"]').fill("Fornecedor E2E");
   await page.locator('input[name="motivo"]').fill("Entrada E2E");
