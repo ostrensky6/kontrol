@@ -1,7 +1,19 @@
-const VERSION = 3;
-const SIZE = VERSION * 4 + 17;
-const DATA_CODEWORDS = 55;
-const ECC_CODEWORDS = 15;
+import { cn } from "@/lib/utils";
+
+/**
+ * Tamanhos de QR (correção L, um bloco só). O texto usa o menor em que cabe:
+ * os curtos seguem no 3, e o endereço de um equipamento em produção
+ * (https://kontrol-atgc.vercel.app/s/equipamento_unidade/73, 56 bytes) vai no 4.
+ */
+const VERSOES = [
+  { versao: 3, dados: 55, correcao: 15, alinhamento: 22 },
+  { versao: 4, dados: 80, correcao: 20, alinhamento: 26 },
+  { versao: 5, dados: 108, correcao: 26, alinhamento: 30 },
+] as const;
+type Versao = (typeof VERSOES)[number];
+
+/** o cabeçalho do QR (modo e comprimento) ocupa 2 bytes */
+const BYTES_CABECALHO = 2;
 
 type Cell = boolean | null;
 
@@ -57,18 +69,17 @@ function appendBits(bits: number[], value: number, length: number) {
   }
 }
 
-function encodeData(value: string): number[] {
-  const bytes = Array.from(new TextEncoder().encode(value));
-  if (bytes.length > 53) {
-    throw new Error("O QR interno suporta até 53 bytes nesta etiqueta mínima.");
-  }
+function escolherVersao(bytes: number[]): Versao | null {
+  return VERSOES.find((v) => bytes.length <= v.dados - BYTES_CABECALHO) ?? null;
+}
 
+function encodeData(bytes: number[], dataCodewords: number): number[] {
   const bits: number[] = [];
   appendBits(bits, 0b0100, 4);
   appendBits(bits, bytes.length, 8);
   for (const byte of bytes) appendBits(bits, byte, 8);
 
-  const capacityBits = DATA_CODEWORDS * 8;
+  const capacityBits = dataCodewords * 8;
   appendBits(bits, 0, Math.min(4, capacityBits - bits.length));
   while (bits.length % 8 !== 0) bits.push(0);
 
@@ -76,7 +87,7 @@ function encodeData(value: string): number[] {
   for (let i = 0; i < bits.length; i += 8) {
     data.push(Number.parseInt(bits.slice(i, i + 8).join(""), 2));
   }
-  for (let pad = 0xec; data.length < DATA_CODEWORDS; pad ^= 0xec ^ 0x11) {
+  for (let pad = 0xec; data.length < dataCodewords; pad ^= 0xec ^ 0x11) {
     data.push(pad);
   }
 
@@ -84,11 +95,12 @@ function encodeData(value: string): number[] {
 }
 
 function drawFinder(modules: Cell[][], reserved: boolean[][], x: number, y: number) {
+  const size = modules.length;
   for (let dy = -1; dy <= 7; dy += 1) {
     for (let dx = -1; dx <= 7; dx += 1) {
       const xx = x + dx;
       const yy = y + dy;
-      if (xx < 0 || xx >= SIZE || yy < 0 || yy >= SIZE) continue;
+      if (xx < 0 || xx >= size || yy < 0 || yy >= size) continue;
 
       const inFinder = dx >= 0 && dx <= 6 && dy >= 0 && dy <= 6;
       const black =
@@ -128,34 +140,52 @@ function getBit(value: number, index: number): boolean {
   return ((value >>> index) & 1) !== 0;
 }
 
+/**
+ * As duas cópias do formato (correção e máscara). Atenção ao eixo: os bits 0 a 7
+ * descem pela coluna 8 e os demais seguem pela linha 8. Trocados, o leitor não
+ * acha a máscara e a etiqueta não é lida.
+ */
 function drawFormatBits(modules: Cell[][], reserved: boolean[][]) {
+  const size = modules.length;
   const bits = bchFormatBits((0b01 << 3) | 0);
 
-  for (let i = 0; i <= 5; i += 1) modules[8][i] = getBit(bits, i);
-  modules[8][7] = getBit(bits, 6);
+  for (let i = 0; i <= 5; i += 1) modules[i][8] = getBit(bits, i);
+  modules[7][8] = getBit(bits, 6);
   modules[8][8] = getBit(bits, 7);
-  modules[7][8] = getBit(bits, 8);
-  for (let i = 9; i < 15; i += 1) modules[14 - i][8] = getBit(bits, i);
+  modules[8][7] = getBit(bits, 8);
+  for (let i = 9; i < 15; i += 1) modules[8][14 - i] = getBit(bits, i);
 
-  for (let i = 0; i < 8; i += 1) modules[SIZE - 1 - i][8] = getBit(bits, i);
-  for (let i = 8; i < 15; i += 1) modules[8][SIZE - 15 + i] = getBit(bits, i);
+  for (let i = 0; i < 8; i += 1) modules[8][size - 1 - i] = getBit(bits, i);
+  for (let i = 8; i < 15; i += 1) modules[size - 15 + i][8] = getBit(bits, i);
+  // módulo sempre preto, ao lado da segunda cópia
+  modules[size - 8][8] = true;
 
-  for (let i = 0; i < SIZE; i += 1) {
+  for (let i = 0; i <= 8; i += 1) {
     reserved[8][i] = true;
     reserved[i][8] = true;
   }
+  for (let i = 1; i <= 8; i += 1) {
+    reserved[8][size - i] = true;
+    reserved[size - i][8] = true;
+  }
 }
 
-function createQrMatrix(value: string): boolean[][] {
-  const modules = Array.from({ length: SIZE }, () => Array<Cell>(SIZE).fill(null));
-  const reserved = Array.from({ length: SIZE }, () => Array<boolean>(SIZE).fill(false));
+/** `null` quando o texto não cabe no maior tamanho. */
+function createQrMatrix(value: string): boolean[][] | null {
+  const bytes = Array.from(new TextEncoder().encode(value));
+  const versao = escolherVersao(bytes);
+  if (!versao) return null;
+
+  const size = versao.versao * 4 + 17;
+  const modules = Array.from({ length: size }, () => Array<Cell>(size).fill(null));
+  const reserved = Array.from({ length: size }, () => Array<boolean>(size).fill(false));
 
   drawFinder(modules, reserved, 0, 0);
-  drawFinder(modules, reserved, SIZE - 7, 0);
-  drawFinder(modules, reserved, 0, SIZE - 7);
-  drawAlignment(modules, reserved, 22, 22);
+  drawFinder(modules, reserved, size - 7, 0);
+  drawFinder(modules, reserved, 0, size - 7);
+  drawAlignment(modules, reserved, versao.alinhamento, versao.alinhamento);
 
-  for (let i = 8; i < SIZE - 8; i += 1) {
+  for (let i = 8; i < size - 8; i += 1) {
     const black = i % 2 === 0;
     modules[6][i] = black;
     modules[i][6] = black;
@@ -163,12 +193,10 @@ function createQrMatrix(value: string): boolean[][] {
     reserved[i][6] = true;
   }
 
-  modules[VERSION * 4 + 9][8] = true;
-  reserved[VERSION * 4 + 9][8] = true;
   drawFormatBits(modules, reserved);
 
-  const data = encodeData(value);
-  const ecc = reedSolomonRemainder(data, reedSolomonDivisor(ECC_CODEWORDS));
+  const data = encodeData(bytes, versao.dados);
+  const ecc = reedSolomonRemainder(data, reedSolomonDivisor(versao.correcao));
   const codewords = [...data, ...ecc];
   const bits = codewords.flatMap((byte) =>
     Array.from({ length: 8 }, (_, i) => (byte >>> (7 - i)) & 1),
@@ -176,10 +204,10 @@ function createQrMatrix(value: string): boolean[][] {
 
   let bitIndex = 0;
   let upward = true;
-  for (let right = SIZE - 1; right >= 1; right -= 2) {
+  for (let right = size - 1; right >= 1; right -= 2) {
     if (right === 6) right -= 1;
-    for (let vert = 0; vert < SIZE; vert += 1) {
-      const y = upward ? SIZE - 1 - vert : vert;
+    for (let vert = 0; vert < size; vert += 1) {
+      const y = upward ? size - 1 - vert : vert;
       for (let dx = 0; dx < 2; dx += 1) {
         const x = right - dx;
         if (reserved[y][x]) continue;
@@ -196,8 +224,21 @@ function createQrMatrix(value: string): boolean[][] {
 
 export function QrCode({ value, label, size = 124, className }: QrCodeProps) {
   const matrix = createQrMatrix(value);
+  // o QR é um detalhe da ficha: sem ele, o resto da tela continua de pé
+  if (!matrix) {
+    return (
+      <span
+        role="img"
+        aria-label={`${label ?? "QR"}: endereço longo demais`}
+        style={{ width: size, height: size }}
+        className={cn("flex items-center justify-center p-2 text-center text-xs text-muted-foreground", className)}
+      >
+        QR indisponível
+      </span>
+    );
+  }
   const quiet = 4;
-  const viewBoxSize = SIZE + quiet * 2;
+  const viewBoxSize = matrix.length + quiet * 2;
   const cells: React.ReactNode[] = [];
 
   matrix.forEach((row, y) => {
